@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Daily Grind Cafe - Your Premium Coffee Experience in Karachi</title>
+    <meta name="description" content="Discover The Daily Grind Cafe in Karachi – your premier spot for artisanal coffee, fresh pastries, and a cozy atmosphere. Experience quality with every sip.">
+    <meta name="keywords" content="The Daily Grind Cafe, coffee, cafe, Karachi, Pakistan, Gulshan-e-Iqbal, espresso, latte, pastries, breakfast, cozy cafe, best coffee Karachi">
+    <meta name="author" content="The Daily Grind Cafe">
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #5C3D2E; /* Dark coffee brown */
+            --secondary-color: #A7775B; /* Lighter coffee/caramel */
+            --accent-color: #E2B06F; /* Creamy gold for accents */
+            --text-dark: #333333;
+            --text-light: #F5F5F5;
+            --bg-light: #FFFFFF;
+            --bg-dark: #3D291F; /* Very dark brown, almost black */
+            --success-green: #4CAF50;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Open Sans', sans-serif;
+            color: var(--text-dark);
+            line-height: 1.6;
+            background-color: var(--bg-light);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            overflow-x: hidden;
+        }
+
+        h1, h2, h3, h4, h5, h6 {
+            font-family: 'Merriweather', serif;
+            color: var(--primary-color);
+            margin-bottom: 0.8em;
+            line-height: 1.2;
+        }
+
+        h1 { font-size: 2.5em; }
+        h2 { font-size: 2em; }
+        h3 { font-size: 1.5em; }
+
+        a {
+            color: var(--secondary-color);
+            text-decoration: none;
+            transition: color 0.3s ease;
+        }
+        a:hover {
+            color: var(--primary-color);
+        }
+
+        button, .button {
+            display: inline-block;
+            background-color: var(--accent-color);
+            color: var(--primary-color);
+            padding: 0.8em 1.5em;
+            border-radius: 50px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            border: none;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.2s ease;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+        button:hover, .button:hover {
+            background-color: var(--secondary-color);
+            color: var(--text-light);
+            transform: translateY(-2px);
+        }
+        button:active, .button:active {
+            transform: translateY(0);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 1rem;
+            width: 100%;
+        }
+
+        /* Header */
+        header {
+            background-color: var(--bg-light);
+            padding: 1rem 0;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+        header .container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .logo {
+            font-family: 'Merriweather', serif;
+            font-size: 1.8em;
+            font-weight: 700;
+            color: var(--primary-color);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .nav-menu {
+            display: none; /* Hidden by default on mobile */
+            list-style: none;
+        }
+        .nav-menu li {
+            margin-left: 2em;
+        }
+        .nav-menu a {
+            color: var(--primary-color);
+            font-weight: 600;
+            font-size: 0.95em;
+        }
+        .hamburger {
+            display: block; /* Show hamburger on mobile */
+            font-size: 1.8em;
+            cursor: pointer;
+            color: var(--primary-color);
+        }
+
+        /* Hero Section */
+        .hero {
+            position: relative;
+            background-image: url('https://picsum.photos/seed/coffeebean/1600/900');
+            background-size: cover;
+            background-position: center;
+            color: var(--text-light);
+            text-align: center;
+            padding: 8rem 1rem;
+            min-height: 80vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.7));
+            z-index: 1;
+        }
+        .hero-content {
+            position: relative;
+            z-index: 2;
+            max-width: 700px;
+        }
+        .hero h1 {
+            color: var(--text-light);
+            font-size: 2.8em;
+            margin-bottom: 0.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+        .hero p {
+            font-size: 1.2em;
+            margin-bottom: 2em;
+            font-weight: 400;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.5);
+        }
+        .hero .button {
+            background-color: var(--accent-color);
+            color: var(--primary-color);
+            padding: 1em 2em;
+            font-size: 1.1em;
+        }
+        .hero .button:hover {
+            background-color: var(--secondary-color);
+            color: var(--text-light);
+        }
+
+        /* Section styles */
+        section {
+            padding: 4rem 0;
+            text-align: center;
+        }
+        section:nth-of-type(even) {
+            background-color: #F8F4F1; /* Off-white for contrast */
+        }
+        section h2 {
+            margin-bottom: 1.5em;
+            position: relative;
+            display: inline-block;
+            font-size: 2.2em;
+        }
+        section h2::after {
+            content: '';
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            bottom: -10px;
+            width: 60px;
+            height: 4px;
+            background-color: var(--accent-color);
+            border-radius: 2px;
+        }
+
+        /* About Section */
+        .about-content {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+            align-items: center;
+        }
+        .about-text, .about-image {
+            max-width: 600px;
+            width: 100%;
+        }
+        .about-image img {
+            width: 100%;
+            height: 300px;
+            object-fit: cover;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+        }
+        .about-text p {
+            margin-bottom: 1em;
+            font-size: 1.1em;
+            color: var(--text-dark);
+        }
+
+        /* Menu/Services Section */
+        .menu-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+        .menu-item {
+            background-color: var(--bg-light);
+            padding: 1.5rem;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            text-align: left;
+            transition: transform 0.3s ease;
+        }
+        .menu-item:hover {
+            transform: translateY(-5px);
+        }
+        .menu-item img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            border-radius: 8px;
+            margin-bottom: 1em;
+        }
+        .menu-item h3 {
+            color: var(--primary-color);
+            font-size: 1.3em;
+            margin-bottom: 0.5em;
+        }
+        .menu-item p {
+            font-size: 0.95em;
+            color: #666;
+        }
+
+        /* Social Proof Section */
+        .social-proof {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.5rem;
+        }
+        .rating {
+            font-size: 2.5em;
+            font-weight: 700;
+            color: var(--accent-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .rating span {
+            margin-left: 0.2em;
+            color: var(--primary-color);
+            font-size: 0.8em;
+            align-self: flex-end;
+        }
+        .star {
+            color: gold;
+            margin-right: 5px;
+        }
+        .reviews-count {
+            font-size: 1.2em;
+            color: var(--primary-color);
+        }
+        .testimonial-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+        .testimonial-item {
+            background-color: var(--bg-light);
+            padding: 1.5rem;
+            border-radius: 10px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+            text-align: left;
+            border-left: 5px solid var(--secondary-color);
+        }
+        .testimonial-item p {
+            font-style: italic;
+            margin-bottom: 1em;
+            color: #555;
+        }
+        .testimonial-item .author {
+            font-weight: 600;
+            color: var(--primary-color);
+            font-size: 0.95em;
+        }
+
+        /* Location & Contact Section */
+        .contact-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+        .contact-info, .map-container {
+            padding: 1.5rem;
+            background-color: var(--bg-light);
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            text-align: left;
+        }
+        .contact-info h3 {
+            font-size: 1.4em;
+            margin-bottom: 1em;
+            color: var(--primary-color);
+        }
+        .contact-info p {
+            margin-bottom: 0.8em;
+            font-size: 1.05em;
+        }
+        .contact-info a {
+            font-weight: 600;
+            color: var(--secondary-color);
+        }
+        .contact-info a:hover {
+            color: var(--primary-color);
+        }
+        .map-container iframe {
+            width: 100%;
+            height: 300px;
+            border: 0;
+            border-radius: 8px;
+        }
+
+        /* WhatsApp CTA Section */
+        .whatsapp-cta {
+            background-color: var(--success-green);
+            color: var(--text-light);
+            padding: 3rem 1rem;
+            text-align: center;
+        }
+        .whatsapp-cta h2 {
+            color: var(--text-light);
+            margin-bottom: 1em;
+            font-size: 2em;
+        }
+        .whatsapp-cta .button {
+            background-color: var(--text-light);
+            color: var(--success-green);
+            font-size: 1.2em;
+            padding: 1em 2em;
+        }
+        .whatsapp-cta .button:hover {
+            background-color: var(--accent-color);
+            color: var(--primary-color);
+        }
+
+        /* Footer */
+        footer {
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            padding: 2rem 1rem;
+            text-align: center;
+            font-size: 0.9em;
+        }
+        footer p {
+            margin-bottom: 0.5em;
+        }
+        footer a {
+            color: var(--accent-color);
+            margin: 0 0.5em;
+        }
+        footer a:hover {
+            color: var(--text-light);
+        }
+
+        /* Mobile Menu Overlay */
+        .mobile-nav-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            z-index: 1001;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+        .mobile-nav-overlay.open {
+            opacity: 1;
+            visibility: visible;
+        }
+        .mobile-nav-overlay .nav-menu {
+            display: flex;
+            flex-direction: column;
+            text-align: center;
+        }
+        .mobile-nav-overlay .nav-menu li {
+            margin: 1.5em 0;
+        }
+        .mobile-nav-overlay .nav-menu a {
+            color: var(--text-light);
+            font-size: 1.8em;
+            font-weight: 700;
+        }
+        .mobile-nav-overlay .close-btn {
+            position: absolute;
+            top: 2rem;
+            right: 2rem;
+            font-size: 3em;
+            color: var(--text-light);
+            cursor: pointer;
+        }
+
+        /* Responsive Design */
+        @media (min-width: 768px) {
+            h1 { font-size: 3.5em; }
+            h2 { font-size: 2.5em; }
+            h3 { font-size: 1.8em; }
+
+            .hero {
+                padding: 10rem 1rem;
+            }
+            .hero h1 {
+                font-size: 4em;
+            }
+            .hero p {
+                font-size: 1.4em;
+            }
+
+            .container {
+                padding: 1.5rem;
+            }
+            .nav-menu {
+                display: flex; /* Show menu on larger screens */
+            }
+            .hamburger {
+                display: none; /* Hide hamburger on larger screens */
+            }
+
+            .about-content {
+                flex-direction: row;
+                justify-content: center;
+            }
+            .about-text, .about-image {
+                flex: 1;
+                max-width: 50%;
+            }
+            .about-image {
+                order: 2; /* Image on right */
+            }
+            .about-text {
+                order: 1; /* Text on left */
+                text-align: left;
+            }
+
+            .menu-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .testimonial-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .contact-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (min-width: 1024px) {
+            .container {
+                padding: 2rem;
+            }
+            h1 { font-size: 4.5em; }
+            h2 { font-size: 3em; }
+
+            .hero {
+                min-height: 90vh;
+            }
+
+            .menu-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            .testimonial-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <a href="#" class="logo">The Daily Grind</a>
+            <nav class="nav-menu">
+                <li><a href="#about">About Us</a></li>
+                <li><a href="#menu">Menu</a></li>
+                <li><a href="#social-proof">Reviews</a></li>
+                <li><a href="#contact">Contact</a></li>
+                <li><a href="https://wa.me/923001234567?text=Hello%20The%20Daily%20Grind%20Cafe%2C%20I'd%20like%20to%20place%20an%20order." target="_blank" class="button">Order Now</a></li>
+            </nav>
+            <div class="hamburger" id="hamburger-menu">&#9776;</div>
+        </div>
+    </header>
+
+    <div class="mobile-nav-overlay" id="mobile-nav-overlay">
+        <span class="close-btn" id="close-mobile-nav">&times;</span>
+        <nav class="nav-menu">
+            <li><a href="#about">About Us</a></li>
+            <li><a href="#menu">Menu</a></li>
+            <li><a href="#social-proof">Reviews</a></li>
+            <li><a href="#contact">Contact</a></li>
+            <li><a href="https://wa.me/923001234567?text=Hello%20The%20Daily%20Grind%20Cafe%2C%20I'd%20like%20to%20place%20an%20order." target="_blank" class="button">Order Now</a></li>
+        </nav>
+    </div>
+
+    <section class="hero">
+        <div class="hero-content">
+            <h1>Your Daily Dose of Delight in Karachi.</h1>
+            <p>Experience the finest coffee, delectable pastries, and a cozy ambiance at The Daily Grind Cafe. Freshly brewed, just for you.</p>
+            <a href="https://wa.me/923001234567?text=Hello%20The%20Daily%20Grind%20Cafe%2C%20I'd%20like%20to%20place%20an%20order." target="_blank" class="button">Order via WhatsApp</a>
+        </div>
+    </section>
+
+    <section id="about">
+        <div class="container">
+            <h2>About The Daily Grind Cafe</h2>
+            <div class="about-content">
+                <div class="about-image">
+                    <img src="https://picsum.photos/seed/cafeinterior/800/600" alt="Cozy interior of The Daily Grind Cafe">
+                </div>
+                <div class="about-text">
+                    <p>Nestled in the heart of Block 3, Gulshan-e-Iqbal, The Daily Grind Cafe is more than just a coffee shop – it's a community hub where moments are savored and connections are made. We're proud to be a popular local spot in Karachi, known for our inviting atmosphere and unwavering commitment to quality.</p>
+                    <p>From the meticulously selected coffee beans to our freshly baked delights, every item on our menu is crafted with passion. Whether you're catching up with friends, getting some work done, or simply enjoying a quiet moment, The Daily Grind Cafe offers the perfect escape. Come, experience the difference.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="menu">
+        <div class="container">
+            <h2>Our Signature Offerings</h2>
+            <div class="menu-grid">
+                <div class="menu-item">
+                    <img src="https://picsum.photos/seed/espresso/600/400" alt="Espresso shot">
+                    <h3>Artisanal Coffee</h3>
+                    <p>From rich espressos to creamy lattes and cappuccinos, our baristas craft each drink to perfection using premium beans sourced with care.</p>
+                </div>
+                <div class="menu-item">
+                    <img src="https://picsum.photos/seed/pastries/600/400" alt="Freshly baked pastries">
+                    <h3>Delectable Pastries & Snacks</h3>
+                    <p>Indulge in our selection of freshly baked croissants, muffins, cookies, and savory bites, perfect alongside your favorite brew.</p>
+                </div>
+                <div class="menu-item">
+                    <img src="https://picsum.photos/seed/cafeambiance/600/400" alt="Relaxing cafe ambiance">
+                    <h3>Cozy Ambiance</h3>
+                    <p>Unwind in our warm, comfortable setting. The ideal spot for casual meet-ups, focused work, or simply a moment of quiet reflection.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="social-proof">
+        <div class="container">
+            <h2>What Our Customers Say</h2>
+            <div class="social-proof">
+                <div class="rating">
+                    <span class="star">&#9733;</span> 4.5 <span>/ 5</span>
+                </div>
+                <p class="reviews-count">Based on 250+ Reviews</p>
+
+                <div class="testimonial-grid">
+                    <div class="testimonial-item">
+                        <p>"The best coffee in Karachi! Always a perfect start to my day. Love the cozy vibe and friendly staff."</p>
+                        <div class="author">- Aisha K.</div>
+                    </div>
+                    <div class="testimonial-item">
+                        <p>"Fantastic place to work remotely. Great Wi-Fi, delicious lattes, and their croissants are to die for!"</p>
+                        <div class="author">- Omar M.</div>
+                    </div>
+                    <div class="testimonial-item">
+                        <p>"A true hidden gem in Gulshan-e-Iqbal. The ambiance is so welcoming, and every visit feels special."</p>
+                        <div class="author">- Fatima S.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="contact">
+        <div class="container">
+            <h2>Visit Us or Get in Touch</h2>
+            <div class="contact-grid">
+                <div class="contact-info">
+                    <h3>Location & Hours</h3>
+                    <p><strong>Address:</strong> Block 3, Gulshan-e-Iqbal, Karachi, Sindh 75300, Pakistan</p>
+                    <p><strong>Phone:</strong> <a href="tel:+923001234567">+92 (300) 1234567</a></p>
+                    <p><strong>Email:</strong> <a href="mailto:info@thedailygrindcafe.pk">info@thedailygrindcafe.pk</a></p>
+                    <p><strong>Opening Hours:</strong><br>
+                        Monday - Saturday: 8:00 AM - 10:00 PM<br>
+                        Sunday: 9:00 AM - 9:00 PM</p>
+                    <p><a href="https://maps.app.goo.gl/YOUR_GOOGLE_MAPS_LINK_HERE" target="_blank" class="button">Get Directions</a></p>
+                </div>
+                <div class="map-container">
+                    <h3>Find Us on the Map</h3>
+                    <!-- Replace with a real Google Maps embed for your address -->
+                    <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3619.55447149028!2d67.07823307525281!3d24.87768407792686!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3eb33f6a29e4776b%3A0xc368a573752c00a4!2sGulshan-e-Iqbal%20Block%203%2C%20Karachi%2C%20Sindh%2C%20Pakistan!5e0!3m2!1sen!2sus!4v1700000000000!5m2!1sen!2sus" allowfullscreen="" loading="lazy"></iframe>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="whatsapp-cta">
+        <div class="container">
+            <h2>Ready for Your Coffee Fix?</h2>
+            <p style="font-size: 1.2em; margin-bottom: 1.5em; color: var(--text-light);">Connect with us instantly on WhatsApp for orders, inquiries, or just to say hello!</p>
+            <a href="https://wa.me/923001234567?text=Hello%20The%20Daily%20Grind%20Cafe%2C%20I'd%20like%20to%20place%20an%20order." target="_blank" class="button">
+                &#x2705; WhatsApp Us Now (+92 300 1234567)
+            </a>
+        </div>
+    </section>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 The Daily Grind Cafe. All rights reserved.</p>
+            <p>
+                <a href="#about">About</a> |
+                <a href="#menu">Menu</a> |
+                <a href="#contact">Contact</a>
+            </p>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const hamburger = document.getElementById('hamburger-menu');
+            const mobileNavOverlay = document.getElementById('mobile-nav-overlay');
+            const closeBtn = document.getElementById('close-mobile-nav');
+            const navLinks = mobileNavOverlay.querySelectorAll('.nav-menu a');
+
+            hamburger.addEventListener('click', function() {
+                mobileNavOverlay.classList.add('open');
+            });
+
+            closeBtn.addEventListener('click', function() {
+                mobileNavOverlay.classList.remove('open');
+            });
+
+            navLinks.forEach(link => {
+                link.addEventListener('click', function() {
+                    mobileNavOverlay.classList.remove('open');
+                });
+            });
+
+            // Smooth scroll for all anchor links
+            document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+                anchor.addEventListener('click', function (e) {
+                    e.preventDefault();
+
+                    document.querySelector(this.getAttribute('href')).scrollIntoView({
+                        behavior: 'smooth'
+                    });
+                });
+            });
+        });
+    </script>
+</body>
+</html>
