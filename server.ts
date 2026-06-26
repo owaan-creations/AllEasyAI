@@ -73,7 +73,8 @@ function slugify(value: string) {
 }
 
 function localPrompt(lead: any) {
-  return `Create a premium 2026 single-file landing page for ${lead.name}, a ${lead.category} in ${lead.location}. Return only complete index.html code. Use inline CSS and minimal vanilla JS only. Make it elegant, fast, mobile-first, and conversion-focused. Include a strong first viewport, service sections, social proof, location/contact details, WhatsApp CTA using ${lead.phone}, and tasteful image placeholders that fit a real ${String(lead.category).toLowerCase()} business. Avoid markdown and explanations.`;
+  const extra = lead.extraInfo ? `\nExtra context: ${lead.extraInfo}\n` : '';
+  return `Create a premium 2026 single-file landing page for ${lead.name}, a ${lead.category} in ${lead.location}. Return only complete index.html code. Use inline CSS and minimal vanilla JS only. Make it elegant, fast, mobile-first, and conversion-focused. Include a strong first viewport, service sections, social proof, location/contact details, WhatsApp CTA using ${lead.phone}, and tasteful image placeholders that fit a real ${String(lead.category).toLowerCase()} business.${extra}Avoid markdown and explanations.`;
 }
 
 function localHtml(lead: any) {
@@ -270,11 +271,13 @@ app.post("/api/prompt", async (req, res) => {
       model: promptModel,
       contents: `Write a concise but powerful prompt for a coding model that must create a complete single-file index.html landing page.
 Lead: ${JSON.stringify(lead)}
+${lead.extraInfo ? `\nExtra context about this business:\n${lead.extraInfo}\n` : ''}
 Rules for the prompt:
 - Ask for only the finished HTML, no markdown.
 - Inline CSS and minimal vanilla JS only.
 - Premium 2026 style, but realistic for the client's business category.
 - Include first viewport, services, reviews/social proof, location/contact, WhatsApp CTA, and image guidance.
+- If extra context is provided above, incorporate those details (style preference, special services, brand tone, etc.) into the prompt.
 - Keep it under 220 words.
 Return the prompt text only.`,
     });
