@@ -19,9 +19,22 @@
   font-family: "Inter", "Geist", system-ui, sans-serif;
 }
 
-/* Hide Default Cursor for Premium Feel */
-html, body, button, a, input, textarea, select {
+/* Hide Default Cursor for Premium Feel — every element, always */
+* {
   cursor: none !important;
+}
+
+/* Blob container needs pointer-events: none to not interfere, but the cursor is already none */
+
+/* Hide all scrollbars globally */
+* {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+*::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
 }
 
 body {
@@ -118,8 +131,8 @@ body {
 .raycast-panel {
   display: grid;
   grid-template-columns: 1.1fr 0.9fr;
-  width: min(1120px, 95vw);
-  height: min(640px, 80vh);
+  width: min(1160px, 95vw);
+  height: min(680px, 85vh);
   border: 1px solid var(--panel-border);
   border-radius: 16px;
   background: var(--panel);
@@ -132,7 +145,7 @@ body {
 }
 
 .raycast-left {
-  padding: 3rem;
+  padding: 1.75rem 2rem;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -141,7 +154,7 @@ body {
 }
 
 .raycast-right {
-  padding: 2.5rem;
+  padding: 1.75rem;
   background: rgba(0, 0, 0, 0.25);
   display: flex;
   flex-direction: column;
@@ -261,44 +274,74 @@ body {
   border-color: var(--panel-border-glow);
 }
 
-/* Embed Maps Scraper Screen */
-.scraping-radar-view {
+/* Browser Window Scraper View */
+.browser-window-view {
   border: 1px solid var(--panel-border);
   border-radius: 12px;
-  background: #060913;
+  background: #0a0d14;
   height: 100%;
-  position: relative;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   box-shadow: 0 15px 40px rgba(0,0,0,0.5);
 }
 
-.radar-sweep {
-  position: absolute;
-  inset: 0;
-  background: conic-gradient(from 0deg, rgba(61, 231, 193, 0.15) 0deg, transparent 90deg);
-  animation: sweep 4s linear infinite;
-  transform-origin: center;
-  width: 200%;
-  height: 200%;
-  left: -50%;
-  top: -50%;
+.browser-chrome {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: rgba(255,255,255,0.03);
+  border-bottom: 1px solid var(--panel-border);
 }
 
-.radar-dots {
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(circle, rgba(255,255,255,0.06) 1px, transparent 1px);
-  background-size: 24px 24px;
+.browser-dots {
+  display: flex;
+  gap: 6px;
 }
 
-.radar-ping {
-  position: absolute;
-  width: 14px;
-  height: 14px;
+.browser-dots .dot {
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
-  background: var(--teal);
-  box-shadow: 0 0 15px var(--teal);
-  animation: pingActive 1.6s infinite;
+}
+
+.browser-dots .dot.red { background: #ff5f57; }
+.browser-dots .dot.yellow { background: #febc2e; }
+.browser-dots .dot.green { background: #28c840; }
+
+.browser-url-bar {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 0.7rem;
+  font-family: "JetBrains Mono", monospace;
+  color: var(--muted);
+  overflow: hidden;
+}
+
+.browser-url-icon { font-size: 0.6rem; }
+.browser-url-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.browser-body {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+}
+
+.browser-map-bg {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 30% 40%, rgba(61,231,193,0.06) 0%, transparent 50%),
+    radial-gradient(circle at 70% 60%, rgba(115,167,255,0.05) 0%, transparent 50%),
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 1px, transparent 1px, transparent 40px),
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 1px, transparent 1px, transparent 40px);
 }
 
 /* Top Picks Cards Deck */
@@ -593,4 +636,37 @@ body {
   .raycast-right {
     padding: 1.5rem;
   }
+}
+
+/* Toast notification */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(61, 231, 193, 0.12);
+  border: 1px solid rgba(61, 231, 193, 0.25);
+  color: var(--teal);
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  z-index: 10000;
+  backdrop-filter: blur(12px);
+  animation: toastIn 0.3s ease;
+}
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateX(-50%) translateY(10px); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+
+/* Spinner */
+.spin {
+  animation: spin360 1s linear infinite;
+}
+
+@keyframes spin360 {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }

@@ -1,3 +1,5 @@
+'use client';
+
 import { useRef, useEffect, useCallback } from 'react';
 import gsap from 'gsap';
 import './BlobCursor.css';
@@ -27,7 +29,7 @@ interface BlobCursorProps {
 
 export default function BlobCursor({
   blobType = 'circle',
-  fillColor = '#3de7c1',
+  fillColor = '#5227FF',
   trailCount = 3,
   sizes = [60, 125, 75],
   innerSizes = [20, 35, 25],
@@ -79,8 +81,6 @@ export default function BlobCursor({
   useEffect(() => {
     const onResize = () => updateOffset();
     window.addEventListener('resize', onResize);
-    
-    // Bind to window to trace mouse movement everywhere
     window.addEventListener('mousemove', handleMove);
     window.addEventListener('touchmove', handleMove);
 

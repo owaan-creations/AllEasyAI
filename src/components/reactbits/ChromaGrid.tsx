@@ -11,6 +11,7 @@ interface ChromaItem {
   gradient?: string;
   url?: string;
   location?: string;
+  onClick?: () => void;
 }
 
 interface ChromaGridProps {
@@ -112,9 +113,11 @@ export default function ChromaGrid({
     });
   };
 
-  const handleCardClick = (url?: string) => {
-    if (url) {
-      window.open(url, '_blank', 'noopener,noreferrer');
+  const handleCardClick = (item: ChromaItem) => {
+    if (item.onClick) {
+      item.onClick();
+    } else if (item.url) {
+      window.open(item.url, '_blank', 'noopener,noreferrer');
     }
   };
 
@@ -144,11 +147,11 @@ export default function ChromaGrid({
           key={i}
           className="chroma-card"
           onMouseMove={handleCardMove}
-          onClick={() => handleCardClick(c.url)}
+          onClick={() => handleCardClick(c)}
           style={{
             '--card-border': c.borderColor || 'transparent',
             '--card-gradient': c.gradient || 'linear-gradient(180deg, #1f2937, #000)',
-            cursor: c.url ? 'pointer' : 'default'
+            cursor: (c.url || c.onClick) ? 'pointer' : 'default'
           } as React.CSSProperties}
         >
           {c.image && (

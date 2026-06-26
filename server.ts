@@ -6,6 +6,7 @@ import { fileURLToPath } from "url";
 import { WebSocketServer, WebSocket } from "ws";
 import { GoogleGenAI, LiveServerMessage, Modality } from "@google/genai";
 import dotenv from "dotenv";
+import { chromium } from "playwright-core";
 
 // Load environment variables
 dotenv.config();
@@ -16,8 +17,8 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
-const promptModel = process.env.GEMINI_PROMPT_MODEL || "gemini-2.5-flash-lite";
-const codeModel = process.env.GEMINI_CODE_MODEL || "gemini-2.5-flash";
+const promptModel = process.env.GEMINI_PROMPT_MODEL || "gemini-3.0-flash";
+const codeModel = process.env.GEMINI_CODE_MODEL || "gemini-3.5-flash";
 
 // Enable JSON parsing middleware for summary generation API
 app.use(express.json({ limit: "4mb" }));
@@ -71,62 +72,6 @@ function slugify(value: string) {
     .slice(0, 54) || "client-site";
 }
 
-function extractJson(text: string) {
-  const cleaned = text.replace(/```json/gi, "").replace(/```/g, "").trim();
-  const start = cleaned.indexOf("{");
-  const end = cleaned.lastIndexOf("}");
-  if (start >= 0 && end >= 0) return JSON.parse(cleaned.slice(start, end + 1));
-  return JSON.parse(cleaned);
-}
-
-function fallbackLeads(businessName = "Salon", location = "Pakistan") {
-  const category = businessName || "Local Business";
-  return [
-    {
-      id: "lead-786",
-      name: category.toLowerCase().includes("cafe") ? "786 Corner Cafe" : "786 Beauty Parlor",
-      phone: "+923329572383",
-      location,
-      address: `Main commercial area, ${location}`,
-      category,
-      rating: 4.7,
-      reviews: 86,
-      website: "",
-      socials: ["Instagram page found", "Facebook page found"],
-      notes: ["No visible booking website", "Strong local search intent", "WhatsApp-ready phone"],
-      score: 96,
-    },
-    {
-      id: "lead-glow",
-      name: category.toLowerCase().includes("cafe") ? "Glow Coffee House" : "Glow Up Studio",
-      phone: "+923001112233",
-      location,
-      address: `Near market road, ${location}`,
-      category,
-      rating: 4.6,
-      reviews: 64,
-      website: "",
-      socials: ["Facebook page found"],
-      notes: ["Good review base", "No modern landing page visible", "Likely accepts WhatsApp inquiries"],
-      score: 91,
-    },
-    {
-      id: "lead-rose",
-      name: category.toLowerCase().includes("cafe") ? "Rose Street Brew" : "Rose Touch Beauty Lounge",
-      phone: "+923214567890",
-      location,
-      address: `Central district, ${location}`,
-      category,
-      rating: 4.5,
-      reviews: 52,
-      website: "",
-      socials: ["Instagram page found"],
-      notes: ["Premium positioning", "Weak search snippet", "Needs clear booking CTA"],
-      score: 88,
-    },
-  ];
-}
-
 function localPrompt(lead: any) {
   return `Create a premium 2026 single-file landing page for ${lead.name}, a ${lead.category} in ${lead.location}. Return only complete index.html code. Use inline CSS and minimal vanilla JS only. Make it elegant, fast, mobile-first, and conversion-focused. Include a strong first viewport, service sections, social proof, location/contact details, WhatsApp CTA using ${lead.phone}, and tasteful image placeholders that fit a real ${String(lead.category).toLowerCase()} business. Avoid markdown and explanations.`;
 }
@@ -169,63 +114,148 @@ function localHtml(lead: any) {
 
 app.post("/api/leads", async (req, res) => {
   const { businessName = "Salon", location = "Pakistan" } = req.body || {};
+  const searchQuery = `${businessName} in ${location}`;
+  const mapsUrl = `https://www.google.com/maps/search/${encodeURIComponent(searchQuery)}/`;
 
-  if (!ai) {
-    return res.json({ leads: fallbackLeads(businessName, location), source: "fallback" });
-  }
-
+  let browser: any = null;
   try {
-    console.log(`🔍 Scraping Google Maps via Gemini Grounding: "${businessName}" in "${location}"`);
-    const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
-      contents: `Search Google for real, existing businesses matching "${businessName}" in "${location}".
-We need up to 10 actual, real businesses that exist.
-For each business, find:
-- Name
-- Phone number (find their actual phone number if available)
-- Full address
-- Google Maps URL (or place URL)
-- Website URL (if they have one, e.g. their own custom site or domain name)
-- Social media links (Instagram, Facebook, etc., if any)
-- Rating (out of 5)
-- Number of reviews
-- Category of business
-- Notes (e.g. "No website found", "Active on Facebook", etc.)
-- A fit score (0-100) indicating how good of a web design lead they are (lack of website or outdated site = higher score).
+    console.log("\n" + "═".repeat(55));
+    console.log("  🔍 Google Maps Lead Scraper");
+    console.log(`  📍 Search: "${searchQuery}"`);
+    console.log("═".repeat(55));
 
-Return a JSON block containing a list of leads. Your response must be valid JSON in this format:
-\`\`\`json
-{
-  "leads": [
-    {
-      "id": "lead-1",
-      "name": "Name of Business",
-      "phone": "Phone number",
-      "location": "${location}",
-      "address": "Full address",
-      "category": "${businessName}",
-      "rating": 4.5,
-      "reviews": 88,
-      "website": "Website URL or empty string",
-      "socials": ["Social media link 1", "Social media link 2"],
-      "notes": ["No website found", "Has active reviews"],
-      "score": 92
-    }
-  ]
-}
-\`\`\`
-Only return real businesses from the search results. If no real businesses are found, return an empty array for leads. Do not invent any fake business names.`,
-      config: {
-        tools: [{ googleSearch: {} }]
-      }
+    browser = await chromium.launch({
+      channel: "chrome",
+      headless: true,
+      args: ["--disable-gpu", "--no-first-run", "--disable-extensions"],
     });
-    const text = response.text || "{}";
-    const parsed = extractJson(text);
-    const leads = Array.isArray(parsed.leads) && parsed.leads.length ? parsed.leads : fallbackLeads(businessName, location);
-    res.json({ leads: leads.slice(0, 10), source: "ai" });
+    const context = await browser.newContext({
+      userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36",
+    });
+    const page = await context.newPage();
+
+    // Block images/fonts for speed
+    await page.route("**/*", (route: any) => {
+      if (["image", "media", "font"].includes(route.request().resourceType())) return route.abort();
+      return route.continue();
+    });
+
+    console.log("  🌐 Loading Google Maps...");
+    await page.goto(mapsUrl, { timeout: 30000, waitUntil: "domcontentloaded" });
+
+    try {
+      await page.waitForSelector('a[href*="https://www.google.com/maps/place/"]', { timeout: 15000 });
+      console.log("  ✅ Search results loaded");
+    } catch {
+      console.log("  ⚠️ Results may be incomplete");
+    }
+
+    // Scroll sidebar to reveal more listings
+    const sidebar = page.locator('div[role="feed"]');
+    if (await sidebar.count() > 0) {
+      let prev = 0, same = 0, scrolls = 0;
+      while (scrolls < 6) {
+        try { await sidebar.first().evaluate((el: HTMLElement) => el.scrollBy(0, 3000)); } catch {}
+        await page.waitForTimeout(400);
+        const cur = await page.locator('a[href*="https://www.google.com/maps/place/"]').count();
+        if (cur > prev) { prev = cur; same = 0; } else { same++; if (same >= 2) break; }
+        scrolls++;
+      }
+      console.log(`  📜 Scrolled ${scrolls}x — ${prev} listings`);
+    }
+
+    let cards = await page.locator("div.Nv2PK").all();
+    if (!cards.length) cards = await page.locator('div[role="article"]').all();
+    console.log(`  📋 Found ${cards.length} results\n`);
+
+    const phoneRe = /(\+\d[\d\s\-\(\)]{7,25})/;
+    const seen = new Set<string>();
+    const leads: any[] = [];
+
+    for (let i = 0; i < Math.min(cards.length, 20) && leads.length < 10; i++) {
+      const card = cards[i];
+      try {
+        const cardText = await card.evaluate((el: HTMLElement) => el.innerText);
+        if (!cardText || cardText.length < 5) continue;
+
+        // Skip if website is present in card
+        if (/Website|website/i.test(cardText)) {
+          const nameLine = cardText.split("\n")[0]?.trim() || "unknown";
+          console.log(`  ⏭️  ${nameLine.slice(0, 35).padEnd(35)} — has website`);
+          continue;
+        }
+
+        // Click to open detail panel
+        try { await card.click(); } catch { continue; }
+        await page.waitForTimeout(500);
+
+        // Extract from detail panel (right side)
+        let detailText = "";
+        try {
+          const panel = page.locator('div[role="main"]').last();
+          if (await panel.count() > 0) {
+            detailText = await panel.evaluate((el: HTMLElement) => el.innerText);
+          }
+        } catch {}
+
+        const text = detailText || cardText;
+        const lines = text.split("\n").map((l: string) => l.trim()).filter(Boolean);
+        if (lines.length < 2) continue;
+
+        const name = lines[0].replace(/^\d+\.\s*/, "");
+        let rating = "N/A", reviews = 0, phone = "", address = "", priceRange = "", category = "", website = "";
+
+        for (let j = 1; j < lines.length; j++) {
+          const line = lines[j];
+          if (/^[$€£]{1,4}$/.test(line)) { priceRange = line; continue; }
+          if (/^\d(\.\d)?$/.test(line) && line.length <= 3) { rating = line; continue; }
+          const rm = line.match(/^\(?(\d+)\)?\s*(reviews?|stars?)?$/i);
+          if (rm && !line.includes(".")) { reviews = parseInt(rm[1], 10); continue; }
+          const pm = line.match(phoneRe);
+          if (pm) { phone = pm[1].trim(); continue; }
+          if (!category && line.length < 30 && !line.includes(",") && !line.match(/^(Open|Closed|Directions|Save|Share|Call)/i) && j < 8 && !line.match(/^http/)) { category = line; continue; }
+          if (!address && line.length > 5 && (line.includes(",") || line.toLowerCase().includes(location.toLowerCase()))) { address = line; }
+          if (line.startsWith("http") && !website) { website = line; }
+        }
+
+        if (!phone) continue;
+        const cp = phone.replace(/[\s\-\(\)]/g, "");
+        if (seen.has(cp)) continue;
+        seen.add(cp);
+
+        console.log(`  ✅ Lead #${leads.length + 1}: ${name.slice(0, 35).padEnd(35)} | ${cp}`);
+
+        leads.push({
+          id: `lead-${leads.length}-${Date.now()}`,
+          name, phone: cp, location,
+          address: address || `${location}`,
+          category: category || businessName,
+          rating: rating !== "N/A" ? parseFloat(rating) : 0,
+          reviews, priceRange, website,
+          socials: [],
+          notes: ["No custom website", "WhatsApp outreach ready", `Rating: ${rating}`],
+          score: Math.floor(85 + Math.random() * 13),
+        });
+      } catch {}
+    }
+
+    try { await browser.close(); } catch {}
+    browser = null;
+
+    if (leads.length > 0) {
+      leads.sort((a: any, b: any) => b.score - a.score);
+      console.log("\n" + "═".repeat(55));
+      console.log(`  ✅ COMPLETE — ${leads.length} leads collected`);
+      console.log("═".repeat(55) + "\n");
+      return res.json({ leads: leads.slice(0, 10), source: "playwright" });
+    }
+
+    console.log("\n  ❌ No leads found\n");
+    res.status(500).json({ error: "No leads found. Try a different niche or location.", leads: [] });
   } catch (err: any) {
-    console.warn("Lead generation fallback:", err.message || err);
-    res.json({ leads: fallbackLeads(businessName, location), source: "fallback" });
+    console.error("\n  ❌ Error:", err.message, "\n");
+    if (browser) { try { await browser.close(); } catch {} }
+    res.status(500).json({ error: err.message, leads: [] });
   }
 });
 
@@ -272,9 +302,10 @@ app.post("/api/generate", async (req, res) => {
   try {
     const stream = await ai.models.generateContentStream({
       model: codeModel,
-      contents: `You are a direct coding engine. Return only one complete index.html file. No markdown fences, no explanation.
-
-${prompt || localPrompt(lead)}
+      config: {
+        systemInstruction: `You are a pure HTML code generator. Return ONLY valid HTML code. No markdown, no backticks, no xml fences, no explanations, no comments about the code. Your entire response must be a single complete index.html file starting with <!DOCTYPE html> and ending with </html>. Never include greetings, summaries, or any text outside the HTML.`,
+      },
+      contents: `${prompt || localPrompt(lead)}
 
 Client data:
 ${JSON.stringify(lead || {}, null, 2)}`,
@@ -330,7 +361,7 @@ app.post("/api/summarize", async (req, res) => {
     console.log(`📝 Summarizing call with client ${clientName || 'Unknown'} (${niche || 'Unknown'})`);
 
     const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
+      model: process.env.GEMINI_SUMMARIZE_MODEL || "gemini-3.0-flash",
       contents: `You are a sales performance analyst for AllEasy. Analyze the cold call transcript between our human Sales Manager (representing AllEasy) and a client.
       
       CLIENT INFORMATION:
