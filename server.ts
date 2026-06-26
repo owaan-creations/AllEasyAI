@@ -17,7 +17,7 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
-const promptModel = process.env.GEMINI_PROMPT_MODEL || "gemini-3.0-flash";
+const promptModel = process.env.GEMINI_PROMPT_MODEL || "gemini-3-flash-preview";
 const codeModel = process.env.GEMINI_CODE_MODEL || "gemini-3.5-flash";
 
 // Enable JSON parsing middleware for summary generation API

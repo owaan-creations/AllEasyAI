@@ -265,10 +265,10 @@ function App() {
       const data = await response.json();
       const url = data.url || `/sites/${slugify(selectedLead.name)}/`;
       setPublicUrl(url);
-      goTo("outreach");
+      goTo("publish");
     } catch {
       setPublicUrl(`/sites/${slugify(selectedLead.name)}/`);
-      goTo("outreach");
+      goTo("publish");
     }
   }
 
