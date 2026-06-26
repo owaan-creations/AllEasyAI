@@ -213,26 +213,19 @@ function App() {
     }
   }
 
-  // Scan lead — opens Maps in current browser window + headless scrape
+  // Scan lead — opens visible Edge window via Playwright + scrapes in real-time
   async function startScan() {
     setScanState("scanning");
     setLeads([]);
     setSelectedLeadId("");
     setScanLogs([]);
 
-    const encBusiness = encodeURIComponent(business);
-    const encLocation = encodeURIComponent(location);
-    const mapsUrl = `https://www.google.com/maps/search/${encBusiness}+in+${encLocation}/`;
-
-    // Open a NEW WINDOW in the user's current browser (Chrome/Opera/Firefox/Edge)
-    const mapsWin = window.open(mapsUrl, "_blank", "width=1200,height=800,left=200,top=100");
-
     const logs = [
-      `🌐 Opening Google Maps in new window...`,
+      `🌐 Opening Microsoft Edge (visible)...`,
       `📍 Searching: ${business} in ${location}`,
-      `📡 Server scraping via Playwright (headless)...`,
-      `📱 Checking each listing for phone & website...`,
-      `✅ Collecting leads...`
+      `🔄 Playwright scrolling through listings...`,
+      `💡 Clicking each card → extracting detail panel...`,
+      `✅ Collecting leads without websites...`
     ];
 
     let currentLogIndex = 0;
@@ -1043,7 +1036,7 @@ Lahore, Pakistan`
                     <span className="browser-url-text">
                       {scanState === "idle"
                         ? "https://www.google.com/maps"
-                        : `https://www.google.com/maps/search/${encodeURIComponent(business + " in " + location)}/`
+                        : "⏳ Playwright exploring Google Maps..."
                       }
                     </span>
                   </div>
@@ -1057,7 +1050,7 @@ Lahore, Pakistan`
                   <div className="absolute inset-0 p-4 flex flex-col justify-end bg-gradient-to-t from-black/90 via-black/30 to-transparent">
                     <span className="text-[10px] uppercase text-emerald-400 font-bold tracking-wider mb-2 flex items-center gap-2">
                       <span className={`status-indicator ${scanState === 'scanning' ? '' : scanState === 'idle' ? 'offline' : ''}`} /> 
-                      {scanState === "scanning" ? "Connected — scraping in your Chrome" : scanState === "done" ? "Scrape complete" : scanState === "paste" ? "Paste listing data below" : "Ready to scrape"}
+                      {scanState === "scanning" ? "Edge visible — Playwright scraping live" : scanState === "done" ? "Scrape complete" : scanState === "paste" ? "Paste listing data below" : "Ready to scrape"}
                     </span>
                     <div className="space-y-1">
                       {scanLogs.map((log, i) => (

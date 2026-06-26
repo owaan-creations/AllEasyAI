@@ -125,9 +125,9 @@ app.post("/api/leads", async (req, res) => {
     console.log("═".repeat(55));
 
     browser = await chromium.launch({
-      channel: "chrome",
-      headless: true,
-      args: ["--disable-gpu", "--no-first-run", "--disable-extensions"],
+      channel: "msedge",
+      headless: false,
+      args: ["--start-maximized", "--no-first-run", "--disable-extensions"],
     });
     const context = await browser.newContext({
       userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36",
