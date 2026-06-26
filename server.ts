@@ -267,19 +267,22 @@ app.post("/api/prompt", async (req, res) => {
   if (!ai) return res.json({ prompt: localPrompt(lead), source: "fallback" });
 
   try {
+    const leadInfo = [
+      `Business Name: ${lead.name || "N/A"}`,
+      `Phone: ${lead.phone || "N/A"}`,
+      `Category: ${lead.category || "N/A"}`,
+      `Location: ${lead.location || "N/A"}`,
+      lead.extraInfo ? `Extra Info: ${lead.extraInfo}` : null,
+    ].filter(Boolean).join("\n");
+
     const response = await ai.models.generateContent({
       model: promptModel,
-      contents: `Write a concise but powerful prompt for a coding model that must create a complete single-file index.html landing page.
-Lead: ${JSON.stringify(lead)}
-${lead.extraInfo ? `\nExtra context about this business:\n${lead.extraInfo}\n` : ''}
-Rules for the prompt:
-- Ask for only the finished HTML, no markdown.
-- Inline CSS and minimal vanilla JS only.
-- Premium 2026 style, but realistic for the client's business category.
-- Include first viewport, services, reviews/social proof, location/contact, WhatsApp CTA, and image guidance.
-- If extra context is provided above, incorporate those details (style preference, special services, brand tone, etc.) into the prompt.
-- Keep it under 220 words.
-Return the prompt text only.`,
+      contents: `Make me a prompt to make Website for a Local Business Lead I found on maps or my area.. The Website should be really good based on their info, Good Designs, and like really cool stuff.
+This is the Info I have right now.
+
+${leadInfo}
+
+strictly sirf or sirf PROMPT HI de, aur koi baat na bole`,
     });
     res.json({ prompt: (response.text || localPrompt(lead)).trim(), source: "ai" });
   } catch (err: any) {

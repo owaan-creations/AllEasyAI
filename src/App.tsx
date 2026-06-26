@@ -1,28 +1,20 @@
 import {
   ArrowRight,
-  Bot,
   Check,
   ChevronLeft,
   Code2,
   Copy,
   Download,
-  ExternalLink,
   Globe2,
   Loader2,
-  MapPin,
   MessageCircle,
   Mic,
   Phone,
-  Play,
-  Radio,
   Send,
   Sparkles,
   Square,
   Wand2,
-  RefreshCw,
   Award,
-  AlertTriangle,
-  FileCheck
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import BlobCursor from "./components/reactbits/BlobCursor";
@@ -87,14 +79,7 @@ const sampleCode = `<!doctype html>
 
 function App() {
   const [step, setStep] = useState<StepKey>("search");
-  const [business, setBusiness] = useState("Salon");
-  const [location, setLocation] = useState("Pakistan");
   
-  // Scanning State logs
-  const [scanState, setScanState] = useState<"idle" | "scanning" | "done" | "paste">("idle");
-  const [scanLogs, setScanLogs] = useState<string[]>([]);
-  const logTimerRef = useRef<NodeJS.Timeout | null>(null);
-
   // Manual lead form
   const [leadName, setLeadName] = useState("");
   const [leadPhone, setLeadPhone] = useState("");
@@ -112,17 +97,9 @@ function App() {
   const [copied, setCopied] = useState(false);
   const [toast, setToast] = useState("");
 
-  // Carousel and practice roleplay scenario selection states
-  const [leadCarouselIndex, setLeadCarouselIndex] = useState(0);
-  const [selectedScenarioTitle, setSelectedScenarioTitle] = useState("");
-
   // Voice practice call variables
-  const [practiceOpen, setPracticeOpen] = useState(false);
   const [callStatus, setCallStatus] = useState<"idle" | "connecting" | "live" | "error">("idle");
   const [callError, setCallError] = useState("");
-  const [dialogue, setDialogue] = useState<{ sender: "ai" | "user"; text: string }[]>([]);
-  const [analysisStatus, setAnalysisStatus] = useState<"idle" | "analyzing" | "done" | "error">("idle");
-  const [analysisResult, setAnalysisResult] = useState<any>(null);
 
   const wsRef = useRef<WebSocket | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
@@ -171,55 +148,6 @@ function App() {
       .replace(/^-+|-+$/g, "")
       .slice(0, 54) || "client-site";
 
-  const [pastedData, setPastedData] = useState("");
-
-  function parsePastedLeads() {
-    const lines = pastedData.split("\n").map(l => l.trim()).filter(Boolean);
-    const results: Lead[] = [];
-    let current: any = { notes: [] };
-    for (const line of lines) {
-      if (/^[\d]+[\.\)]\s*/.test(line) && line.length < 60) {
-        if (current.name) {
-          current.score = Math.floor(85 + Math.random() * 13);
-          current.notes = current.notes?.length ? current.notes : ["Pasted from user"];
-          results.push({ ...current, id: `lead-${results.length}-${Date.now()}` });
-        }
-        current = { name: line.replace(/^[\d]+[\.\)]\s*/, "").trim(), notes: [], location, address: location, category: businessName, phone: "", rating: 0, reviews: 0, priceRange: "", website: "", socials: [] };
-      } else if (current.name) {
-        if (line.match(/[\+\d][\d\s\-\(\)]{7,}/)) {
-          current.phone = line.replace(/[\s\-\(\)]/g, "").replace(/[^\d+]/g, "");
-        } else if (line.match(/^\d\.?\d*\s*[★]/) || line.match(/★\s*\d\.?\d*/)) {
-          const r = line.match(/(\d\.?\d*)/);
-          if (r) current.rating = parseFloat(r[1]);
-        } else if (line.match(/^\d+\s*(reviews?|ratings?)?$/i)) {
-          const r = line.match(/(\d+)/);
-          if (r) current.reviews = parseInt(r[1], 10);
-        } else if (line.match(/^[$€£]{1,4}$/)) {
-          current.priceRange = line;
-        } else if (line.length > 5 && line.includes(",")) {
-          current.address = line;
-        } else if (line.length < 30 && !line.match(/^(Open|Closed|Directions|Save|Share|Call|Website)/i)) {
-          current.category = line;
-        } else {
-          current.notes.push(line.slice(0, 60));
-        }
-      }
-    }
-    if (current.name) {
-      current.score = Math.floor(85 + Math.random() * 13);
-      current.notes = current.notes?.length ? current.notes : ["Pasted from user"];
-      results.push({ ...current, id: `lead-${results.length}-${Date.now()}` });
-    }
-    if (results.length > 0) {
-      setLeads(results);
-      setSelectedLeadId(results[0].id);
-      setScanState("done");
-      goTo("pick");
-    } else {
-      setToast("Could not parse any leads. Make sure each business starts on a new line.");
-    }
-  }
-
   // Submit manual lead form → creates lead, goes to prompt
   function submitLeadForm() {
     if (!leadName.trim() || !leadPhone.trim()) {
@@ -240,7 +168,6 @@ function App() {
     };
     setLeads([newLead]);
     setSelectedLeadId(newLead.id);
-    setScanState("done");
     makePromptWithLead(newLead);
   }
 
@@ -375,9 +302,6 @@ function App() {
   async function startCall() {
     setCallStatus("connecting");
     setCallError("");
-    setDialogue([]);
-    setAnalysisStatus("idle");
-    setAnalysisResult(null);
 
     try {
       const wsProtocol = window.location.protocol === "https:" ? "wss:" : "ws:";
@@ -408,38 +332,6 @@ function App() {
         if (message.type === "error") {
           setCallError(message.error || "Live session failed");
           setCallStatus("error");
-        }
-        
-        // Process realtime transcript updates
-        if (message.type === "server_message") {
-          const serverMsg = message.message;
-          const parts = serverMsg.serverContent?.modelTurn?.parts;
-          if (parts) {
-            for (const part of parts) {
-              if (part.text) {
-                setDialogue(prev => {
-                  const last = prev[prev.length - 1];
-                  if (last && last.sender === "ai") {
-                    return [...prev.slice(0, -1), { sender: "ai", text: last.text + part.text }];
-                  } else {
-                    return [...prev, { sender: "ai", text: part.text }];
-                  }
-                });
-              }
-            }
-          }
-
-          const userText = serverMsg.serverContent?.inputAudioTranscription?.text;
-          if (userText) {
-            setDialogue(prev => {
-              const last = prev[prev.length - 1];
-              if (last && last.sender === "user") {
-                return [...prev.slice(0, -1), { sender: "user", text: last.text + " " + userText }];
-              } else {
-                return [...prev, { sender: "user", text: userText }];
-              }
-            });
-          }
         }
       };
 
@@ -495,34 +387,6 @@ function App() {
     streamRef.current = null;
     wsRef.current = null;
     setCallStatus("idle");
-  }
-
-  async function endCallAndAnalyze() {
-    stopCall();
-    if (dialogue.length === 0) {
-      return;
-    }
-    
-    setAnalysisStatus("analyzing");
-    try {
-      const fullText = dialogue.map(d => `${d.sender === "ai" ? "Prospect" : "Pitcher"}: ${d.text}`).join("\n");
-      const res = await fetch("/api/summarize", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          transcript: fullText,
-          clientName: selectedLead.name,
-          niche: selectedLead.category,
-          offer: "AllEasy concept website and maps listing package"
-        })
-      });
-      const data = await res.json();
-      setAnalysisResult(data);
-      setAnalysisStatus("done");
-    } catch (e) {
-      console.error(e);
-      setAnalysisStatus("error");
-    }
   }
 
   return (
@@ -582,11 +446,6 @@ function App() {
             );
           })}
         </div>
-
-        <button className="btn-secondary text-xs cursor-none" onClick={() => goTo("practice")}>
-          <Mic size={12} />
-          Practice Roleplay
-        </button>
       </header>
 
       {/* Centered Raycast-styled viewport panel */}
@@ -599,10 +458,7 @@ function App() {
             {step === "search" && (
               <div className="stage-view animate-fade-in">
                 <div className="stage-kicker"><SearchIcon /> 01. Lead Entry</div>
-                <BlurText text="Enter business lead details." className="stage-title" />
-                <p className="stage-copy">
-                  Fill in the business details manually. AI will generate a custom website and prepare your outreach.
-                </p>
+                <BlurText text="Enter lead details" className="stage-title" />
 
                 <div className="minimal-form">
                   <div className="minimal-field">
@@ -616,7 +472,7 @@ function App() {
                   <div className="grid grid-cols-2 gap-3">
                     <div className="minimal-field">
                       <label>Category</label>
-                      <input value={leadCategory} onChange={e => setLeadCategory(e.target.value)} placeholder="Cafe, Salon, Dentist..." />
+                      <input value={leadCategory} onChange={e => setLeadCategory(e.target.value)} placeholder="Cafe, Salon..." />
                     </div>
                     <div className="minimal-field">
                       <label>Location</label>
@@ -624,12 +480,12 @@ function App() {
                     </div>
                   </div>
                   <div className="minimal-field">
-                    <label>Extra Info <span className="text-zinc-500 font-normal">(style, preferences, anything worth knowing)</span></label>
+                    <label>Extra Info <span className="text-zinc-500 font-normal">(style, vibe, notes)</span></label>
                     <textarea
-                      className="w-full bg-white/[0.04] border border-white/[0.08] rounded-lg p-2.5 text-xs text-zinc-300 font-sans resize-none outline-none h-20 mt-1"
+                      className="w-full bg-white/[0.04] border border-white/[0.08] rounded-lg p-2.5 text-xs text-zinc-300 font-sans resize-none outline-none h-16 mt-1"
                       value={leadExtraInfo}
                       onChange={e => setLeadExtraInfo(e.target.value)}
-                      placeholder="e.g., Premium bridal salon, pastel theme, targets high-end clients in DHA..."
+                      placeholder="e.g., Premium bridal salon, pastel theme..."
                     />
                   </div>
                 </div>
@@ -643,11 +499,9 @@ function App() {
 
             {step === "pick" && (
               <div className="stage-view animate-fade-in">
-                <div className="stage-kicker"><Sparkles size={13} /> 02. Top Lead Selection</div>
-                <BlurText text="Select your target prospect." className="stage-title" />
-                <p className="stage-copy font-sans">
-                  Review your lead and confirm details before generating the website.
-                </p>
+                <div className="stage-kicker"><Sparkles size={13} /> 02. Lead Overview</div>
+                <BlurText text={selectedLead?.name || "Review"} className="stage-title" />
+
 
                 {leads.length === 0 ? (
                   <div className="text-zinc-500 text-xs text-center py-8">No leads available. Go back and enter business details.</div>
@@ -830,89 +684,32 @@ function App() {
 
             {step === "practice" && (
               <div className="stage-view animate-fade-in">
-                <div className="stage-kicker"><Mic size={13} /> 07. Voice Practice Call</div>
-                <BlurText text="Objection Practice Simulator" className="stage-title" />
-                <p className="stage-copy font-sans">
-                  Dial in to practice closing the deal over the phone. AI roleplays the skeptical client and challenges you with objections.
-                </p>
+                <div className="stage-kicker"><Mic size={13} /> 07. Cold Call Practice</div>
+                <BlurText text={callStatus === "live" ? "🔴 Live Call..." : "Ready to dial"} className="stage-title" />
 
                 {callStatus === "live" ? (
-                  <div className="space-y-4">
-                    {/* Live Call Dialog Transcripts */}
-                    <div className="live-dialogue-box h-[160px] bg-black/30 border border-white/5 p-3 rounded-lg flex flex-col gap-2 overflow-y-auto">
-                      {dialogue.map((d, i) => (
-                        <div key={i} className={`bubble ${d.sender} text-xs p-2 rounded max-w-[85%]`}>
-                          <span className="text-[9px] uppercase font-bold tracking-wider block opacity-50 mb-0.5">
-                            {d.sender === "ai" ? "Prospect" : "Pitcher"}
-                          </span>
-                          {d.text}
-                        </div>
-                      ))}
-                      {dialogue.length === 0 && (
-                        <div className="text-[11px] text-zinc-500 font-mono text-center my-auto">Start speaking to stream call logs...</div>
-                      )}
+                  <div className="space-y-4 text-center">
+                    <div className="w-16 h-16 rounded-full bg-green-500/20 border border-green-500/30 flex items-center justify-center mx-auto animate-pulse">
+                      <Phone size={24} className="text-green-400" />
                     </div>
-                    
-                    <button className="btn-primary w-full bg-rose-600 hover:bg-rose-500 text-white cursor-none flex items-center justify-center gap-2" onClick={endCallAndAnalyze}>
-                      <Square size={14} /> Hang Up Call
-                    </button>
-                  </div>
-                ) : analysisStatus === "analyzing" ? (
-                  <div className="py-8 text-center space-y-3">
-                    <Loader2 className="spin text-emerald-400 mx-auto" size={28} />
-                    <h4 className="text-white text-sm font-bold">Evaluating transcripts...</h4>
-                    <p className="text-xs text-zinc-500 max-w-[200px] mx-auto">AI is calculating your pitch score and feedback guidelines...</p>
-                  </div>
-                ) : analysisStatus === "done" && analysisResult ? (
-                  <div className="space-y-3">
-                    <div className="analytics-card bg-emerald-500/5 border border-emerald-500/10 p-3.5 rounded-lg flex justify-between items-center">
-                      <div>
-                        <span className="text-[10px] uppercase font-bold text-zinc-400">Pitch Rating</span>
-                        <div className="text-3xl font-extrabold text-emerald-400 mt-1">{analysisResult.rating}/100</div>
-                      </div>
-                      <div className="text-right">
-                        <span className="text-[10px] uppercase font-bold text-zinc-400">Outcome</span>
-                        <div className="text-xs font-bold text-emerald-300 mt-1 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">{analysisResult.outcome}</div>
-                      </div>
-                    </div>
-
-                    <div className="space-y-2 max-h-[140px] overflow-y-auto pr-1">
-                      <div>
-                        <h5 className="text-[10px] uppercase font-bold text-zinc-400">Call Summary</h5>
-                        <p className="text-[11px] text-zinc-300 mt-0.5 leading-relaxed">{analysisResult.summary}</p>
-                      </div>
-                      <div>
-                        <h5 className="text-[10px] uppercase font-bold text-zinc-400">Objections Countered</h5>
-                        <p className="text-[11px] text-zinc-300 mt-0.5 leading-relaxed">{analysisResult.objections}</p>
-                      </div>
-                    </div>
-
-                    <button className="btn-secondary w-full cursor-none py-2 text-xs" onClick={() => { setAnalysisStatus("idle"); setCallStatus("idle"); }}>
-                      Call {selectedLead?.name?.split(" ")[0] || "Again"}
+                    <p className="text-xs text-zinc-400">Call connected — speak naturally. AI is roleplaying as <span className="text-white font-semibold">{selectedLead?.name?.split(" ")[0]}</span>.</p>
+                    <button className="btn-primary w-full bg-rose-600 hover:bg-rose-500 text-white cursor-none flex items-center justify-center gap-2" onClick={stopCall}>
+                      <Square size={14} /> Hang Up
                     </button>
                   </div>
                 ) : (
-                  <div className="space-y-3">
-                    {callError && (
-                      <div className="error-box text-xs py-2 px-3 border border-red-500/10 bg-red-500/5 text-red-400 rounded-md">
-                        {callError}
-                      </div>
-                    )}
+                  <div className="text-center">
                     {!selectedLead ? (
-                      <div className="text-xs text-zinc-500 text-center py-6 bg-white/5 border border-white/5 rounded-xl">
-                        Add a lead first to start cold call practice.
-                      </div>
+                      <div className="text-xs text-zinc-500 py-8">Add a lead first.</div>
                     ) : (
-                      <div className="text-center animate-fade-in">
-                        <div className="mb-4">
-                          <div className="w-14 h-14 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mx-auto mb-3">
-                            <Phone size={22} className="text-emerald-400" />
-                          </div>
-                          <h4 className="text-sm font-bold text-white">Call {selectedLead.name.split(" ")[0]}</h4>
-                          <p className="text-[11px] text-zinc-500 mt-1 max-w-[240px] mx-auto">
-                            AI will roleplay as {selectedLead.name} — a real skeptical business owner. Hard cold call, no shortcuts.
-                          </p>
+                      <>
+                        <div className="w-14 h-14 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mx-auto mb-3">
+                          <Phone size={22} className="text-emerald-400" />
                         </div>
+                        <h4 className="text-sm font-bold text-white mb-1">Call {selectedLead.name}</h4>
+                        <p className="text-[11px] text-zinc-500 mb-4 max-w-[240px] mx-auto">
+                          AI becomes {selectedLead.name.split(" ")[0]} — a skeptical business owner. Hard cold call.
+                        </p>
                         <button className="btn-primary w-full py-2.5 text-xs cursor-none flex items-center justify-center gap-2" 
                           onClick={startCall}
                           disabled={callStatus === "connecting"}
@@ -920,7 +717,7 @@ function App() {
                           {callStatus === "connecting" ? <Loader2 className="spin" size={14} /> : <Phone size={14} />}
                           {callStatus === "connecting" ? "Ringing..." : `Call ${selectedLead.name.split(" ")[0]}`}
                         </button>
-                      </div>
+                      </>
                     )}
                   </div>
                 )}
