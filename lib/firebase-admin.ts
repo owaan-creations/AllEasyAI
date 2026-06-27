@@ -10,13 +10,17 @@ export function getFirebaseAdmin(): any {
   const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, "\n");
 
   if (projectId && clientEmail && privateKey) {
-    firebaseAdmin = admin.initializeApp({
-      credential: (admin as any).credential.cert({ projectId, clientEmail, privateKey }),
-      databaseURL: `https://${projectId}-default-rtdb.firebaseio.com`,
-    });
-    console.log("✅ Firebase Admin initialized with service account.");
+    try {
+      firebaseAdmin = admin.initializeApp({
+        credential: (admin as any).credential.cert({ projectId, clientEmail, privateKey }),
+        databaseURL: `https://${projectId}-default-rtdb.firebaseio.com`,
+      });
+      console.log("✅ Firebase Admin initialized.");
+    } catch (e: any) {
+      console.warn("⚠️ Firebase Admin init failed:", e.message);
+    }
   } else {
-    console.warn("⚠️ Firebase Admin: missing credentials. Auth verification disabled.");
+    console.warn("⚠️ Firebase Admin: no credentials. Auth check skipped (client-side auth only).");
   }
 
   return firebaseAdmin;
@@ -27,8 +31,7 @@ export async function verifyIdToken(token: string): Promise<any> {
   if (!app) return null;
   try {
     return await app.auth().verifyIdToken(token);
-  } catch (err: any) {
-    console.warn("Token verification failed:", err.message);
+  } catch {
     return null;
   }
 }

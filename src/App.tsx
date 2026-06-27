@@ -199,28 +199,36 @@ function App() {
 
   async function getIdToken(): Promise<string> {
     if (!user) return "";
-    return await user.getIdToken();
+    try { return await user.getIdToken(); } catch { return ""; }
+  }
+
+  function authHeaders(): Record<string, string> {
+    const h: Record<string, string> = { "Content-Type": "application/json" };
+    if (user) { h["x-user-id"] = user.uid; h["x-user-email"] = user.email || ""; }
+    return h;
   }
 
   async function apiPost(endpoint: string, body: any): Promise<any> {
+    const headers = authHeaders();
     const token = await getIdToken();
-    const headers: Record<string, string> = { "Content-Type": "application/json" };
     if (token) headers["Authorization"] = `Bearer ${token}`;
     const res = await fetch(endpoint, { method: "POST", headers, body: JSON.stringify(body) });
     return res.json();
   }
 
   async function apiGet(endpoint: string): Promise<any> {
-    const token = await getIdToken();
     const headers: Record<string, string> = {};
+    if (user) { headers["x-user-id"] = user.uid; headers["x-user-email"] = user.email || ""; }
+    const token = await getIdToken();
     if (token) headers["Authorization"] = `Bearer ${token}`;
     const res = await fetch(endpoint, { headers });
     return res.json();
   }
 
   async function apiDelete(endpoint: string): Promise<any> {
-    const token = await getIdToken();
     const headers: Record<string, string> = {};
+    if (user) { headers["x-user-id"] = user.uid; headers["x-user-email"] = user.email || ""; }
+    const token = await getIdToken();
     if (token) headers["Authorization"] = `Bearer ${token}`;
     const res = await fetch(endpoint, { method: "DELETE", headers });
     return res.json();
@@ -230,7 +238,7 @@ function App() {
   async function syncUser(u: User) {
     setSyncing(true);
     try {
-      const data = await apiPost("/api/auth/sync", { name: u.displayName || u.email?.split("@")[0] });
+      const data = await apiPost("/api/auth/sync", { name: u.displayName || u.email?.split("@")[0], email: u.email, userId: u.uid });
       if (data.profile?.plan) setUserPlan(data.profile.plan);
       if (data.usage) setUsage(prev => ({
         ...prev,
@@ -246,17 +254,20 @@ function App() {
   // ── FETCH USAGE ──
   async function fetchUsage() {
     try {
-      const [leads, sites, live, calls] = await Promise.all([
-        apiPost("/api/usage/check", { type: "leads" }),
-        apiPost("/api/usage/check", { type: "sites" }),
-        apiPost("/api/usage/check", { type: "live" }),
-        apiPost("/api/usage/check", { type: "calls" }),
+      const plan = userPlan;
+      const uid = user?.uid || "local-user";
+      const [leadsRes, sitesRes, liveRes, callsRes] = await Promise.all([
+        apiPost("/api/usage/check", { type: "leads", userId: uid, plan }),
+        apiPost("/api/usage/check", { type: "sites", userId: uid, plan }),
+        apiPost("/api/usage/check", { type: "live", userId: uid, plan }),
+        apiPost("/api/usage/check", { type: "calls", userId: uid, plan }),
       ]);
+      const lim = getPlanLimits(plan);
       setUsage({
-        leadsUsed: leads.used || 0, leadsLimit: limits.leadsPerMonth, leadsResetDate: leads.resetAt || "",
-        sitesUsed: sites.used || 0, sitesLimit: limits.sitesPerMonth, sitesResetDate: sites.resetAt || "",
-        liveUsed: live.used || 0, liveLimit: limits.sitesLive,
-        callsUsed: calls.used || 0, callsLimit: limits.callMinutesPerDay, callsResetDate: calls.resetAt || "",
+        leadsUsed: leadsRes.used || 0, leadsLimit: lim.leadsPerMonth, leadsResetDate: "",
+        sitesUsed: sitesRes.used || 0, sitesLimit: lim.sitesPerMonth, sitesResetDate: "",
+        liveUsed: liveRes.used || 0, liveLimit: lim.sitesLive,
+        callsUsed: callsRes.used || 0, callsLimit: lim.callMinutesPerDay, callsResetDate: "",
       });
     } catch {}
   }
@@ -272,7 +283,7 @@ function App() {
   // ── LIMIT CHECK ──
   async function checkLimit(type: string): Promise<boolean> {
     if (!user) { setShowLoginModal(true); return false; }
-    const res = await apiPost("/api/usage/check", { type });
+    const res = await apiPost("/api/usage/check", { type, userId: user.uid, plan: userPlan });
     if (!res.allowed) {
       setToast(getLimitMessage(type, userPlan));
       setShowPlanModal(true);
@@ -282,7 +293,7 @@ function App() {
   }
 
   async function incrementUsage(type: string, extra?: any) {
-    await apiPost("/api/usage/increment", { type, ...extra });
+    await apiPost("/api/usage/increment", { type, userId: user?.uid || "local-user", ...extra });
     await fetchUsage();
   }
 
@@ -430,7 +441,7 @@ function App() {
       const site: SavedSite = { id: `site-${Date.now()}`, name: selectedLead.name, slug: slugify(selectedLead.name), phone: selectedLead.phone, category: selectedLead.category, location: selectedLead.location, url, createdAt: Date.now() };
       setSavedSites(prev => [site, ...prev]);
 
-      await apiPost("/api/auth/sync", { name: user?.displayName || "user" });
+      if (user) await apiPost("/api/auth/sync", { name: user.displayName || "user", email: user.email, userId: user.uid });
       await incrementUsage("sites");
       goTo("publish");
     } catch { setDeployStatus("done"); setToast("Publishing issue. Site may still be live."); goTo("publish"); }
