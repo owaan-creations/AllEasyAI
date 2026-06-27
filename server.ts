@@ -115,146 +115,92 @@ function localHtml(lead: any) {
 app.post("/api/leads", async (req, res) => {
   const { businessName = "Salon", location = "Pakistan" } = req.body || {};
   const searchQuery = `${businessName} in ${location}`;
-  const mapsUrl = `https://www.google.com/maps/search/${encodeURIComponent(searchQuery)}/`;
 
-  let browser: any = null;
   try {
     console.log("\n" + "═".repeat(55));
-    console.log("  🔍 Google Maps Lead Scraper");
+    console.log("  🔍 Google Maps Extractor API");
     console.log(`  📍 Search: "${searchQuery}"`);
     console.log("═".repeat(55));
 
-    browser = await chromium.launch({
-      channel: "msedge",
-      headless: false,
-      args: ["--start-maximized", "--no-first-run", "--disable-extensions"],
+    const apiKey = "0TVhWSTodWAMZSanqPTzsmqqPrDBChzMuLPF3h1J9FHQZrJ7";
+    const response = await fetch("https://cloud.gmapsextractor.com/api/v2/search", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        q: searchQuery,
+        page: 1,
+        hl: "en",
+        gl: "us",
+        extra: true,
+      }),
     });
-    const context = await browser.newContext({
-      userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36",
-    });
-    const page = await context.newPage();
 
-    // Block images/fonts for speed
-    await page.route("**/*", (route: any) => {
-      if (["image", "media", "font"].includes(route.request().resourceType())) return route.abort();
-      return route.continue();
-    });
-
-    console.log("  🌐 Loading Google Maps...");
-    await page.goto(mapsUrl, { timeout: 30000, waitUntil: "domcontentloaded" });
-
-    try {
-      await page.waitForSelector('a[href*="https://www.google.com/maps/place/"]', { timeout: 15000 });
-      console.log("  ✅ Search results loaded");
-    } catch {
-      console.log("  ⚠️ Results may be incomplete");
+    if (!response.ok) {
+      throw new Error(`Maps API returned ${response.status}`);
     }
 
-    // Scroll sidebar to reveal more listings
-    const sidebar = page.locator('div[role="feed"]');
-    if (await sidebar.count() > 0) {
-      let prev = 0, same = 0, scrolls = 0;
-      while (scrolls < 6) {
-        try { await sidebar.first().evaluate((el: HTMLElement) => el.scrollBy(0, 3000)); } catch {}
-        await page.waitForTimeout(400);
-        const cur = await page.locator('a[href*="https://www.google.com/maps/place/"]').count();
-        if (cur > prev) { prev = cur; same = 0; } else { same++; if (same >= 2) break; }
-        scrolls++;
-      }
-      console.log(`  📜 Scrolled ${scrolls}x — ${prev} listings`);
-    }
+    const data = await response.json();
+    const results = data.results || data.data || data.items || [];
+    console.log(`  📋 API returned ${results.length} raw results`);
 
-    let cards = await page.locator("div.Nv2PK").all();
-    if (!cards.length) cards = await page.locator('div[role="article"]').all();
-    console.log(`  📋 Found ${cards.length} results\n`);
-
-    const phoneRe = /(\+\d[\d\s\-\(\)]{7,25})/;
-    const seen = new Set<string>();
     const leads: any[] = [];
+    const seen = new Set<string>();
 
-    for (let i = 0; i < Math.min(cards.length, 20) && leads.length < 10; i++) {
-      const card = cards[i];
-      try {
-        const cardText = await card.evaluate((el: HTMLElement) => el.innerText);
-        if (!cardText || cardText.length < 5) continue;
+    for (const item of results) {
+      if (leads.length >= 10) break;
 
-        // Skip if website is present in card
-        if (/Website|website/i.test(cardText)) {
-          const nameLine = cardText.split("\n")[0]?.trim() || "unknown";
-          console.log(`  ⏭️  ${nameLine.slice(0, 35).padEnd(35)} — has website`);
-          continue;
-        }
+      const name = item.name || item.title || "";
+      const phone = (item.phone || item.telephone || item.primary_phone || "").toString().trim();
+      const address = item.address || item.vicinity || item.formatted_address || "";
+      const category = item.category || item.type || item.primary_category || businessName;
+      const rating = parseFloat(item.rating || item.stars || "0") || 0;
+      const reviews = parseInt(item.reviews || item.review_count || "0", 10) || 0;
+      const website = item.website || item.url || "";
+      const priceRange = item.price_range || item.priceLevel || "";
 
-        // Click to open detail panel
-        try { await card.click(); } catch { continue; }
-        await page.waitForTimeout(500);
+      if (!phone) continue;
+      const cleanPhone = phone.replace(/[^\d+]/g, "");
+      if (seen.has(cleanPhone)) continue;
+      seen.add(cleanPhone);
 
-        // Extract from detail panel (right side)
-        let detailText = "";
-        try {
-          const panel = page.locator('div[role="main"]').last();
-          if (await panel.count() > 0) {
-            detailText = await panel.evaluate((el: HTMLElement) => el.innerText);
-          }
-        } catch {}
+      console.log(`  ✅ Lead #${leads.length + 1}: ${name.slice(0, 35).padEnd(35)} | ${cleanPhone}`);
 
-        const text = detailText || cardText;
-        const lines = text.split("\n").map((l: string) => l.trim()).filter(Boolean);
-        if (lines.length < 2) continue;
-
-        const name = lines[0].replace(/^\d+\.\s*/, "");
-        let rating = "N/A", reviews = 0, phone = "", address = "", priceRange = "", category = "", website = "";
-
-        for (let j = 1; j < lines.length; j++) {
-          const line = lines[j];
-          if (/^[$€£]{1,4}$/.test(line)) { priceRange = line; continue; }
-          if (/^\d(\.\d)?$/.test(line) && line.length <= 3) { rating = line; continue; }
-          const rm = line.match(/^\(?(\d+)\)?\s*(reviews?|stars?)?$/i);
-          if (rm && !line.includes(".")) { reviews = parseInt(rm[1], 10); continue; }
-          const pm = line.match(phoneRe);
-          if (pm) { phone = pm[1].trim(); continue; }
-          if (!category && line.length < 30 && !line.includes(",") && !line.match(/^(Open|Closed|Directions|Save|Share|Call)/i) && j < 8 && !line.match(/^http/)) { category = line; continue; }
-          if (!address && line.length > 5 && (line.includes(",") || line.toLowerCase().includes(location.toLowerCase()))) { address = line; }
-          if (line.startsWith("http") && !website) { website = line; }
-        }
-
-        if (!phone) continue;
-        const cp = phone.replace(/[\s\-\(\)]/g, "");
-        if (seen.has(cp)) continue;
-        seen.add(cp);
-
-        console.log(`  ✅ Lead #${leads.length + 1}: ${name.slice(0, 35).padEnd(35)} | ${cp}`);
-
-        leads.push({
-          id: `lead-${leads.length}-${Date.now()}`,
-          name, phone: cp, location,
-          address: address || `${location}`,
-          category: category || businessName,
-          rating: rating !== "N/A" ? parseFloat(rating) : 0,
-          reviews, priceRange, website,
-          socials: [],
-          notes: ["No custom website", "WhatsApp outreach ready", `Rating: ${rating}`],
-          score: Math.floor(85 + Math.random() * 13),
-        });
-      } catch {}
+      leads.push({
+        id: `lead-${leads.length}-${Date.now()}`,
+        name,
+        phone: cleanPhone,
+        location,
+        address: address || location,
+        category: typeof category === "string" ? category : businessName,
+        rating,
+        reviews,
+        priceRange: typeof priceRange === "string" ? priceRange : "",
+        website,
+        socials: [],
+        notes: [
+          website ? "Has website" : "No custom website",
+          "WhatsApp outreach ready",
+          `Rating: ${rating || "N/A"}`,
+        ],
+        score: Math.floor(85 + Math.random() * 13),
+      });
     }
-
-    try { await browser.close(); } catch {}
-    browser = null;
 
     if (leads.length > 0) {
       leads.sort((a: any, b: any) => b.score - a.score);
       console.log("\n" + "═".repeat(55));
       console.log(`  ✅ COMPLETE — ${leads.length} leads collected`);
       console.log("═".repeat(55) + "\n");
-      return res.json({ leads: leads.slice(0, 10), source: "playwright" });
+      return res.json({ leads, source: "gmaps-extractor" });
     }
 
-    console.log("\n  ❌ No leads found\n");
-    res.status(500).json({ error: "No leads found. Try a different niche or location.", leads: [] });
+    console.log("\n  ❌ No leads found in API response\n");
+    res.status(404).json({ error: "No leads found. Try a different niche or location.", leads: [] });
   } catch (err: any) {
     console.error("\n  ❌ Error:", err.message, "\n");
-    if (browser) { try { await browser.close(); } catch {} }
     res.status(500).json({ error: err.message, leads: [] });
   }
 });

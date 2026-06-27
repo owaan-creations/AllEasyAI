@@ -33,19 +33,19 @@ type Lead = {
   rating: number;
   reviews: number;
   website?: string;
+  priceRange?: string;
   socials: string[];
   notes: string[];
   score: number;
 };
 
-type StepKey = "search" | "pick" | "prompt" | "code" | "publish" | "practice";
+type StepKey = "search" | "prompt" | "code" | "publish" | "practice";
 
 const steps: { key: StepKey; label: string; detail: string }[] = [
-  { key: "search", label: "Lead", detail: "Manual Entry" },
-  { key: "pick", label: "Prospect", detail: "Lead Card" },
+  { key: "search", label: "Lead", detail: "Entry" },
   { key: "prompt", label: "Brief", detail: "Approve" },
-  { key: "code", label: "AI Coder", detail: "index.html" },
-  { key: "publish", label: "Hosting", detail: "Deploy & Outreach" },
+  { key: "code", label: "AI Coder", detail: "Generate" },
+  { key: "publish", label: "Hosting", detail: "Deploy" },
   { key: "practice", label: "Practice", detail: "Cold Call" }
 ];
 
@@ -97,6 +97,7 @@ function App() {
   // Voice practice call variables
   const [callStatus, setCallStatus] = useState<"idle" | "connecting" | "live" | "error">("idle");
   const [callError, setCallError] = useState("");
+  const [selectedScenarioTitle, setSelectedScenarioTitle] = useState("");
 
   const wsRef = useRef<WebSocket | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
@@ -137,6 +138,11 @@ function App() {
     window.history.pushState({}, "", `/${next}`);
   };
 
+  const goBack = () => {
+    const idx = steps.findIndex((s) => s.key === step);
+    if (idx > 0) goTo(steps[idx - 1].key);
+  };
+
   const slugify = (value: string) =>
     value
       .toLowerCase()
@@ -165,6 +171,10 @@ function App() {
     };
     setLeads([newLead]);
     setSelectedLeadId(newLead.id);
+    setCodeStatus("idle");
+    setGeneratedCode("");
+    setDeployStatus("idle");
+    setPublicUrl("");
     makePromptWithLead(newLead);
   }
 
@@ -189,15 +199,6 @@ function App() {
       setPrompt(buildLocalPrompt(lead));
     }
     setPromptStatus("ready");
-  }
-
-  // Keep original makePrompt for backward compat (used from Pick step)
-  async function makePrompt() {
-    if (!selectedLead) return;
-    await makePromptWithLead({
-      ...selectedLead,
-      notes: leadExtraInfo.trim() ? [leadExtraInfo.trim()] : selectedLead.notes,
-    });
   }
 
   // Stream site generation
@@ -500,64 +501,9 @@ function App() {
               </div>
             )}
 
-            {step === "pick" && (
-              <div className="stage-view animate-fade-in">
-                <div className="stage-kicker"><Sparkles size={13} /> 02. Lead Overview</div>
-                <BlurText text={selectedLead?.name || "Review"} className="stage-title" />
-
-
-                {leads.length === 0 ? (
-                  <div className="text-zinc-500 text-xs text-center py-8">No leads available. Go back and enter business details.</div>
-                ) : (
-                  <>
-                    {/* Lead card */}
-                    <div className="bg-white/[0.03] border border-white/[0.08] rounded-xl p-4 min-h-[200px] flex flex-col">
-                      <div className="flex items-start justify-between mb-3">
-                        <div className="flex-1 min-w-0">
-                          <span className="text-[10px] uppercase font-bold text-emerald-400 bg-emerald-400/10 px-2 py-0.5 rounded-full">
-                            {selectedLead?.score || 95}% Fit Score
-                          </span>
-                          {selectedLead?.category && (
-                            <span className="text-[9px] uppercase text-zinc-500 bg-white/[0.04] px-2 py-0.5 rounded-full ml-1">
-                              {selectedLead?.category}
-                            </span>
-                          )}
-                          <h3 className="text-base font-extrabold text-white mt-2 leading-tight">{selectedLead?.name}</h3>
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-[11px]">
-                        <div>
-                          <span className="text-zinc-500 block text-[9px] uppercase tracking-wider">Phone</span>
-                          <span className="text-zinc-300 font-mono text-[10px]">{selectedLead?.phone}</span>
-                        </div>
-                        <div>
-                          <span className="text-zinc-500 block text-[9px] uppercase tracking-wider">Location</span>
-                          <span className="text-zinc-300">{selectedLead?.location}</span>
-                        </div>
-                        {leadExtraInfo.trim() && (
-                          <div className="col-span-2">
-                            <span className="text-zinc-500 block text-[9px] uppercase tracking-wider mb-1">Extra Info</span>
-                            <p className="text-[11px] text-zinc-300 leading-relaxed">{leadExtraInfo}</p>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="flex gap-3 mt-4">
-                      <button className="btn-secondary flex-1 cursor-none" onClick={() => goTo("search")}><ChevronLeft size={14} /> Back</button>
-                      <button className="btn-primary flex-1 cursor-none" onClick={makePrompt} disabled={!selectedLeadId}>
-                        Generate Prompt <ArrowRight size={14} />
-                      </button>
-                    </div>
-                  </>
-                )}
-              </div>
-            )}
-
             {step === "prompt" && (
               <div className="stage-view animate-fade-in">
-                <div className="stage-kicker"><Wand2 size={13} /> 03. Design Briefing</div>
+                <div className="stage-kicker"><Wand2 size={13} /> 02. Design Briefing</div>
                 <BlurText text="Configure website blueprint brief." className="stage-title" />
                 <p className="stage-copy">
                   Review and customize coding directives. The brief models design hooks, layouts, booking mechanisms, and color schemes.
@@ -583,7 +529,7 @@ function App() {
                 </div>
 
                 <div className="flex gap-3">
-                  <button className="btn-secondary flex-1 cursor-none" onClick={() => goTo("pick")}><ChevronLeft size={14} /> Back</button>
+                  <button className="btn-secondary flex-1 cursor-none" onClick={goBack}><ChevronLeft size={14} /> Back</button>
                   <button className="btn-primary flex-1 cursor-none" onClick={generateSite} disabled={promptStatus !== "ready"}>
                     Approve & Code Site <Code2 size={14} />
                   </button>
@@ -593,7 +539,7 @@ function App() {
 
             {step === "code" && (
               <div className="stage-view animate-fade-in">
-                <div className="stage-kicker"><Code2 size={13} /> 04. AI Coder Engine</div>
+                <div className="stage-kicker"><Code2 size={13} /> 03. AI Coder Engine</div>
                 <BlurText text="Website code is being generated." className="stage-title" />
                 <p className="stage-copy">
                   {codeStatus === "coding" 
@@ -604,10 +550,18 @@ function App() {
                 <div className="flex gap-3">
                   <button 
                     className="btn-secondary flex-1 cursor-none" 
+                    onClick={goBack}
+                    disabled={codeStatus === "coding"}
+                  >
+                    <ChevronLeft size={14} /> Back
+                  </button>
+
+                  <button 
+                    className="btn-secondary flex-1 cursor-none" 
                     onClick={downloadHtml} 
                     disabled={!generatedCode}
                   >
-                    <Download size={14} /> Download File
+                    <Download size={14} /> Download
                   </button>
                   
                   <button 
@@ -625,7 +579,7 @@ function App() {
                       </>
                     ) : (
                       <>
-                        Deploy Concept <Globe2 size={14} />
+                        Deploy <Globe2 size={14} />
                       </>
                     )}
                   </button>
@@ -635,7 +589,7 @@ function App() {
 
             {step === "publish" && (
               <div className="stage-view animate-fade-in">
-                <div className="stage-kicker"><Globe2 size={13} /> 05. Deployed & Outreach</div>
+                <div className="stage-kicker"><Globe2 size={13} /> 04. Deployed & Outreach</div>
                 <BlurText text="All set — shipped your site." className="stage-title" />
 
                 <div className="bg-white/[0.04] border border-white/[0.08] rounded-xl p-3.5 mb-4">
@@ -673,7 +627,7 @@ function App() {
 
             {step === "practice" && (
               <div className="stage-view animate-fade-in">
-                <div className="stage-kicker"><Mic size={13} /> 06. Cold Call Practice</div>
+                <div className="stage-kicker"><Mic size={13} /> 05. Cold Call Practice</div>
                 <BlurText text={callStatus === "live" ? "🔴 Live Call..." : "Ready to dial"} className="stage-title" />
 
                 {callStatus === "live" ? (
@@ -751,60 +705,6 @@ function App() {
               </div>
             )}
 
-            {step === "pick" && selectedLead && (
-              <div className="h-full bg-black/35 border border-white/5 rounded-xl p-4.5 flex flex-col justify-between overflow-hidden">
-                <header className="border-b border-white/5 pb-2.5">
-                  <div className="text-[10px] uppercase text-emerald-400 font-bold tracking-wider">Prospect Audit Report</div>
-                  <div className="flex items-center gap-2 mt-1">
-                    <h3 className="text-base font-bold text-white truncate">{selectedLead.name}</h3>
-                    {selectedLead.website ? (
-                      <span className="text-[8px] text-zinc-600 border border-zinc-700 px-1 py-0.5 rounded shrink-0">HAS SITE</span>
-                    ) : (
-                      <span className="text-[8px] text-emerald-500 border border-emerald-500/30 px-1 py-0.5 rounded shrink-0">NO SITE</span>
-                    )}
-                  </div>
-                </header>
-                
-                <div className="flex-1 py-3 text-xs space-y-2.5 text-zinc-300">
-                  {selectedLead.category && (
-                    <div className="bg-white/5 border border-white/5 rounded-lg p-2.5">
-                      <div className="font-semibold text-white">{selectedLead.category}</div>
-                      <div className="text-[11px] text-zinc-400 mt-1">{selectedLead.address}</div>
-                    </div>
-                  )}
-                  
-                  <div className="grid grid-cols-2 gap-2">
-                    <div className="bg-white/5 border border-white/5 rounded-lg p-2">
-                      <div className="text-zinc-500 text-[10px]">REVIEWS</div>
-                      <div className="text-sm font-bold text-white mt-0.5">{selectedLead.reviews || 0} count</div>
-                    </div>
-                    <div className="bg-white/5 border border-white/5 rounded-lg p-2">
-                      <div className="text-zinc-500 text-[10px]">RATING</div>
-                      <div className="text-sm font-bold text-white mt-0.5">{selectedLead.rating || "N/A"} / 5.0</div>
-                    </div>
-                    {selectedLead.priceRange && (
-                      <div className="bg-white/5 border border-white/5 rounded-lg p-2">
-                        <div className="text-zinc-500 text-[10px]">PRICE RANGE</div>
-                        <div className="text-sm font-bold text-white mt-0.5">{selectedLead.priceRange}</div>
-                      </div>
-                    )}
-                    <div className="bg-white/5 border border-white/5 rounded-lg p-2">
-                      <div className="text-zinc-500 text-[10px]">PHONE</div>
-                      <div className="text-sm font-bold text-white mt-0.5 truncate">{selectedLead.phone || "N/A"}</div>
-                    </div>
-                  </div>
-
-                  <div className="text-[10px] text-zinc-500 leading-relaxed">
-                    💡 <strong>Pitch Advice:</strong> Highlight WhatsApp booking ease to skip phone booking queues.
-                  </div>
-                </div>
-
-                <div className="border-t border-white/5 pt-2.5 text-center text-[10px] text-zinc-500 font-mono">
-                  Place ID: {selectedLead.id.slice(0, 18)}...
-                </div>
-              </div>
-            )}
-
             {step === "prompt" && (
               <div className="h-full flex items-center justify-center bg-black/25 rounded-xl border border-white/5 overflow-hidden">
                 {/* 3D Cubes compile grid */}
@@ -820,7 +720,7 @@ function App() {
             )}
 
             {step === "code" && (
-              <div className="h-full bg-black/35 border border-white/5 rounded-xl p-6 flex flex-col justify-center items-center relative overflow-hidden">
+              <div className="h-full bg-black/35 border border-white/5 rounded-xl flex flex-col overflow-hidden">
                 {/* Ferrofluid intelligence coding */}
                 {codeStatus === "coding" && (
                   <div className="absolute inset-0 z-0 opacity-15 pointer-events-none">
@@ -828,35 +728,38 @@ function App() {
                   </div>
                 )}
                 
-                {/* Minimal card */}
-                <div className="relative z-10 w-full max-w-sm bg-zinc-950/80 border border-white/10 rounded-2xl p-5 shadow-2xl flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-xl bg-emerald-400/10 border border-emerald-400/20 flex items-center justify-center text-emerald-400">
-                    <Code2 size={24} className={codeStatus === "coding" ? "animate-pulse" : ""} />
-                  </div>
-                  
-                  <div className="flex-1 min-w-0">
-                    <div className="flex justify-between items-center">
-                      <h4 className="text-sm font-bold text-white font-mono truncate">index.html</h4>
-                      <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider ${codeStatus === "coding" ? "bg-amber-400/10 text-amber-400 border border-amber-400/20" : "bg-emerald-400/10 text-emerald-400 border border-emerald-400/20"}`}>
-                        {codeStatus === "coding" ? "Coding" : "Ready"}
-                      </span>
+                {/* Preview header */}
+                <div className="flex items-center justify-between px-4 py-2.5 border-b border-white/5 bg-white/[0.02] relative z-10">
+                  <div className="flex items-center gap-2">
+                    <div className="flex gap-1.5">
+                      <span className="w-2.5 h-2.5 rounded-full bg-red-500/60" />
+                      <span className="w-2.5 h-2.5 rounded-full bg-yellow-500/60" />
+                      <span className="w-2.5 h-2.5 rounded-full bg-green-500/60" />
                     </div>
-                    
-                    <div className="text-xs text-zinc-400 mt-1.5 flex items-center gap-2">
-                      <span className="font-semibold text-zinc-300 font-mono">
-                        Realtime: {generatedCode ? generatedCode.split("\n").length : 0} Lines
-                      </span>
-                      {codeStatus === "coding" && <Loader2 className="spin text-zinc-500" size={10} />}
-                    </div>
+                    <span className="text-[10px] text-zinc-500 font-mono ml-1">index.html</span>
                   </div>
+                  <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider ${codeStatus === "coding" ? "bg-amber-400/10 text-amber-400 border border-amber-400/20" : "bg-emerald-400/10 text-emerald-400 border border-emerald-400/20"}`}>
+                    {codeStatus === "coding" ? "Writing" : `${generatedCode.split("\n").length} lines`}
+                  </span>
                 </div>
 
-                {/* Direct progress indicator under the card */}
-                <div className="relative z-10 w-full max-w-sm mt-4 bg-white/5 h-1 rounded-full overflow-hidden">
-                  <div 
-                    className="bg-emerald-400 h-full transition-all duration-300"
-                    style={{ width: codeStatus === "coding" ? "75%" : "100%" }}
-                  />
+                {/* Live preview iframe */}
+                <div className="flex-1 relative z-10 bg-white">
+                  {generatedCode ? (
+                    <iframe
+                      srcDoc={generatedCode}
+                      className="w-full h-full border-0"
+                      sandbox="allow-scripts"
+                      title="Site Preview"
+                    />
+                  ) : (
+                    <div className="h-full flex items-center justify-center bg-zinc-950">
+                      <div className="text-center">
+                        <Code2 size={28} className="text-zinc-700 mx-auto mb-2 animate-pulse" />
+                        <p className="text-[11px] text-zinc-600">Waiting for code stream...</p>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             )}
