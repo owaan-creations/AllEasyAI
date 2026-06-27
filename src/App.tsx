@@ -20,6 +20,7 @@ import {
   Wand2,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import Mascot from "./components/mascot/Mascot";
 import BlurText from "./components/reactbits/BlurText";
 
 type Lead = {
@@ -499,29 +500,30 @@ function App() {
       <div className="ambient-background" />
 
       {/* Top Header */}
-      <header className="raycast-header flex items-center justify-between px-8 z-10">
-        <button className="brand-mark flex items-center gap-3 bg-transparent border-0" onClick={() => goTo("search")}>
-          <span className="brand-orbit"><Sparkles size={14} /></span>
-          <span className="text-white">AllEasy.ai</span>
+      <header className="raycast-header flex items-center justify-between px-6 z-10">
+        <button className="brand-mark flex items-center gap-2.5 bg-transparent border-0 cursor-pointer" onClick={() => goTo("search")}>
+          <span className="brand-orbit"><Sparkles size={12} /></span>
+          <span>AllEasy.ai</span>
         </button>
 
-        {/* Minimal compact steps navigation */}
-        <div className="hidden md:flex items-center gap-4 text-xs font-mono text-zinc-500">
+        {/* Minimal steps navigation */}
+        <div className="hidden md:flex items-center gap-1">
           {steps.map((item, index) => {
             const isActive = item.key === step;
             const isCompleted = index < activeIndex;
             return (
-              <span key={item.key} className="flex items-center gap-2">
-                <span className={`h-1.5 w-1.5 rounded-full ${isActive ? 'bg-emerald-400' : isCompleted ? 'bg-zinc-400' : 'bg-zinc-800'}`} />
-                <button
-                  onClick={() => index <= activeIndex && goTo(item.key)}
-                  disabled={index > activeIndex}
-                  className={`bg-transparent border-0 p-0 font-medium text-xs transition-colors duration-200 ${isActive ? 'text-white font-semibold' : isCompleted ? 'text-zinc-300 hover:text-white' : 'text-zinc-600'}`}
-                >
-                  {item.label}
-                </button>
-                {index < steps.length - 1 && <span className="text-zinc-800">/</span>}
-              </span>
+              <button
+                key={item.key}
+                onClick={() => index <= activeIndex && goTo(item.key)}
+                disabled={index > activeIndex}
+                className={`step-pill ${isActive ? 'font-semibold' : ''}`}
+                style={{
+                  color: isActive ? 'var(--accent)' : isCompleted ? 'var(--ink-secondary)' : 'var(--ink-muted)',
+                  background: isActive ? 'var(--accent-bg)' : 'transparent',
+                }}
+              >
+                {item.label}
+              </button>
             );
           })}
         </div>
@@ -535,16 +537,14 @@ function App() {
           <div className="raycast-left">
             
             {step === "search" && (
-              <div className="animate-fade-in flex flex-col items-center justify-center text-center h-full -mt-8">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center mb-5 shadow-lg shadow-emerald-500/20">
-                  <Search size={20} className="text-black" />
-                </div>
-                <h2 className="text-xl font-extrabold text-white mb-1">EasyLead</h2>
-                <p className="text-sm text-zinc-400 mb-8 max-w-[300px]">
-                  Find real businesses from Google Maps instantly.
+              <div className="animate-fade-in flex flex-col items-center justify-center text-center h-full -mt-4">
+                <Mascot size={72} mood="happy" className="mb-4" />
+                <h2 className="stage-title">Find Local Leads</h2>
+                <p className="stage-copy max-w-[280px]">
+                  Search Google Maps for real businesses. We'll find their details instantly.
                 </p>
 
-                <div className="w-full max-w-[340px] space-y-3">
+                <div className="w-full max-w-[320px] space-y-2.5">
                   <div className="minimal-field">
                     <label>Business or Niche</label>
                     <input
@@ -566,7 +566,7 @@ function App() {
                 </div>
 
                 <button
-                  className="btn-primary w-full max-w-[340px] mt-6"
+                  className="btn-primary w-full max-w-[320px] mt-5"
                   onClick={searchLeads}
                   disabled={searchStatus === "searching"}
                 >
@@ -601,65 +601,65 @@ function App() {
                       <div className="w-full max-w-[420px]">
                         {/* Card */}
                         <div
-                          className={`bg-white/[0.03] border rounded-2xl p-5 transition-all duration-300 ${
+                          className={`bg-white border rounded-2xl p-5 transition-all duration-200 ${
                             isExpanded
-                              ? "border-emerald-400/30 bg-emerald-400/[0.04]"
-                              : "border-white/[0.08] hover:border-white/[0.15]"
+                              ? "border-[var(--accent-border)] shadow-md"
+                              : "border-[var(--border)] hover:border-[var(--ink-muted)] hover:shadow-sm"
                           }`}
                         >
                           {/* Card header */}
                           <div className="flex items-start justify-between mb-3">
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-2 mb-1">
-                                <span className="text-[10px] font-mono text-zinc-600">{String(leadCardIndex + 1).padStart(2, "0")}/{String(leads.length).padStart(2, "0")}</span>
+                                <span className="text-[10px] font-mono text-[var(--ink-muted)]">{String(leadCardIndex + 1).padStart(2, "0")}/{String(leads.length).padStart(2, "0")}</span>
                                 {lead.rating > 0 && (
-                                  <span className="flex items-center gap-0.5 text-[11px] font-bold text-amber-400">
-                                    <Star size={10} className="fill-amber-400" /> {lead.rating}
+                                  <span className="flex items-center gap-0.5 text-[11px] font-semibold text-[#f59e0b]">
+                                    <Star size={10} className="fill-[#f59e0b]" /> {lead.rating}
                                   </span>
                                 )}
                                 {lead.reviews > 0 && (
-                                  <span className="text-[10px] text-zinc-500">({lead.reviews})</span>
+                                  <span className="text-[10px] text-[var(--ink-muted)]">({lead.reviews})</span>
                                 )}
                               </div>
-                              <h3 className="text-lg font-extrabold text-white leading-tight">{lead.name}</h3>
-                              <div className="flex items-center gap-2 mt-1.5">
+                              <h3 className="text-base font-bold text-[var(--ink)] leading-tight">{lead.name}</h3>
+                              <div className="flex items-center gap-2 mt-1">
                                 {lead.category && (
-                                  <span className="text-[9px] font-bold uppercase tracking-wider text-emerald-400 bg-emerald-400/10 px-2 py-0.5 rounded">
+                                  <span className="text-[9px] font-semibold uppercase tracking-wider text-[var(--accent)] bg-[var(--accent-bg)] px-2 py-0.5 rounded">
                                     {lead.category}
                                   </span>
                                 )}
                                 {lead.priceRange && (
-                                  <span className="text-[10px] text-zinc-500">{lead.priceRange}</span>
+                                  <span className="text-[10px] text-[var(--ink-muted)]">{lead.priceRange}</span>
                                 )}
                               </div>
                             </div>
                           </div>
 
                           {/* Details - always visible */}
-                          <div className="space-y-2 mb-4">
+                          <div className="space-y-1.5 mb-3">
                             <div className="flex items-center gap-2.5">
-                              <Phone size={12} className="text-zinc-500 shrink-0" />
-                              <span className="text-sm text-zinc-200 font-mono">{lead.phone}</span>
+                              <Phone size={11} className="text-[var(--ink-muted)] shrink-0" />
+                              <span className="text-sm text-[var(--ink-secondary)] font-mono">{lead.phone}</span>
                             </div>
                             {lead.address && (
                               <div className="flex items-start gap-2.5">
-                                <MapPin size={12} className="text-zinc-500 shrink-0 mt-0.5" />
-                                <span className="text-[11px] text-zinc-400 leading-relaxed">{lead.address}</span>
+                                <MapPin size={11} className="text-[var(--ink-muted)] shrink-0 mt-0.5" />
+                                <span className="text-[11px] text-[var(--ink-muted)] leading-relaxed">{lead.address}</span>
                               </div>
                             )}
                           </div>
 
                           {/* Expanded details */}
                           {isExpanded && (
-                            <div className="animate-fade-in border-t border-white/5 pt-3 mb-4 space-y-2">
+                            <div className="animate-fade-in border-t border-[var(--border-light)] pt-3 mb-3 space-y-2">
                               {lead.website && (
                                 <div className="flex items-center gap-2.5">
-                                  <Globe2 size={12} className="text-zinc-500 shrink-0" />
-                                  <a href={lead.website.startsWith("http") ? lead.website : `https://${lead.website}`} target="_blank" rel="noopener noreferrer" className="text-[11px] text-blue-400 hover:text-blue-300 truncate">{lead.website}</a>
+                                  <Globe2 size={11} className="text-[var(--ink-muted)] shrink-0" />
+                                  <a href={lead.website.startsWith("http") ? lead.website : `https://${lead.website}`} target="_blank" rel="noopener noreferrer" className="text-[11px] text-[var(--accent)] hover:underline truncate">{lead.website}</a>
                                 </div>
                               )}
                               {lead.notes?.[0] && (
-                                <div className="text-[10px] text-zinc-500 leading-relaxed line-clamp-3">{lead.notes[0]}</div>
+                                <div className="text-[10px] text-[var(--ink-muted)] leading-relaxed line-clamp-3">{lead.notes[0]}</div>
                               )}
                             </div>
                           )}
@@ -670,7 +670,7 @@ function App() {
                               href={lead.mapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lead.name + " " + lead.location)}`}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="flex-1 flex items-center justify-center gap-1.5 text-[11px] font-bold text-blue-400 bg-blue-400/10 border border-blue-400/20 py-2 rounded-lg hover:bg-blue-400/20 transition-colors"
+                              className="flex-1 flex items-center justify-center gap-1.5 text-[11px] font-semibold text-[var(--accent)] bg-[var(--accent-bg)] border border-[var(--accent-border)] py-2 rounded-lg hover:bg-[rgba(108,92,231,0.1)] transition-colors"
                             >
                               <MapPin size={11} /> Maps
                             </a>
@@ -678,7 +678,7 @@ function App() {
                               href={`https://wa.me/${lead.phone.replace(/[^\d]/g, "")}`}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="flex-1 flex items-center justify-center gap-1.5 text-[11px] font-bold text-green-400 bg-green-400/10 border border-green-400/20 py-2 rounded-lg hover:bg-green-400/20 transition-colors"
+                              className="flex-1 flex items-center justify-center gap-1.5 text-[11px] font-semibold text-[var(--green)] bg-[var(--green-bg)] border border-[var(--green-border)] py-2 rounded-lg hover:bg-[rgba(0,184,148,0.1)] transition-colors"
                             >
                               <ExternalLink size={11} /> WhatsApp
                             </a>
@@ -696,25 +696,25 @@ function App() {
                         {/* Carousel dots */}
                         <div className="flex items-center justify-center gap-2 mt-4">
                           <button
-                            className="w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/10 transition-colors disabled:opacity-30"
+                            className="w-7 h-7 rounded-full bg-[var(--surface)] border border-[var(--border)] flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--surface-active)] transition-colors disabled:opacity-30"
                             onClick={() => setLeadCardIndex(i => Math.max(0, i - 1))}
                             disabled={leadCardIndex === 0}
                           >
-                            <ChevronLeft size={14} />
+                            <ChevronLeft size={13} />
                           </button>
                           <div className="flex gap-1.5">
                             {leads.map((_, i) => (
                               <button
                                 key={i}
                                 className={`h-1.5 rounded-full transition-all duration-200 ${
-                                  i === leadCardIndex ? "w-5 bg-emerald-400" : "w-1.5 bg-zinc-700 hover:bg-zinc-500"
+                                  i === leadCardIndex ? "w-5 bg-[var(--accent)]" : "w-1.5 bg-[var(--border)] hover:bg-[var(--ink-muted)]"
                                 }`}
                                 onClick={() => setLeadCardIndex(i)}
                               />
                             ))}
                           </div>
                           <button
-                            className="w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/10 transition-colors disabled:opacity-30"
+                            className="w-7 h-7 rounded-full bg-[var(--surface)] border border-[var(--border)] flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--surface-active)] transition-colors disabled:opacity-30"
                             onClick={() => setLeadCardIndex(i => Math.min(leads.length - 1, i + 1))}
                             disabled={leadCardIndex === leads.length - 1}
                           >
@@ -738,19 +738,19 @@ function App() {
 
                 <div className="prompt-box">
                   <header>
-                    <span className="text-[10px] uppercase tracking-wider font-bold text-gray-400">Brief Directive Editor</span>
-                    {promptStatus === "making" && <Loader2 className="spin text-emerald-400" size={12} />}
+                    <span className="text-[10px] uppercase tracking-wider font-semibold text-[var(--ink-muted)]">Brief Directive Editor</span>
+                    {promptStatus === "making" && <Loader2 className="spin text-[var(--accent)]" size={12} />}
                   </header>
                   {promptStatus === "making" ? (
-                    <div className="h-[180px] flex items-center justify-center bg-transparent">
-                      <Loader2 className="spin text-emerald-400" size={24} />
+                    <div className="h-[180px] flex items-center justify-center">
+                      <Loader2 className="spin text-[var(--accent)]" size={20} />
                     </div>
                   ) : (
                     <textarea 
-                      className="h-[180px] text-xs p-3 leading-relaxed text-zinc-300"
+                      className="h-[180px] text-xs p-3 leading-relaxed text-[var(--ink-secondary)]"
                       value={prompt} 
                       onChange={e => setPrompt(e.target.value)} 
-                      placeholder="DIRECTIVE LOADING..." 
+                      placeholder="Write your design brief here..." 
                     />
                   )}
                 </div>
@@ -819,24 +819,24 @@ function App() {
                 <div className="stage-kicker"><Globe2 size={13} /> 05. EasyHost</div>
                 <BlurText text="All set — shipped your site." className="stage-title" />
 
-                <div className="bg-white/[0.04] border border-white/[0.08] rounded-xl p-3.5 mb-4">
-                  <span className="text-[10px] uppercase text-zinc-400 font-bold tracking-wider">Hosted At</span>
-                  <div className="text-emerald-400 font-mono text-sm mt-1 truncate bg-black/30 px-3 py-2 rounded-lg border border-white/5 flex justify-between items-center">
+                <div className="bg-white border border-[var(--border)] rounded-xl p-3.5 mb-4">
+                  <span className="text-[10px] uppercase text-[var(--ink-muted)] font-semibold tracking-wider">Hosted At</span>
+                  <div className="text-[var(--accent)] font-mono text-sm mt-1 truncate bg-[var(--bg)] px-3 py-2 rounded-lg border border-[var(--border-light)] flex justify-between items-center">
                     <span className="truncate">{publicUrl ? `${window.location.origin}${publicUrl}` : (selectedLead ? `${window.location.origin}/sites/${slugify(selectedLead.name)}/` : "—")}</span>
-                    <button className="p-1.5 bg-white/5 border border-white/10 rounded hover:bg-white/10 text-white shrink-0 ml-2" onClick={copyLink}>
+                    <button className="p-1.5 bg-[var(--surface-active)] border border-[var(--border)] rounded hover:bg-[var(--surface-hover)] text-[var(--ink)] shrink-0 ml-2" onClick={copyLink}>
                       {copied ? <Check size={11} /> : <Copy size={11} />}
                     </button>
                   </div>
                 </div>
 
-                <div className="bg-white/[0.04] border border-white/[0.08] rounded-xl p-3.5 mb-5">
-                  <header className="flex justify-between items-center pb-2 border-b border-white/5 mb-2">
-                    <span className="text-[10px] uppercase tracking-wider font-bold text-zinc-400">WhatsApp Message</span>
-                    <button className="p-1 bg-white/5 border border-white/10 rounded hover:bg-white/10 text-white" onClick={() => navigator.clipboard.writeText(outreachText).then(() => setToast("Copied."))}>
+                <div className="bg-white border border-[var(--border)] rounded-xl p-3.5 mb-5">
+                  <header className="flex justify-between items-center pb-2 border-b border-[var(--border-light)] mb-2">
+                    <span className="text-[10px] uppercase tracking-wider font-semibold text-[var(--ink-muted)]">WhatsApp Message</span>
+                    <button className="p-1 bg-[var(--surface-active)] border border-[var(--border)] rounded hover:bg-[var(--surface-hover)] text-[var(--ink)]" onClick={() => navigator.clipboard.writeText(outreachText).then(() => setToast("Copied."))}>
                       <Copy size={11} />
                     </button>
                   </header>
-                  <div className="text-xs text-zinc-300 whitespace-pre-wrap font-sans max-h-[100px] overflow-y-auto bg-black/30 p-2.5 rounded-lg leading-relaxed">
+                  <div className="text-xs text-[var(--ink-secondary)] whitespace-pre-wrap font-sans max-h-[100px] overflow-y-auto bg-[var(--bg)] p-2.5 rounded-lg leading-relaxed border border-[var(--border-light)]">
                     {outreachText || "Fill lead details first."}
                   </div>
                 </div>
@@ -855,27 +855,24 @@ function App() {
             {step === "practice" && (
               <div className="stage-view animate-fade-in">
                 <div className="stage-kicker"><Mic size={13} /> 06. EasyCall</div>
-                <BlurText text={callStatus === "live" ? "🔴 Live Call..." : "Ready to dial"} className="stage-title" />
+                <BlurText text={callStatus === "live" ? "Live Call..." : "Ready to dial"} className="stage-title" />
 
                 {callStatus === "live" ? (
-                  <div className="space-y-4 text-center">
-                    <div className="w-16 h-16 rounded-full bg-green-500/20 border border-green-500/30 flex items-center justify-center mx-auto animate-pulse">
-                      <Phone size={24} className="text-green-400" />
-                    </div>
+                  <div className="space-y-3 text-center">
                     {/* Countdown Timer */}
-                    <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-mono font-bold ${
-                      callTimeLeft <= 60 ? "bg-rose-500/15 border border-rose-500/30 text-rose-400 animate-pulse" :
-                      callTimeLeft <= 120 ? "bg-amber-500/15 border border-amber-500/30 text-amber-400" :
-                      "bg-white/5 border border-white/10 text-zinc-300"
+                    <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-mono font-semibold ${
+                      callTimeLeft <= 60 ? "bg-[var(--rose-bg)] border border-[rgba(232,67,147,0.2)] text-[var(--rose)] animate-pulse" :
+                      callTimeLeft <= 120 ? "bg-[rgba(253,203,110,0.15)] border border-[rgba(253,203,110,0.3)] text-[#d4a017]" :
+                      "bg-[var(--surface-active)] border border-[var(--border)] text-[var(--ink-secondary)]"
                     }`}>
-                      <span className={`w-2 h-2 rounded-full ${callTimeLeft <= 60 ? "bg-rose-400" : "bg-green-400"} animate-pulse`} />
+                      <span className={`w-2 h-2 rounded-full ${callTimeLeft <= 60 ? "bg-[var(--rose)]" : "bg-[var(--green)]"} animate-pulse`} />
                       {String(Math.floor(callTimeLeft / 60)).padStart(2, "0")}:{String(callTimeLeft % 60).padStart(2, "0")}
                     </div>
-                    <p className="text-xs text-zinc-400">Call connected — speak naturally. AI is roleplaying as <span className="text-white font-semibold">{selectedLead?.name?.split(" ")[0]}</span>.</p>
+                    <p className="text-xs text-[var(--ink-secondary)]">Call connected — speak naturally. AI is roleplaying as <span className="text-[var(--ink)] font-semibold">{selectedLead?.name?.split(" ")[0]}</span>.</p>
                     {callTimeLeft <= 60 && (
-                      <p className="text-[10px] text-rose-400 font-bold">Less than 1 minute left — close the deal!</p>
+                      <p className="text-[10px] text-[var(--rose)] font-semibold">Less than 1 minute left — close the deal!</p>
                     )}
-                    <button className="btn-primary w-full bg-rose-600 hover:bg-rose-500 text-white flex items-center justify-center gap-2" onClick={stopCall}>
+                    <button className="btn-primary w-full bg-[var(--rose)] hover:bg-[#d63384] text-white flex items-center justify-center gap-2" onClick={stopCall}>
                       <Square size={14} /> Hang Up
                     </button>
                   </div>
@@ -913,13 +910,12 @@ function App() {
           <div className="raycast-right">
             
             {step === "prompt" && (
-              <div className="h-full flex items-center justify-center bg-black/25 rounded-xl border border-white/5 overflow-hidden">
-                <div className="flex flex-col items-center gap-4">
-                  <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center animate-pulse">
-                    <Sparkles size={28} className="text-emerald-400" />
-                  </div>
+              <div className="h-full flex items-center justify-center rounded-xl overflow-hidden">
+                <div className="flex flex-col items-center gap-3">
+                  <Mascot size={64} mood="think" />
                   <div className="text-center">
-                    <p className="text-xs font-bold text-white mb-1">Design Brief Ready</p>
+                    <p className="text-xs font-semibold text-[var(--ink)] mb-1">Design Brief Ready</p>
+                    <p className="text-[10px] text-[var(--ink-muted)]">Review the prompt on the left, then click Code.</p>
                     <p className="text-[10px] text-zinc-500">Review the prompt on the left, then click Code to generate.</p>
                   </div>
                 </div>
@@ -927,38 +923,28 @@ function App() {
             )}
 
             {step === "code" && (
-              <div className="h-full bg-black/35 border border-white/5 rounded-xl flex flex-col items-center justify-center relative overflow-hidden">
+              <div className="h-full bg-[var(--surface)] border border-[var(--border)] rounded-xl flex flex-col items-center justify-center relative overflow-hidden">
                 <div className="relative z-10 flex flex-col items-center text-center">
-                  {/* Dynamic icon */}
-                  <div className={`w-20 h-20 rounded-2xl flex items-center justify-center mb-5 transition-all duration-500 ${
-                    codeStatus === "coding"
-                      ? "bg-amber-400/10 border border-amber-400/20 shadow-lg shadow-amber-400/10"
-                      : "bg-emerald-400/10 border border-emerald-400/20 shadow-lg shadow-emerald-400/10"
-                  }`}>
-                    {codeStatus === "coding" ? (
-                      <Code2 size={32} className="text-amber-400 animate-pulse" />
-                    ) : (
-                      <Check size={32} className="text-emerald-400" />
-                    )}
-                  </div>
+                  {/* Mascot */}
+                  <Mascot size={56} mood={codeStatus === "coding" ? "think" : "happy"} />
 
                   {/* File name */}
-                  <div className="flex items-center gap-2 mb-2">
-                    <span className="text-sm font-bold text-white font-mono">index.html</span>
-                    <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider ${
+                  <div className="flex items-center gap-2 mb-1 mt-3">
+                    <span className="text-sm font-semibold text-[var(--ink)] font-mono">index.html</span>
+                    <span className={`px-2 py-0.5 rounded-full text-[9px] font-semibold uppercase tracking-wider ${
                       codeStatus === "coding"
-                        ? "bg-amber-400/10 text-amber-400 border border-amber-400/20"
-                        : "bg-emerald-400/10 text-emerald-400 border border-emerald-400/20"
+                        ? "bg-[var(--accent-bg)] text-[var(--accent)] border border-[var(--accent-border)]"
+                        : "bg-[var(--green-bg)] text-[var(--green)] border border-[var(--green-border)]"
                     }`}>
                       {codeStatus === "coding" ? "Writing..." : "Done"}
                     </span>
                   </div>
 
                   {/* Live line counter */}
-                  <div className="text-4xl font-extrabold text-white font-mono mb-1 tabular-nums">
+                  <div className="text-3xl font-bold text-[var(--ink)] font-mono mb-0.5 tabular-nums">
                     {generatedCode ? generatedCode.split("\n").length : 0}
                   </div>
-                  <p className="text-[11px] text-zinc-500 mb-6">lines generated</p>
+                  <p className="text-[10px] text-[var(--ink-muted)] mb-5">lines generated</p>
 
                   {/* Preview button - only after coding done */}
                   {codeStatus === "done" && generatedCode && (
@@ -979,11 +965,11 @@ function App() {
 
             {/* Fullscreen preview overlay */}
             {showPreview && (
-              <div className="fixed inset-0 z-[9998] bg-black flex flex-col">
-                <div className="flex items-center justify-between px-4 py-2 bg-zinc-950 border-b border-white/10">
-                  <span className="text-xs text-zinc-400 font-mono">index.html — Preview</span>
+              <div className="preview-overlay">
+                <div className="preview-bar">
+                  <span>index.html — Preview</span>
                   <button
-                    className="flex items-center gap-1.5 text-xs text-zinc-400 hover:text-white bg-white/5 border border-white/10 px-3 py-1.5 rounded-lg transition-colors"
+                    className="flex items-center gap-1.5 text-xs text-[var(--ink-muted)] hover:text-[var(--ink)] bg-[var(--surface-active)] border border-[var(--border)] px-3 py-1.5 rounded-lg transition-colors"
                     onClick={() => setShowPreview(false)}
                   >
                     <ChevronLeft size={12} /> Exit Preview
@@ -1008,10 +994,10 @@ function App() {
                   Your concept site is hosted and ready to share. Send it via WhatsApp or practice your pitch.
                 </p>
                 {selectedLead && (
-                  <div className="bg-white/[0.04] border border-white/[0.08] rounded-lg p-3 w-full max-w-[200px]">
-                    <div className="text-[10px] text-zinc-400">For</div>
-                    <div className="text-xs font-bold text-white mt-0.5 truncate">{selectedLead.name}</div>
-                    <div className="text-[9px] text-zinc-500 mt-0.5">{selectedLead.phone}</div>
+                  <div className="bg-white border border-[var(--border)] rounded-lg p-3 w-full max-w-[200px]">
+                    <div className="text-[10px] text-[var(--ink-muted)]">For</div>
+                    <div className="text-xs font-semibold text-[var(--ink)] mt-0.5 truncate">{selectedLead.name}</div>
+                    <div className="text-[9px] text-[var(--ink-muted)] mt-0.5">{selectedLead.phone}</div>
                   </div>
                 )}
               </div>
@@ -1021,11 +1007,11 @@ function App() {
               <div className="h-full relative flex flex-col justify-center">
                 {callStatus === "error" && callError ? (
                   <div className="flex flex-col items-center justify-center text-center p-5 animate-fade-in">
-                    <div className="w-20 h-20 rounded-full bg-rose-500/10 border border-rose-500/20 flex items-center justify-center mx-auto mb-4">
-                      <AlertTriangle size={28} className="text-rose-400" />
+                    <div className="w-16 h-16 rounded-full bg-[var(--rose-bg)] border border-[rgba(232,67,147,0.2)] flex items-center justify-center mx-auto mb-3">
+                      <AlertTriangle size={24} className="text-[var(--rose)]" />
                     </div>
-                    <h3 className="text-sm font-bold text-white mb-2">Call Failed</h3>
-                    <p className="text-[11px] text-zinc-400 max-w-[260px] leading-relaxed mb-4">{callError}</p>
+                    <h3 className="text-sm font-semibold text-[var(--ink)] mb-1">Call Failed</h3>
+                    <p className="text-[11px] text-[var(--ink-muted)] max-w-[260px] leading-relaxed mb-3">{callError}</p>
                     <button className="btn-secondary text-[11px] py-2 px-4" onClick={() => { setCallError(""); setCallStatus("idle"); }}>
                       Try Again
                     </button>
@@ -1036,16 +1022,14 @@ function App() {
                     <div className="wave-ring" />
                     <div className="wave-ring" />
                     <div className="live-calling-avatar">
-                      <Mic size={20} className="text-white animate-pulse" />
+                      <Mic size={18} className="text-[var(--accent)] animate-pulse" />
                     </div>
                   </div>
                 ) : (
                   <div className="flex flex-col items-center justify-center text-center p-5 animate-fade-in">
-                    <div className="w-20 h-20 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mx-auto mb-4">
-                      <Phone size={28} className="text-emerald-400" />
-                    </div>
-                    <h3 className="text-sm font-bold text-white mb-1">WhatsApp-Style Voice Call</h3>
-                    <p className="text-[11px] text-zinc-500 max-w-[240px] leading-relaxed">
+                    <Mascot size={56} mood="idle" className="mb-3" />
+                    <h3 className="text-sm font-semibold text-[var(--ink)] mb-1">EasyCall</h3>
+                    <p className="text-[11px] text-[var(--ink-muted)] max-w-[240px] leading-relaxed">
                       AI roleplays as the business owner. Speak naturally — like a real cold call.
                     </p>
                   </div>
