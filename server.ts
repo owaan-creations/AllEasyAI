@@ -183,20 +183,26 @@ app.post("/api/leads", async (req, res) => {
     const results = data.local_results || data.results || data.data || data.items || data.places || [];
     console.log(`  📋 Parsed ${results.length} results (keys: ${Object.keys(data).join(", ")})`);
 
+    // Log first result to see actual field names
+    if (results.length > 0) {
+      console.log("  📋 Sample result fields:", Object.keys(results[0]).join(", "));
+      console.log("  📋 Sample result:", JSON.stringify(results[0]).slice(0, 600));
+    }
+
     const leads: any[] = [];
     const seen = new Set<string>();
 
     for (const item of results) {
       if (leads.length >= 10) break;
 
-      const name = item.title || item.name || "";
-      const phone = (item.phone || item.telephone || item.primary_phone || "").toString().trim();
-      const address = item.address || item.vicinity || item.formatted_address || "";
-      const category = item.category || item.type || item.primary_category || businessName;
-      const rating = parseFloat(item.rating || item.stars || "0") || 0;
-      const reviews = parseInt(item.reviews || item.review_count || "0", 10) || 0;
-      const website = item.website || item.url || "";
-      const priceRange = item.price_range || item.priceLevel || "";
+      const name = item.Name || item.name || item.title || "";
+      const phone = (item.Phone || item.phone || item.Telephone || item.telephone || item.primary_phone || item.Primaryphone || "").toString().trim();
+      const address = item.Fulladdress || item.fulladdress || item.address || item.vicinity || "";
+      const category = (Array.isArray(item.Categories) ? item.Categories[0] : item.Categories) || item.category || item.type || businessName;
+      const rating = parseFloat(item.Rating || item.rating || item.stars || "0") || 0;
+      const reviews = parseInt(item.Reviews || item.reviews || item.review_count || "0", 10) || 0;
+      const website = item.Website || item.website || item.url || "";
+      const priceRange = item.PriceRange || item.price_range || item.priceLevel || "";
 
       if (!phone) continue;
       const cleanPhone = phone.replace(/[^\d+]/g, "");
