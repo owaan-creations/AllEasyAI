@@ -7,10 +7,8 @@ import { WebSocketServer, WebSocket } from "ws";
 import { GoogleGenAI, LiveServerMessage, Modality } from "@google/genai";
 import dotenv from "dotenv";
 
-// Load environment variables
 dotenv.config();
 
-// Standard ESM setup for dirname/filename since we are running as a module or bundled
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
@@ -19,78 +17,204 @@ const PORT = Number(process.env.PORT || 3000);
 const promptModel = process.env.GEMINI_PROMPT_MODEL || "gemini-3-flash-preview";
 const codeModel = process.env.GEMINI_CODE_MODEL || "gemini-3.5-flash";
 
-// Enable JSON parsing middleware for summary generation API
 app.use(express.json({ limit: "4mb" }));
 app.use("/sites", express.static(path.join(process.cwd(), "public", "sites")));
 
-// Create HTTP server
 const server = createServer(app);
-
-// Create WebSocket server
 const wss = new WebSocketServer({ server });
 
-// Ensure API Key exists
 const apiKey = process.env.GEMINI_API_KEY;
-if (!apiKey) {
-  console.warn("⚠️ WARNING: GEMINI_API_KEY is not defined in the environment!");
-}
+if (!apiKey) console.warn("⚠️ GEMINI_API_KEY is not defined!");
 
-// Initialize GoogleGenAI SDK (lazy or early, since we check env, let's keep it safe)
 let ai: GoogleGenAI | null = null;
 try {
   if (apiKey) {
-    ai = new GoogleGenAI({
-      apiKey,
-      httpOptions: {
-        headers: {
-          "User-Agent": "alleasy-ai",
-        },
-      },
-    });
-    console.log("✅ GoogleGenAI SDK initialized successfully.");
+    ai = new GoogleGenAI({ apiKey, httpOptions: { headers: { "User-Agent": "alleasy-ai" } } });
+    console.log("✅ GoogleGenAI SDK initialized.");
   }
-} catch (e) {
-  console.error("❌ Failed to initialize GoogleGenAI SDK:", e);
+} catch (e) { console.error("❌ Failed to initialize GoogleGenAI:", e); }
+
+// Firebase Admin (lazy init, optional)
+let adminModule: any = null;
+async function getVerify() {
+  if (!adminModule) adminModule = await import("./lib/firebase-admin");
+  return adminModule.verifyIdToken;
 }
 
-// REST API Health Check
-app.get("/api/health", (req, res) => {
-  res.json({
-    status: "ok",
-    hasApiKey: !!process.env.GEMINI_API_KEY,
-    environment: process.env.NODE_ENV || "development",
-  });
+// ── AUTH MIDDLEWARE ──
+async function requireAuth(req: any, res: any, next: any) {
+  const token = req.headers.authorization?.replace("Bearer ", "");
+  if (!token) return res.status(401).json({ error: "auth_required", message: "Please sign in to continue." });
+  try {
+    const verify = await getVerify();
+    const decoded = await verify(token);
+    if (!decoded) return res.status(401).json({ error: "auth_invalid", message: "Invalid session. Please sign in again." });
+    req.userId = decoded.uid;
+    req.userEmail = decoded.email || "";
+    next();
+  } catch {
+    res.status(401).json({ error: "auth_invalid", message: "Invalid session. Please sign in again." });
+  }
+}
+
+// ── PLAN LIMITS ──
+const PLANS: Record<string, any> = {
+  free: { leadsPerMonth: 5, sitesPerMonth: 2, sitesLive: 1, callMinutesPerDay: 5, editsPerSite: 0 },
+  easyCents: { leadsPerMonth: 399, sitesPerMonth: 50, sitesLive: 11, callMinutesPerDay: 40, editsPerSite: 3 },
+  easyDollar: { leadsPerMonth: 1000, sitesPerMonth: 100, sitesLive: 25, callMinutesPerDay: 90, editsPerSite: 10 },
+  easyGrand: { leadsPerMonth: 999999, sitesPerMonth: 999999, sitesLive: 999999, callMinutesPerDay: 999999, editsPerSite: 999999 },
+};
+
+function getPlanLimits(plan: string) { return PLANS[plan] || PLANS.free; }
+
+// ── USAGE HELPERS ──
+function getMonthKey() { return new Date().toISOString().slice(0, 7); }
+function getDayKey() { return new Date().toISOString().slice(0, 10); }
+
+// ── HEALTH ──
+app.get("/api/health", (_req, res) => {
+  res.json({ status: "ok", hasApiKey: !!process.env.GEMINI_API_KEY, environment: process.env.NODE_ENV || "development" });
 });
 
+// ── AUTH ENDPOINTS ──
+app.post("/api/auth/sync", requireAuth, async (req: any, res) => {
+  try {
+    const db = (await import("./lib/firebase-admin")).getFirebaseAdmin()?.database();
+    if (!db) return res.json({ ok: true, message: "Firebase not configured, using local mode" });
+
+    const userRef = db.ref(`allEasy/users/${req.userId}`);
+    const snap = await userRef.child("profile").once("value");
+    if (!snap.exists()) {
+      await userRef.child("profile").set({
+        name: req.body.name || req.userEmail.split("@")[0],
+        email: req.userEmail,
+        plan: "free",
+        createdAt: Date.now(),
+      });
+    }
+    const profile = (await userRef.child("profile").once("value")).val();
+    const usage = (await userRef.child("usage").once("value")).val();
+    const sitesSnap = await userRef.child("sites").once("value");
+    const sites = sitesSnap.val() || {};
+
+    res.json({ profile, usage: usage || {}, sites: Object.entries(sites).map(([id, s]: any) => ({ id, ...s })) });
+  } catch (err: any) {
+    console.error("Auth sync error:", err);
+    res.status(500).json({ error: "sync_failed", message: "Failed to sync your data." });
+  }
+});
+
+// ── USAGE CHECK ──
+app.post("/api/usage/check", requireAuth, async (req: any, res) => {
+  try {
+    const { type } = req.body;
+    const db = (await import("./lib/firebase-admin")).getFirebaseAdmin()?.database();
+    if (!db) return res.json({ allowed: true });
+
+    const userRef = db.ref(`allEasy/users/${req.userId}`);
+    const profile = (await userRef.child("profile").once("value")).val() || {};
+    const usage = (await userRef.child("usage").once("value")).val() || {};
+    const limits = getPlanLimits(profile.plan || "free");
+    const sites = (await userRef.child("sites").once("value")).val() || {};
+
+    if (type === "leads") {
+      const monthKey = getMonthKey();
+      const used = usage.leadsResetAt === monthKey ? (usage.leadsSearched || 0) : 0;
+      res.json({ allowed: used < limits.leadsPerMonth, used, limit: limits.leadsPerMonth, remaining: limits.leadsPerMonth - used });
+    } else if (type === "sites") {
+      const monthKey = getMonthKey();
+      const used = usage.sitesResetAt === monthKey ? (usage.sitesCreated || 0) : 0;
+      res.json({ allowed: used < limits.sitesPerMonth, used, limit: limits.sitesPerMonth, remaining: limits.sitesPerMonth - used });
+    } else if (type === "live") {
+      const liveCount = Object.keys(sites).length;
+      res.json({ allowed: liveCount < limits.sitesLive, used: liveCount, limit: limits.sitesLive, remaining: limits.sitesLive - liveCount });
+    } else if (type === "calls") {
+      const dayKey = getDayKey();
+      const used = usage.callsResetAt === dayKey ? (usage.callMinutesToday || 0) : 0;
+      res.json({ allowed: used < limits.callMinutesPerDay, used, limit: limits.callMinutesPerDay, remaining: limits.callMinutesPerDay - used });
+    } else {
+      res.json({ allowed: true });
+    }
+  } catch (err: any) {
+    res.status(500).json({ error: "check_failed", message: "Could not verify your limits." });
+  }
+});
+
+// ── USAGE INCREMENT ──
+app.post("/api/usage/increment", requireAuth, async (req: any, res) => {
+  try {
+    const { type } = req.body;
+    const db = (await import("./lib/firebase-admin")).getFirebaseAdmin()?.database();
+    if (!db) return res.json({ ok: true });
+
+    const userRef = db.ref(`allEasy/users/${req.userId}`);
+    const updates: any = {};
+
+    if (type === "leads") {
+      const usage = (await userRef.child("usage").once("value")).val() || {};
+      const monthKey = getMonthKey();
+      if (usage.leadsResetAt !== monthKey) { updates["usage/leadsSearched"] = 1; updates["usage/leadsResetAt"] = monthKey; }
+      else updates["usage/leadsSearched"] = (usage.leadsSearched || 0) + 1;
+    } else if (type === "sites") {
+      const usage = (await userRef.child("usage").once("value")).val() || {};
+      const monthKey = getMonthKey();
+      if (usage.sitesResetAt !== monthKey) { updates["usage/sitesCreated"] = 1; updates["usage/sitesResetAt"] = monthKey; }
+      else updates["usage/sitesCreated"] = (usage.sitesCreated || 0) + 1;
+    } else if (type === "calls") {
+      const usage = (await userRef.child("usage").once("value")).val() || {};
+      const dayKey = getDayKey();
+      const mins = Number(req.body.minutes || 1);
+      if (usage.callsResetAt !== dayKey) { updates["usage/callMinutesToday"] = mins; updates["usage/callsResetAt"] = dayKey; }
+      else updates["usage/callMinutesToday"] = (usage.callMinutesToday || 0) + mins;
+    }
+
+    await userRef.update(updates);
+    res.json({ ok: true });
+  } catch (err: any) {
+    res.status(500).json({ error: "increment_failed", message: "Could not update usage." });
+  }
+});
+
+// ── SITES CRUD ──
+app.get("/api/sites", requireAuth, async (req: any, res) => {
+  try {
+    const db = (await import("./lib/firebase-admin")).getFirebaseAdmin()?.database();
+    if (!db) return res.json({ sites: [] });
+    const snap = await db.ref(`allEasy/users/${req.userId}/sites`).once("value");
+    const data = snap.val() || {};
+    res.json({ sites: Object.entries(data).map(([id, s]: any) => ({ id, ...s })) });
+  } catch { res.json({ sites: [] }); }
+});
+
+app.delete("/api/sites/:id", requireAuth, async (req: any, res) => {
+  try {
+    const db = (await import("./lib/firebase-admin")).getFirebaseAdmin()?.database();
+    if (!db) return res.json({ ok: true });
+    const { id } = req.params;
+    const snap = await db.ref(`allEasy/users/${req.userId}/sites/${id}`).once("value");
+    const site = snap.val();
+    if (site?.slug) {
+      const siteDir = path.join(process.cwd(), "public", "sites", site.slug);
+      await fs.rm(siteDir, { recursive: true, force: true }).catch(() => {});
+    }
+    await db.ref(`allEasy/users/${req.userId}/sites/${id}`).remove();
+    res.json({ ok: true });
+  } catch { res.status(500).json({ error: "delete_failed", message: "Could not delete site." }); }
+});
+
+// ── SLUG HELPER ──
 function slugify(value: string) {
-  return String(value || "client-site")
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 54) || "client-site";
+  return String(value || "client-site").toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 54) || "client-site";
 }
 
 function extractHtml(raw: string): string {
-  // Strip markdown code fences if present
   let cleaned = raw.replace(/```html\s*/gi, "").replace(/```\s*/g, "");
-  
-  // Extract from <!DOCTYPE or <html to </html>
   const doctypeIdx = cleaned.search(/<!doctype|<!DOCTYPE/i);
   const htmlOpenIdx = cleaned.search(/<html/i);
   const htmlCloseIdx = cleaned.lastIndexOf("</html>");
-  
   const startIdx = doctypeIdx >= 0 ? doctypeIdx : htmlOpenIdx;
-  if (startIdx >= 0 && htmlCloseIdx > startIdx) {
-    return cleaned.slice(startIdx, htmlCloseIdx + 7).trim();
-  }
-  
-  // Fallback: if we have <html and </html> somewhere
-  if (htmlOpenIdx >= 0 && htmlCloseIdx > htmlOpenIdx) {
-    return cleaned.slice(htmlOpenIdx, htmlCloseIdx + 7).trim();
-  }
-  
-  // Last resort: return cleaned content
+  if (startIdx >= 0 && htmlCloseIdx > startIdx) return cleaned.slice(startIdx, htmlCloseIdx + 7).trim();
+  if (htmlOpenIdx >= 0 && htmlCloseIdx > htmlOpenIdx) return cleaned.slice(htmlOpenIdx, htmlCloseIdx + 7).trim();
   return cleaned.trim();
 }
 
@@ -127,7 +251,7 @@ function localHtml(lead: any) {
     <section class="grid">
       <article class="card"><h2>Services</h2><p>Clear packages, quick contact, and a first impression that feels current on mobile.</p></article>
       <article class="card"><h2>Trust</h2><p>Reviews, location details, and social proof placed where customers naturally decide.</p></article>
-      <article class="card"><h2>Visit</h2><p>${lead?.address || location}<br />Call or WhatsApp: ${lead?.phone || ""}</p></article>
+      <article class="card"><h2>Visit</h2><p>${lead?.address || location}<br/>Call or WhatsApp: ${lead?.phone || ""}</p></article>
     </section>
   </main>
   <footer class="footer">Website concept prepared for ${safeName}.</footer>
@@ -135,89 +259,40 @@ function localHtml(lead: any) {
 </html>`;
 }
 
-app.post("/api/leads", async (req, res) => {
+// ── LEADS ──
+app.post("/api/leads", async (req: any, res) => {
   const { businessName = "Salon", location = "Pakistan" } = req.body || {};
-
-  // Map common locations to their lat/lng + country code for the API
   const locationMap: Record<string, { ll: string; gl: string }> = {
-    "karachi":    { ll: "@24.8607,67.0011,12z", gl: "pk" },
-    "lahore":     { ll: "@31.5204,74.3587,12z", gl: "pk" },
-    "islamabad":  { ll: "@33.6844,73.0479,12z", gl: "pk" },
-    "rawalpindi": { ll: "@33.5651,73.0169,12z", gl: "pk" },
-    "faisalabad": { ll: "@31.4504,73.1350,12z", gl: "pk" },
-    "multan":     { ll: "@30.1575,71.5249,12z", gl: "pk" },
-    "peshawar":   { ll: "@34.0151,71.5249,12z", gl: "pk" },
-    "quetta":     { ll: "@30.1798,66.9750,12z", gl: "pk" },
-    "sialkot":    { ll: "@32.4945,74.5229,12z", gl: "pk" },
-    "gujranwala": { ll: "@32.1877,74.1945,12z", gl: "pk" },
-    "new york":   { ll: "@40.7128,-74.0060,12z", gl: "us" },
-    "los angeles":{ ll: "@34.0522,-118.2437,12z", gl: "us" },
-    "chicago":    { ll: "@41.8781,-87.6298,12z", gl: "us" },
-    "houston":    { ll: "@29.7604,-95.3698,12z", gl: "us" },
-    "london":     { ll: "@51.5074,-0.1278,12z", gl: "uk" },
-    "dubai":      { ll: "@25.2048,55.2708,12z", gl: "ae" },
-    "default":    { ll: "@30.3753,69.3451,6z", gl: "pk" },
+    "karachi": { ll: "@24.8607,67.0011,12z", gl: "pk" }, "lahore": { ll: "@31.5204,74.3587,12z", gl: "pk" },
+    "islamabad": { ll: "@33.6844,73.0479,12z", gl: "pk" }, "rawalpindi": { ll: "@33.5651,73.0169,12z", gl: "pk" },
+    "faisalabad": { ll: "@31.4504,73.1350,12z", gl: "pk" }, "multan": { ll: "@30.1575,71.5249,12z", gl: "pk" },
+    "peshawar": { ll: "@34.0151,71.5249,12z", gl: "pk" }, "quetta": { ll: "@30.1798,66.9750,12z", gl: "pk" },
+    "sialkot": { ll: "@32.4945,74.5229,12z", gl: "pk" }, "gujranwala": { ll: "@32.1877,74.1945,12z", gl: "pk" },
+    "new york": { ll: "@40.7128,-74.0060,12z", gl: "us" }, "los angeles": { ll: "@34.0522,-118.2437,12z", gl: "us" },
+    "chicago": { ll: "@41.8781,-87.6298,12z", gl: "us" }, "houston": { ll: "@29.7604,-95.3698,12z", gl: "us" },
+    "london": { ll: "@51.5074,-0.1278,12z", gl: "uk" }, "dubai": { ll: "@25.2048,55.2708,12z", gl: "ae" },
+    "default": { ll: "@30.3753,69.3451,6z", gl: "pk" },
   };
-
   const locKey = location.trim().toLowerCase();
   const locData = locationMap[locKey] || locationMap["default"];
   const searchQuery = `${businessName} in ${location}`;
 
   try {
-    console.log("\n" + "═".repeat(55));
-    console.log("  🔍 Google Maps Extractor API");
-    console.log(`  📍 Search: "${searchQuery}"`);
-    console.log(`  🌐 Coords: ${locData.ll} | Country: ${locData.gl}`);
-    console.log("═".repeat(55));
-
-    const apiKey = "0TVhWSTodWAMZSanqPTzsmqqPrDBChzMuLPF3h1J9FHQZrJ7";
+    console.log(`\n🔍 Search: "${searchQuery}" | Coords: ${locData.ll}`);
     const response = await fetch("https://cloud.gmapsextractor.com/api/v2/search", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        q: searchQuery,
-        page: 1,
-        ll: locData.ll,
-        hl: "en",
-        gl: locData.gl,
-        extra: true,
-      }),
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer 0TVhWSTodWAMZSanqPTzsmqqPrDBChzMuLPF3h1J9FHQZrJ7" },
+      body: JSON.stringify({ q: searchQuery, page: 1, ll: locData.ll, hl: "en", gl: locData.gl, extra: true }),
     });
-
     const rawBody = await response.text();
-    console.log(`  📦 Response status: ${response.status}`);
-    console.log(`  📦 Response body (first 500 chars): ${rawBody.slice(0, 500)}`);
-
-    if (!response.ok) {
-      throw new Error(`Maps API returned ${response.status}: ${rawBody.slice(0, 200)}`);
-    }
-
+    if (!response.ok) throw new Error(`Maps API returned ${response.status}: ${rawBody.slice(0, 200)}`);
     let data: any;
-    try {
-      data = JSON.parse(rawBody);
-    } catch {
-      throw new Error("Invalid JSON from Maps API");
-    }
-
-    // The API may return results under different keys
+    try { data = JSON.parse(rawBody); } catch { throw new Error("Invalid JSON from Maps API"); }
     const results = data.local_results || data.results || data.data || data.items || data.places || [];
-    console.log(`  📋 Parsed ${results.length} results (keys: ${Object.keys(data).join(", ")})`);
-
-    // Log first result to see actual field names
-    if (results.length > 0) {
-      console.log("  📋 Sample result fields:", Object.keys(results[0]).join(", "));
-      console.log("  📋 Sample result:", JSON.stringify(results[0]).slice(0, 600));
-    }
-
     const leads: any[] = [];
     const seen = new Set<string>();
-
     for (const item of results) {
       if (leads.length >= 10) break;
-
       const name = item.Name || item.name || item.title || "";
       const phone = (item.Phone || item.phone || item.Telephone || item.telephone || item.primary_phone || item.Primaryphone || "").toString().trim();
       const address = item.Fulladdress || item.fulladdress || item.address || item.vicinity || "";
@@ -229,199 +304,83 @@ app.post("/api/leads", async (req, res) => {
       const mapsUrl = item["Google Maps URL"] || item.google_maps_url || "";
       const emails = item.emails || [];
       const about = item.About || "";
-
       if (!phone) continue;
       const cleanPhone = phone.replace(/[^\d+]/g, "");
       if (seen.has(cleanPhone)) continue;
       seen.add(cleanPhone);
-
-      console.log(`  ✅ Lead #${leads.length + 1}: ${name.slice(0, 35).padEnd(35)} | ${cleanPhone}`);
-
       leads.push({
-        id: `lead-${leads.length}-${Date.now()}`,
-        name,
-        phone: cleanPhone,
-        location,
-        address: address || location,
-        category: typeof category === "string" ? category : businessName,
-        rating,
-        reviews,
-        priceRange: typeof priceRange === "string" ? priceRange : "",
-        website,
-        mapsUrl,
-        socials: [],
-        notes: [
-          about || "",
-          emails.length > 0 ? `Emails: ${emails.join(", ")}` : "",
-        ].filter(Boolean),
+        id: `lead-${leads.length}-${Date.now()}`, name, phone: cleanPhone, location, address: address || location,
+        category: typeof category === "string" ? category : businessName, rating, reviews,
+        priceRange: typeof priceRange === "string" ? priceRange : "", website, mapsUrl, socials: [],
+        notes: [about || "", emails.length > 0 ? `Emails: ${emails.join(", ")}` : ""].filter(Boolean),
         score: Math.floor(85 + Math.random() * 13),
       });
     }
-
-    if (leads.length > 0) {
-      leads.sort((a: any, b: any) => b.score - a.score);
-      console.log("\n" + "═".repeat(55));
-      console.log(`  ✅ COMPLETE — ${leads.length} leads collected`);
-      console.log("═".repeat(55) + "\n");
-      return res.json({ leads, source: "gmaps-extractor" });
-    }
-
-    console.log("\n  ❌ No leads with phone numbers found in response\n");
-    res.status(404).json({ error: "No leads found. The API returned results but none had phone numbers. Try a different niche or location.", leads: [] });
+    if (leads.length > 0) { leads.sort((a: any, b: any) => b.score - a.score); return res.json({ leads, source: "gmaps-extractor" }); }
+    res.status(404).json({ error: "No leads found with phone numbers. Try a different niche or location.", leads: [] });
   } catch (err: any) {
-    console.error("\n  ❌ Error:", err.message, "\n");
+    console.error("Lead error:", err.message);
     res.status(500).json({ error: err.message, leads: [] });
   }
 });
 
+// ── PROMPT ──
 app.post("/api/prompt", async (req, res) => {
   const { lead } = req.body || {};
   if (!lead) return res.status(400).json({ error: "lead is required" });
-
   if (!ai) return res.json({ prompt: localPrompt(lead), source: "fallback" });
-
   try {
-    const leadInfo = [
-      `Business Name: ${lead.name || "N/A"}`,
-      `Phone: ${lead.phone || "N/A"}`,
-      `Category: ${lead.category || "N/A"}`,
-      `Location: ${lead.location || "N/A"}`,
-      lead.extraInfo ? `Extra Info: ${lead.extraInfo}` : null,
-    ].filter(Boolean).join("\n");
-
+    const leadInfo = [`Business Name: ${lead.name || "N/A"}`, `Phone: ${lead.phone || "N/A"}`, `Category: ${lead.category || "N/A"}`, `Location: ${lead.location || "N/A"}`, lead.extraInfo ? `Extra: ${lead.extraInfo}` : null].filter(Boolean).join("\n");
     const response = await ai.models.generateContent({
       model: promptModel,
-      contents: `You are an elite creative director writing a detailed website design brief. Your brief will be used by a senior frontend developer to build a single-file HTML landing page.
-
-OUTPUT RULES:
-- Return ONLY the design brief/prompt. No greetings, no preamble, no explanations.
-- The brief must be detailed enough that a developer can build the entire site from it alone.
-
-BRIEF STRUCTURE — cover ALL of these:
-
-1. VISUAL IDENTITY: Color palette (primary, accent, background, text colors with hex codes), typography style (font stacks, sizes, weights), overall mood/aesthetic.
-
-2. HERO SECTION: Headline text, subheadline, CTA button text and color, background treatment (gradients, patterns, image placeholders). Include specific Unsplash/Picsum image URLs that match the business niche.
-
-3. CONTENT SECTIONS: List each section with title, description text, icon style, layout (grid/flex columns). Include at least 3 content sections.
-
-4. IMAGES: Provide 3-5 real image URLs from Unsplash (https://images.unsplash.com/photo-XXXX?w=800) that match the business niche. NO placeholder colored boxes — real images.
-
-5. ANIMATIONS & INTERACTIONS: Specify CSS animations (fade-in on scroll, hover transforms, button glow effects, text reveal animations, parallax-like effects). Every section should have entrance animations. Cards should have hover lift/glow effects.
-
-6. INTERACTIVE ELEMENTS: WhatsApp floating button with pulse animation, smooth scroll navigation, phone number click-to-call, hover effects on all clickable elements.
-
-7. LAYOUT: Mobile-first responsive design. Hero full-viewport. Sections with alternating backgrounds. Sticky navigation. Footer with contact info.
-
-8. WHATSAPP CTA: Specific WhatsApp link using the business phone number.
-
-Write a comprehensive, detailed brief for this ${lead.category} business:
-
-Business: ${lead.name}
-Category: ${lead.category}
-Location: ${lead.location}
-Phone: ${lead.phone}
-Address: ${lead.address || lead.location}
-Rating: ${lead.rating || "N/A"} (${lead.reviews || 0} reviews)
-${lead.extraInfo ? `Extra: ${lead.extraInfo}` : ""}`,
+      contents: `You are an elite creative director writing a detailed website design brief. Return ONLY the design brief. No greetings, no preamble.\n\nBRIEF STRUCTURE:\n1. VISUAL IDENTITY: Colors (hex), typography, mood.\n2. HERO SECTION: Headline, subheadline, CTA, background, Unsplash/Picsum image URLs.\n3. CONTENT SECTIONS: 3+ sections with title, description, layout.\n4. IMAGES: 3-5 real Unsplash URLs.\n5. ANIMATIONS: CSS fade-in, hover transforms, button glow, text reveal.\n6. INTERACTIVE: WhatsApp float, smooth scroll, click-to-call.\n7. LAYOUT: Mobile-first, hero full-viewport, sticky nav, footer.\n8. WHATSAPP CTA using ${lead.phone}.\n\nBusiness: ${lead.name}\nCategory: ${lead.category}\nLocation: ${lead.location}\nPhone: ${lead.phone}\nAddress: ${lead.address || lead.location}\nRating: ${lead.rating || "N/A"} (${lead.reviews || 0} reviews)\n${lead.extraInfo ? `Extra: ${lead.extraInfo}` : ""}`,
     });
     res.json({ prompt: (response.text || localPrompt(lead)).trim(), source: "ai" });
   } catch (err: any) {
-    console.warn("Prompt generation error:", err.message || err);
-    const msg = String(err.message || err).toLowerCase();
-    if (msg.includes("429") || msg.includes("resource_exhausted") || msg.includes("rate") || msg.includes("quota")) {
-      res.json({ prompt: localPrompt(lead), source: "fallback", warning: "AI is experiencing high demand. Using basic prompt." });
-    } else {
-      res.json({ prompt: localPrompt(lead), source: "fallback" });
-    }
+    console.warn("Prompt error:", err.message);
+    res.json({ prompt: localPrompt(lead), source: "fallback" });
   }
 });
 
+// ── GENERATE ──
 app.post("/api/generate", async (req, res) => {
   const { prompt, lead } = req.body || {};
   res.setHeader("Content-Type", "text/event-stream");
   res.setHeader("Cache-Control", "no-cache, no-transform");
   res.setHeader("Connection", "keep-alive");
-
   const send = (payload: any) => res.write(`data: ${JSON.stringify(payload)}\n\n`);
-
-  if (!ai) {
-    send({ chunk: localHtml(lead) });
-    send({ done: true });
-    return res.end();
-  }
-
+  if (!ai) { send({ chunk: localHtml(lead) }); send({ done: true }); return res.end(); }
   try {
     const stream = await ai.models.generateContentStream({
       model: codeModel,
       config: {
-        systemInstruction: `You are an elite frontend developer who creates stunning, award-winning single-file landing pages.
-
-STRICT RULES:
-- Output ONLY the complete HTML code. Your entire response MUST be a single valid index.html file starting with <!DOCTYPE html> and ending with </html>.
-- NO markdown, no backticks, no code fences, no explanations, no comments, no greetings, no preamble.
-- ALL CSS in a single <style> tag. ALL JavaScript in a single <script> tag.
-- NO external resources: no CDN links, no Google Fonts imports, no external stylesheets or scripts.
-- Use system fonts only (system-ui, -apple-system, Segoe UI, Arial, sans-serif).
-- Every opening tag MUST have a closing tag. Validate your HTML structure before outputting.
-
-DESIGN REQUIREMENTS — make it AWARD-WINNING:
-- Premium dark theme (#0a0a0f background) with vibrant accent colors.
-- Mobile-first responsive using CSS Grid and Flexbox with media queries.
-- Rich CSS animations: @keyframes fade-in-up on scroll (use IntersectionObserver in JS), hover transforms with scale(), button glow effects, text shimmer animations.
-- Hero: Full viewport height, large bold headline (clamp font-size), gradient text effect, animated background particles or gradient mesh using CSS, prominent WhatsApp CTA with pulse animation.
-- At least 3 content sections with card layouts, each with hover lift effects (transform + box-shadow).
-- Social proof section with star ratings, review count, trust badges.
-- Floating WhatsApp button (fixed bottom-right) with continuous pulse animation.
-- Smooth scroll behavior (scroll-behavior: smooth in CSS).
-- Images: Use the Unsplash URLs from the brief. Never use colored rectangles.
-- Footer with business info, phone click-to-call link, address.
-- Professional typography: large headings (3-4rem), clear hierarchy, good spacing.
-- Every interactive element must have hover/active states.
-- Make it look like a real business website, NOT a template or AI-generated slop.`,
+        systemInstruction: `You are an elite frontend developer who creates stunning single-file landing pages.\n\nRULES:\n- Output ONLY complete HTML starting with <!DOCTYPE html> ending with </html>.\n- NO markdown, backticks, explanations, comments.\n- ALL CSS in <style>, ALL JS in <script>.\n- NO external resources. System fonts only.\n- Premium dark theme (#0a0a0f), vibrant accents.\n- Mobile-first responsive CSS Grid/Flexbox.\n- Rich CSS animations (fade-in-up, hover scale, button glow, text shimmer).\n- Hero: Full viewport, large bold headline, gradient text, WhatsApp CTA pulse.\n- 3+ content sections with card hover lift.\n- Floating WhatsApp button fixed bottom-right with pulse.\n- Every interactive element has hover/active states.`,
       },
-      contents: `${prompt || localPrompt(lead)}
-
-Client data:
-${JSON.stringify(lead || {}, null, 2)}`,
+      contents: `${prompt || localPrompt(lead)}\n\nClient data:\n${JSON.stringify(lead || {}, null, 2)}`,
     });
-
     let fullCode = "";
     for await (const chunk of stream as any) {
       const text = chunk.text || "";
-      if (text) {
-        fullCode += text;
-        send({ chunk: text });
-      }
+      if (text) { fullCode += text; send({ chunk: text }); }
     }
-    
-    // Clean up: extract valid HTML from first line to </html>
     const cleanCode = extractHtml(fullCode);
-    if (cleanCode && cleanCode !== fullCode) {
-      // Send a correction chunk
-      send({ chunk: "", reset: true, cleanCode });
-    }
-    
+    if (cleanCode && cleanCode !== fullCode) send({ chunk: "", reset: true, cleanCode });
     send({ done: true });
     res.end();
   } catch (err: any) {
-    console.warn("Code generation error:", err.message || err);
-    const msg = String(err.message || err).toLowerCase();
-    if (msg.includes("429") || msg.includes("resource_exhausted") || msg.includes("rate") || msg.includes("quota") || msg.includes("high demand") || msg.includes("too many")) {
-      send({ error: "high_demand", message: "We are experiencing high demand right now. Please try again in a few moments." });
-    } else if (msg.includes("503") || msg.includes("unavailable") || msg.includes("overloaded")) {
-      send({ error: "service_unavailable", message: "The AI service is temporarily unavailable. Please try again shortly." });
-    } else if (msg.includes("api key") || msg.includes("permission") || msg.includes("401") || msg.includes("403")) {
-      send({ error: "auth_error", message: "API configuration error. Please contact support." });
-    } else {
-      send({ error: "generation_failed", message: "Something went wrong while generating your site. Please try again." });
-    }
+    console.warn("Generate error:", err.message);
+    const msg = String(err.message || "").toLowerCase();
+    if (msg.includes("429") || msg.includes("resource_exhausted") || msg.includes("quota")) send({ error: "high_demand", message: "AI is experiencing high demand. Please try again in a few moments." });
+    else if (msg.includes("503") || msg.includes("unavailable")) send({ error: "service_unavailable", message: "AI service is temporarily unavailable. Try again shortly." });
+    else if (msg.includes("api key") || msg.includes("permission")) send({ error: "auth_error", message: "API configuration error. Please contact support." });
+    else send({ error: "generation_failed", message: "Something went wrong. Please try again." });
     send({ done: true, fallback: true });
     res.end();
   }
 });
 
-app.post("/api/publish", async (req, res) => {
+// ── PUBLISH (user-based paths) ──
+app.post("/api/publish", async (req: any, res) => {
   try {
     const { html, slug } = req.body || {};
     if (!html || typeof html !== "string") return res.status(400).json({ error: "html is required" });
@@ -431,241 +390,87 @@ app.post("/api/publish", async (req, res) => {
     await fs.writeFile(path.join(siteDir, "index.html"), html, "utf8");
     res.json({ url: `/sites/${safeSlug}/` });
   } catch (err: any) {
-    console.error("Publish endpoint error:", err);
-    res.status(500).json({ error: err.message || "Failed to publish site" });
+    console.error("Publish error:", err);
+    res.status(500).json({ error: err.message || "Failed to publish" });
   }
 });
 
-// REST API call summarizer
+// ── SUMMARIZE ──
 app.post("/api/summarize", async (req, res) => {
   try {
     const { transcript, clientName, niche, offer } = req.body;
-    if (!ai) {
-      return res.status(500).json({ error: "GoogleGenAI is not initialized. Please configure GEMINI_API_KEY." });
-    }
-
-    if (!transcript || transcript.trim() === "") {
-      return res.json({
-        summary: "No conversation occurred during this session. Speak into the microphone/loopback source to trigger Live transcript logs.",
-        objections: "None raised.",
-        nextSteps: ["No immediate actions required."],
-        outcome: "No Dialogue",
-        rating: 0
-      });
-    }
-
-    console.log(`📝 Summarizing call with client ${clientName || 'Unknown'} (${niche || 'Unknown'})`);
-
+    if (!ai) return res.status(500).json({ error: "AI not configured." });
+    if (!transcript?.trim()) return res.json({ summary: "No conversation occurred.", objections: "None.", nextSteps: [], outcome: "No Dialogue", rating: 0 });
     const response = await ai.models.generateContent({
       model: process.env.GEMINI_SUMMARIZE_MODEL || "gemini-3.0-flash",
-      contents: `You are a sales performance analyst for AllEasy. Analyze the cold call transcript between our human Sales Manager (representing AllEasy) and a client.
-      
-      CLIENT INFORMATION:
-      - Name: ${clientName || "Unknown"}
-      - Niche: ${niche || "Unknown"}
-      - Offer Pitched: ${offer || "Custom Web/Maps Package"}
-
-      TRANSCRIPT:
-      ${transcript}
-
-      Analyze the dialogue. Write a highly detailed, executive-level call summary.
-      
-      Generate your response in standard JSON format exactly. Do NOT wrap the JSON inside markdown ticks. Do NOT write \`\`\`json. Your response must start with { and end with } and contain the exact key names:
-      {
-        "summary": "A rich, detailed, professional multi-sentence paragraph explaining exactly how the conversation flowed, the level of prospect engagement, what they responded well to, and the overall outcome.",
-        "objections": "Detailed list or explanation of objection points raised by the client and how our Sales Manager countered them.",
-        "nextSteps": [
-          "Actionable next step bullet 1",
-          "Actionable next step bullet 2"
-        ],
-        "outcome": "One of these: 'Google Meet Booked' | 'Follow up Required' | 'Not Interested' | 'No Answer'",
-        "rating": 85
-      }`
+      contents: `Analyze this cold call transcript. CLIENT: ${clientName || "Unknown"} (${niche || "Unknown"}). OFFER: ${offer || "Custom Website Package"}.\n\nTRANSCRIPT:\n${transcript}\n\nReturn JSON: {"summary":"...","objections":"...","nextSteps":["..."],"outcome":"Google Meet Booked|Follow up Required|Not Interested|No Answer","rating":85}`,
     });
-
-    const text = response.text || "{}";
-    const cleanedText = text.replace(/```json/gi, "").replace(/```/g, "").trim();
-    
-    // Parse to ensure valid JSON before sending back
-    let parsedJson;
-    try {
-      parsedJson = JSON.parse(cleanedText);
-    } catch (parseErr) {
-      console.warn("Gemini output was not pure JSON. Attempting loose JSON extraction...");
-      const startIdx = cleanedText.indexOf("{");
-      const endIdx = cleanedText.lastIndexOf("}");
-      if (startIdx >= 0 && endIdx >= 0) {
-        parsedJson = JSON.parse(cleanedText.substring(startIdx, endIdx + 1));
-      } else {
-        throw parseErr;
-      }
-    }
-
-    res.json(parsedJson);
-  } catch (err: any) {
-    console.error("❌ Summarization endpoint error:", err);
-    res.status(500).json({ error: err.message || "Failed to generate AI call summary" });
-  }
+    const text = (response.text || "{}").replace(/```json/gi, "").replace(/```/g, "").trim();
+    let parsed;
+    try { parsed = JSON.parse(text); } catch { const s = text.indexOf("{"); const e = text.lastIndexOf("}"); parsed = s >= 0 ? JSON.parse(text.slice(s, e + 1)) : {}; }
+    res.json(parsed);
+  } catch (err: any) { res.status(500).json({ error: err.message || "Failed to summarize" }); }
 });
 
-// Handle WebSocket connections
+// ── WEBSOCKET (VOICE) ──
 wss.on("connection", (clientWs: WebSocket) => {
-  console.log("🔌 Client connected to voice co-pilot socket.");
+  console.log("🔌 Voice socket connected.");
   let session: any = null;
   let isConnecting = false;
-
   clientWs.on("message", async (messageBuffer) => {
     try {
       const data = JSON.parse(messageBuffer.toString());
-
-      // 1. Initial Setup Message
       if (data.type === "setup") {
-        if (session || isConnecting) {
-          clientWs.send(JSON.stringify({ type: "warning", message: "Session already active or connecting." }));
-          return;
-        }
-
-        if (!ai) {
-          clientWs.send(JSON.stringify({
-            type: "error",
-            error: "GoogleGenAI API key is missing on the server. Please add GEMINI_API_KEY to your Secrets.",
-          }));
-          return;
-        }
-
+        if (session || isConnecting) { clientWs.send(JSON.stringify({ type: "warning", message: "Session active." })); return; }
+        if (!ai) { clientWs.send(JSON.stringify({ type: "error", error: "Voice service not configured." })); return; }
         isConnecting = true;
         const { systemInstruction, voiceName } = data.config || {};
-        const chosenVoice = voiceName || "Kore";
-
-        console.log(`🎙️ Starting Gemini Live session. Voice: ${chosenVoice}`);
-
         try {
           session = await ai.live.connect({
             model: "gemini-3.1-flash-live-preview",
             config: {
               responseModalities: [Modality.AUDIO],
-              speechConfig: {
-                voiceConfig: {
-                  prebuiltVoiceConfig: { voiceName: chosenVoice },
-                },
-              },
+              speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voiceName || "Puck" } } },
               systemInstruction: systemInstruction || "You are a helpful assistant.",
-              // Request both input (user) and output (model) transcriptions to be streamed back
-              outputAudioTranscription: {},
-              inputAudioTranscription: {},
+              outputAudioTranscription: {}, inputAudioTranscription: {},
             },
             callbacks: {
               onmessage: (message: LiveServerMessage) => {
-                // Route message content back to client
-                
-                // Audio Content
                 const audio = message.serverContent?.modelTurn?.parts?.[0]?.inlineData?.data;
-                if (audio) {
-                  clientWs.send(JSON.stringify({ type: "audio", audio }));
-                }
-
-                // Interrupted Content
-                if (message.serverContent?.interrupted) {
-                  clientWs.send(JSON.stringify({ type: "interrupted" }));
-                }
-
-                // Forward full server message so the client can inspect transcriptions or other content
-                clientWs.send(JSON.stringify({ type: "server_message", message }));
+                if (audio) clientWs.send(JSON.stringify({ type: "audio", audio }));
+                if (message.serverContent?.interrupted) clientWs.send(JSON.stringify({ type: "interrupted" }));
               },
             },
           });
-
           isConnecting = false;
           clientWs.send(JSON.stringify({ type: "ready" }));
-          console.log("🟢 Gemini Live session is ready and streaming!");
-        } catch (connectionError: any) {
+        } catch (e: any) {
           isConnecting = false;
-          console.error("❌ Failed to connect to Gemini Live API:", connectionError);
-          clientWs.send(JSON.stringify({
-            type: "error",
-            error: `Gemini Live Connection Failed: ${connectionError.message || connectionError}`,
-          }));
+          clientWs.send(JSON.stringify({ type: "error", error: `Voice connection failed: ${e.message || e}` }));
         }
-        return;
       }
-
-      // 2. Audio Stream Input
-      if (data.type === "audio") {
-        if (session) {
-          session.sendRealtimeInput({
-            audio: { data: data.audio, mimeType: "audio/pcm;rate=16000" },
-          });
-        }
-        return;
-      }
-
-      // 3. Text Instruction Injected Mid-call
-      if (data.type === "text") {
-        if (session) {
-          console.log(`💬 Injecting context whisper: "${data.text}"`);
-          session.sendRealtimeInput({
-            text: data.text,
-          });
-        } else {
-          clientWs.send(JSON.stringify({ type: "warning", message: "Cannot send whisper: Session is not live." }));
-        }
-        return;
-      }
-
-      // 4. Force Close
-      if (data.type === "close") {
-        if (session) {
-          console.log("🛑 Client requested session close.");
-          await session.close();
-          session = null;
-        }
-        clientWs.send(JSON.stringify({ type: "closed" }));
-        return;
-      }
-
-    } catch (err: any) {
-      console.error("❌ WebSocket message handler error:", err);
-      clientWs.send(JSON.stringify({ type: "error", error: err.message || String(err) }));
-    }
+      if (data.type === "audio" && session) session.sendRealtimeInput({ audio: { data: data.audio, mimeType: "audio/pcm;rate=16000" } });
+      if (data.type === "text" && session) session.sendRealtimeInput({ text: data.text });
+      if (data.type === "close" && session) { await session.close(); session = null; clientWs.send(JSON.stringify({ type: "closed" })); }
+    } catch (err: any) { clientWs.send(JSON.stringify({ type: "error", error: err.message })); }
   });
-
   clientWs.on("close", async () => {
-    console.log("🔌 Client socket disconnected.");
-    if (session) {
-      try {
-        console.log("🧹 Cleaning up stale Gemini Live session.");
-        await session.close();
-      } catch (e) {
-        // Already closed or failed to close
-      }
-      session = null;
-    }
+    if (session) { try { await session.close(); } catch {} session = null; }
   });
 });
 
-// Configure Vite middleware in development, serve static files in production
+// ── VITE / STATIC ──
 async function configureApp() {
   if (process.env.NODE_ENV !== "production") {
-    console.log("🛠️ Running in DEVELOPMENT mode, mounting Vite...");
     const { createServer: createViteServer } = await import("vite");
-    const vite = await createViteServer({
-      server: { middlewareMode: true },
-      appType: "spa",
-    });
+    const vite = await createViteServer({ server: { middlewareMode: true }, appType: "spa" });
     app.use(vite.middlewares);
   } else {
-    console.log("🚀 Running in PRODUCTION mode, serving static files...");
     const distPath = path.join(process.cwd(), "dist");
     app.use(express.static(distPath));
-    app.get("*", (req, res) => {
-      res.sendFile(path.join(distPath, "index.html"));
-    });
+    app.get("*", (_req, res) => res.sendFile(path.join(distPath, "index.html")));
   }
-
-  // Bind to 0.0.0.0 and start server
-  server.listen(PORT, "0.0.0.0", () => {
-    console.log(`🌐 Server running at http://localhost:${PORT}`);
-  });
+  server.listen(PORT, "0.0.0.0", () => console.log(`🌐 Server running at http://localhost:${PORT}`));
 }
 
 configureApp();
