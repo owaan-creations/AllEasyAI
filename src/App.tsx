@@ -98,6 +98,7 @@ function App() {
   const [copied, setCopied] = useState(false);
   const [toast, setToast] = useState("");
   const [deployStatus, setDeployStatus] = useState<"idle" | "deploying" | "done" | "error">("idle");
+  const [showPreview, setShowPreview] = useState(false);
 
   // Voice practice call variables
   const [callStatus, setCallStatus] = useState<"idle" | "connecting" | "live" | "error">("idle");
@@ -863,47 +864,81 @@ function App() {
             )}
 
             {step === "code" && (
-              <div className="h-full bg-black/35 border border-white/5 rounded-xl flex flex-col overflow-hidden">
-                {/* Ferrofluid intelligence coding */}
+              <div className="h-full bg-black/35 border border-white/5 rounded-xl flex flex-col items-center justify-center relative overflow-hidden">
+                {/* Ferrofluid background while coding */}
                 {codeStatus === "coding" && (
-                  <div className="absolute inset-0 z-0 opacity-15 pointer-events-none">
+                  <div className="absolute inset-0 z-0 opacity-10 pointer-events-none">
                     <Ferrofluid scale={1.2} speed={0.4} colors={["#3de7c1", "#3b82f6"]} />
                   </div>
                 )}
-                
-                {/* Preview header */}
-                <div className="flex items-center justify-between px-4 py-2.5 border-b border-white/5 bg-white/[0.02] relative z-10">
-                  <div className="flex items-center gap-2">
-                    <div className="flex gap-1.5">
-                      <span className="w-2.5 h-2.5 rounded-full bg-red-500/60" />
-                      <span className="w-2.5 h-2.5 rounded-full bg-yellow-500/60" />
-                      <span className="w-2.5 h-2.5 rounded-full bg-green-500/60" />
-                    </div>
-                    <span className="text-[10px] text-zinc-500 font-mono ml-1">index.html</span>
-                  </div>
-                  <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider ${codeStatus === "coding" ? "bg-amber-400/10 text-amber-400 border border-amber-400/20" : "bg-emerald-400/10 text-emerald-400 border border-emerald-400/20"}`}>
-                    {codeStatus === "coding" ? "Writing" : `${generatedCode.split("\n").length} lines`}
-                  </span>
-                </div>
 
-                {/* Live preview iframe */}
-                <div className="flex-1 relative z-10 bg-white">
-                  {generatedCode ? (
-                    <iframe
-                      srcDoc={generatedCode}
-                      className="w-full h-full border-0"
-                      sandbox="allow-scripts"
-                      title="Site Preview"
-                    />
-                  ) : (
-                    <div className="h-full flex items-center justify-center bg-zinc-950">
-                      <div className="text-center">
-                        <Code2 size={28} className="text-zinc-700 mx-auto mb-2 animate-pulse" />
-                        <p className="text-[11px] text-zinc-600">Waiting for code stream...</p>
-                      </div>
-                    </div>
+                <div className="relative z-10 flex flex-col items-center text-center">
+                  {/* Dynamic icon */}
+                  <div className={`w-20 h-20 rounded-2xl flex items-center justify-center mb-5 transition-all duration-500 ${
+                    codeStatus === "coding"
+                      ? "bg-amber-400/10 border border-amber-400/20 shadow-lg shadow-amber-400/10"
+                      : "bg-emerald-400/10 border border-emerald-400/20 shadow-lg shadow-emerald-400/10"
+                  }`}>
+                    {codeStatus === "coding" ? (
+                      <Code2 size={32} className="text-amber-400 animate-pulse" />
+                    ) : (
+                      <Check size={32} className="text-emerald-400" />
+                    )}
+                  </div>
+
+                  {/* File name */}
+                  <div className="flex items-center gap-2 mb-2">
+                    <span className="text-sm font-bold text-white font-mono">index.html</span>
+                    <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider ${
+                      codeStatus === "coding"
+                        ? "bg-amber-400/10 text-amber-400 border border-amber-400/20"
+                        : "bg-emerald-400/10 text-emerald-400 border border-emerald-400/20"
+                    }`}>
+                      {codeStatus === "coding" ? "Writing..." : "Done"}
+                    </span>
+                  </div>
+
+                  {/* Live line counter */}
+                  <div className="text-4xl font-extrabold text-white font-mono mb-1 tabular-nums">
+                    {generatedCode ? generatedCode.split("\n").length : 0}
+                  </div>
+                  <p className="text-[11px] text-zinc-500 mb-6">lines generated</p>
+
+                  {/* Preview button - only after coding done */}
+                  {codeStatus === "done" && generatedCode && (
+                    <button
+                      className="btn-primary cursor-none"
+                      onClick={() => setShowPreview(true)}
+                    >
+                      <Globe2 size={14} /> Full Screen Preview
+                    </button>
+                  )}
+
+                  {codeStatus === "coding" && (
+                    <p className="text-[11px] text-zinc-500">Gemini is writing your site...</p>
                   )}
                 </div>
+              </div>
+            )}
+
+            {/* Fullscreen preview overlay */}
+            {showPreview && (
+              <div className="fixed inset-0 z-[9998] bg-black flex flex-col">
+                <div className="flex items-center justify-between px-4 py-2 bg-zinc-950 border-b border-white/10">
+                  <span className="text-xs text-zinc-400 font-mono">index.html — Preview</span>
+                  <button
+                    className="flex items-center gap-1.5 text-xs text-zinc-400 hover:text-white bg-white/5 border border-white/10 px-3 py-1.5 rounded-lg transition-colors cursor-none"
+                    onClick={() => setShowPreview(false)}
+                  >
+                    <ChevronLeft size={12} /> Exit Preview
+                  </button>
+                </div>
+                <iframe
+                  srcDoc={generatedCode}
+                  className="flex-1 border-0 bg-white"
+                  sandbox="allow-scripts"
+                  title="Site Preview"
+                />
               </div>
             )}
 
