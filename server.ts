@@ -6,7 +6,6 @@ import { fileURLToPath } from "url";
 import { WebSocketServer, WebSocket } from "ws";
 import { GoogleGenAI, LiveServerMessage, Modality } from "@google/genai";
 import dotenv from "dotenv";
-import { chromium } from "playwright-core";
 
 // Load environment variables
 dotenv.config();

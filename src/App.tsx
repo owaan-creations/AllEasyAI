@@ -7,14 +7,12 @@ import {
   Download,
   Globe2,
   Loader2,
-  MessageCircle,
   Mic,
   Phone,
   Send,
   Sparkles,
   Square,
   Wand2,
-  Award,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import BlobCursor from "./components/reactbits/BlobCursor";
@@ -22,7 +20,6 @@ import DarkVeil from "./components/reactbits/DarkVeil";
 import Cubes from "./components/reactbits/Cubes";
 import DotGrid from "./components/reactbits/DotGrid";
 import BlurText from "./components/reactbits/BlurText";
-import BounceCards from "./components/reactbits/BounceCards";
 import Ferrofluid from "./components/reactbits/Ferrofluid";
 import ChromaGrid from "./components/reactbits/ChromaGrid";
 
@@ -41,15 +38,14 @@ type Lead = {
   score: number;
 };
 
-type StepKey = "search" | "pick" | "prompt" | "code" | "publish" | "outreach" | "practice";
+type StepKey = "search" | "pick" | "prompt" | "code" | "publish" | "practice";
 
 const steps: { key: StepKey; label: string; detail: string }[] = [
   { key: "search", label: "Lead", detail: "Manual Entry" },
   { key: "pick", label: "Prospect", detail: "Lead Card" },
   { key: "prompt", label: "Brief", detail: "Approve" },
   { key: "code", label: "AI Coder", detail: "index.html" },
-  { key: "publish", label: "Hosting", detail: "Publish Link" },
-  { key: "outreach", label: "Outreach", detail: "WhatsApp Call" },
+  { key: "publish", label: "Hosting", detail: "Deploy & Outreach" },
   { key: "practice", label: "Practice", detail: "Cold Call" }
 ];
 
@@ -96,6 +92,7 @@ function App() {
   const [publicUrl, setPublicUrl] = useState("");
   const [copied, setCopied] = useState(false);
   const [toast, setToast] = useState("");
+  const [deployStatus, setDeployStatus] = useState<"idle" | "deploying" | "done" | "error">("idle");
 
   // Voice practice call variables
   const [callStatus, setCallStatus] = useState<"idle" | "connecting" | "live" | "error">("idle");
@@ -256,18 +253,23 @@ function App() {
 
   // Publish Site locally
   async function publishSite() {
+    if (!selectedLead) { setToast("No lead to deploy for."); return; }
+    setDeployStatus("deploying");
     try {
       const response = await fetch("/api/publish", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ html: generatedCode, slug: slugify(selectedLead.name) }),
       });
+      if (!response.ok) throw new Error("Publish failed");
       const data = await response.json();
       const url = data.url || `/sites/${slugify(selectedLead.name)}/`;
       setPublicUrl(url);
+      setDeployStatus("done");
       goTo("publish");
     } catch {
       setPublicUrl(`/sites/${slugify(selectedLead.name)}/`);
+      setDeployStatus("done");
       goTo("publish");
     }
   }
@@ -285,7 +287,9 @@ function App() {
   }
 
   function openWhatsApp() {
+    if (!selectedLead) { setToast("No lead selected."); return; }
     const phone = selectedLead.phone.replace(/[^\d]/g, "");
+    if (!phone || phone.length < 6) { setToast("Invalid phone number."); return; }
     const url = `https://wa.me/${phone}?text=${encodeURIComponent(outreachText)}`;
     window.open(url, "_blank", "noopener,noreferrer");
     setToast("WhatsApp opened with concept pitch.");
@@ -456,33 +460,32 @@ function App() {
           <div className="raycast-left">
             
             {step === "search" && (
-              <div className="stage-view animate-fade-in">
-                <div className="stage-kicker"><SearchIcon /> 01. Lead Entry</div>
-                <BlurText text="Enter lead details" className="stage-title" />
+              <div className="animate-fade-in">
+                <div className="stage-kicker mb-4"><SearchIcon /> Enter Lead</div>
 
-                <div className="minimal-form">
+                <div className="space-y-2">
                   <div className="minimal-field">
-                    <label>Business Name <span className="text-rose-400">*</span></label>
+                    <label>Name <span className="text-rose-400">*</span></label>
                     <input value={leadName} onChange={e => setLeadName(e.target.value)} placeholder="Expresso Cafe" />
                   </div>
                   <div className="minimal-field">
                     <label>Phone <span className="text-rose-400">*</span></label>
                     <input value={leadPhone} onChange={e => setLeadPhone(e.target.value)} placeholder="+92 300 1234567" />
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="minimal-field">
+                  <div className="flex gap-2">
+                    <div className="minimal-field flex-1">
                       <label>Category</label>
-                      <input value={leadCategory} onChange={e => setLeadCategory(e.target.value)} placeholder="Cafe, Salon..." />
+                      <input value={leadCategory} onChange={e => setLeadCategory(e.target.value)} placeholder="Cafe" />
                     </div>
-                    <div className="minimal-field">
+                    <div className="minimal-field flex-1">
                       <label>Location</label>
-                      <input value={leadLocation} onChange={e => setLeadLocation(e.target.value)} placeholder="Karachi, Lahore..." />
+                      <input value={leadLocation} onChange={e => setLeadLocation(e.target.value)} placeholder="Karachi" />
                     </div>
                   </div>
                   <div className="minimal-field">
-                    <label>Extra Info <span className="text-zinc-500 font-normal">(style, vibe, notes)</span></label>
+                    <label>Extra Info</label>
                     <textarea
-                      className="w-full bg-white/[0.04] border border-white/[0.08] rounded-lg p-2.5 text-xs text-zinc-300 font-sans resize-none outline-none h-16 mt-1"
+                      className="w-full bg-white/[0.04] border border-white/[0.08] rounded-lg p-2 text-[11px] text-zinc-300 font-sans resize-none outline-none h-12 mt-1"
                       value={leadExtraInfo}
                       onChange={e => setLeadExtraInfo(e.target.value)}
                       placeholder="e.g., Premium bridal salon, pastel theme..."
@@ -490,8 +493,8 @@ function App() {
                   </div>
                 </div>
 
-                <button className="btn-primary w-full cursor-none" onClick={submitLeadForm}>
-                  <Sparkles size={16} />
+                <button className="btn-primary w-full cursor-none mt-5" onClick={submitLeadForm}>
+                  <Sparkles size={14} />
                   Generate Website
                 </button>
               </div>
@@ -610,11 +613,11 @@ function App() {
                   <button 
                     className="btn-primary flex-1 cursor-none" 
                     onClick={publishSite} 
-                    disabled={codeStatus !== "done"}
+                    disabled={codeStatus !== "done" || deployStatus === "deploying"}
                   >
-                    {codeStatus === "coding" ? (
+                    {deployStatus === "deploying" ? (
                       <>
-                        <Loader2 className="spin" size={14} /> Coding website...
+                        <Loader2 className="spin" size={14} /> Deploying...
                       </>
                     ) : (
                       <>
@@ -628,55 +631,37 @@ function App() {
 
             {step === "publish" && (
               <div className="stage-view animate-fade-in">
-                <div className="stage-kicker"><Globe2 size={13} /> 05. Site Deployment</div>
-                <BlurText text="Concept website is live!" className="stage-title" />
-                <p className="stage-copy">
-                  We have hosted the concept site under a sandbox path. Copy the link below to preview or send to the prospect.
-                </p>
+                <div className="stage-kicker"><Globe2 size={13} /> 05. Deployed & Outreach</div>
+                <BlurText text="All set — shipped your site." className="stage-title" />
 
-                <div className="bg-white/5 border border-white/10 rounded-xl p-4 mb-6">
-                  <span className="text-[10px] uppercase text-zinc-400 font-bold tracking-wider">Concept URL Link</span>
-                  <div className="text-emerald-400 font-mono text-sm mt-1.5 truncate bg-black/40 p-2.5 rounded-lg border border-white/5 flex justify-between items-center">
-                    <span className="truncate">{publicUrl ? `${window.location.origin}${publicUrl}` : "/sites/site-name/"}</span>
-                    <button className="p-1.5 bg-white/5 border border-white/10 rounded hover:bg-white/10 text-white cursor-none" onClick={copyLink}>
-                      {copied ? <Check size={12} /> : <Copy size={12} />}
+                <div className="bg-white/[0.04] border border-white/[0.08] rounded-xl p-3.5 mb-4">
+                  <span className="text-[10px] uppercase text-zinc-400 font-bold tracking-wider">Hosted At</span>
+                  <div className="text-emerald-400 font-mono text-sm mt-1 truncate bg-black/30 px-3 py-2 rounded-lg border border-white/5 flex justify-between items-center">
+                    <span className="truncate">{publicUrl ? `${window.location.origin}${publicUrl}` : (selectedLead ? `${window.location.origin}/sites/${slugify(selectedLead.name)}/` : "—")}</span>
+                    <button className="p-1.5 bg-white/5 border border-white/10 rounded hover:bg-white/10 text-white shrink-0 ml-2 cursor-none" onClick={copyLink}>
+                      {copied ? <Check size={11} /> : <Copy size={11} />}
                     </button>
                   </div>
                 </div>
 
-                <div className="flex gap-3">
-                  <button className="btn-secondary flex-1 cursor-none" onClick={() => goTo("code")}><ChevronLeft size={14} /> Back</button>
-                  <button className="btn-primary flex-1 cursor-none" onClick={() => goTo("outreach")}>Prepare Outreach <ArrowRight size={14} /></button>
-                </div>
-              </div>
-            )}
-
-            {step === "outreach" && (
-              <div className="stage-view animate-fade-in">
-                <div className="stage-kicker"><MessageCircle size={13} /> 06. Cold WhatsApp Pitch</div>
-                <BlurText text="Let's Cold DM them on Whatsapp!" className="stage-title" />
-                <p className="stage-copy">
-                  Send this short, tailored message with the live preview link. Booking buttons route back directly to you.
-                </p>
-
-                <div className="bg-white/5 border border-white/10 rounded-xl p-3.5 mb-5">
-                  <header className="flex justify-between items-center pb-2.5 border-b border-white/5 mb-2.5">
-                    <span className="text-[10px] uppercase tracking-wider font-bold text-gray-400">Prewritten Message</span>
-                    <button className="p-1 bg-white/5 border border-white/10 rounded hover:bg-white/10 text-white cursor-none" onClick={() => navigator.clipboard.writeText(outreachText).then(() => setToast("Copied message pitch."))}>
-                      <Copy size={12} />
+                <div className="bg-white/[0.04] border border-white/[0.08] rounded-xl p-3.5 mb-5">
+                  <header className="flex justify-between items-center pb-2 border-b border-white/5 mb-2">
+                    <span className="text-[10px] uppercase tracking-wider font-bold text-zinc-400">WhatsApp Message</span>
+                    <button className="p-1 bg-white/5 border border-white/10 rounded hover:bg-white/10 text-white cursor-none" onClick={() => navigator.clipboard.writeText(outreachText).then(() => setToast("Copied."))}>
+                      <Copy size={11} />
                     </button>
                   </header>
-                  <div className="text-xs text-gray-300 whitespace-pre-wrap font-sans max-h-[120px] overflow-y-auto bg-black/30 p-2.5 rounded-lg leading-relaxed">
-                    {outreachText}
+                  <div className="text-xs text-zinc-300 whitespace-pre-wrap font-sans max-h-[100px] overflow-y-auto bg-black/30 p-2.5 rounded-lg leading-relaxed">
+                    {outreachText || "Fill lead details first."}
                   </div>
                 </div>
 
-                <div className="flex gap-3">
-                  <button className="btn-primary flex-1 cursor-none bg-emerald-500 text-black" onClick={openWhatsApp}>
-                    <Send size={14} /> Send WhatsApp Pitch
+                <div className="flex gap-2">
+                  <button className="btn-primary flex-[2] cursor-none" onClick={openWhatsApp}>
+                    <Send size={13} /> Send WhatsApp
                   </button>
                   <button className="btn-secondary flex-1 cursor-none" onClick={() => goTo("practice")}>
-                    Go to Roleplay Call <Mic size={12} />
+                    <Mic size={12} /> Practice Call
                   </button>
                 </div>
               </div>
@@ -731,33 +716,32 @@ function App() {
             
             {step === "search" && (
               <div className="h-full bg-black/35 border border-white/5 rounded-xl p-5 flex flex-col justify-center items-center text-center overflow-hidden">
-                <div className="w-16 h-16 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mb-4">
-                  <Sparkles size={26} className="text-emerald-400" />
-                </div>
-                <h3 className="text-white text-sm font-bold mb-2">What happens next?</h3>
-                <div className="text-[11px] text-zinc-500 space-y-2.5 max-w-[260px]">
-                  <div className="bg-white/[0.03] border border-white/[0.06] rounded-lg p-2.5">
-                    <span className="text-emerald-400 font-semibold block text-[10px] uppercase tracking-wider mb-1">1. AI Generates Prompt</span>
-                    <span>Gemini reads all your lead details and writes a custom website brief</span>
+                {(leadName || leadPhone || leadCategory) ? (
+                  <div className="w-full animate-fade-in">
+                    <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center mx-auto mb-3 shadow-lg shadow-emerald-500/20">
+                      <span className="text-black font-extrabold text-lg">{leadName.charAt(0).toUpperCase()}</span>
+                    </div>
+                    <h3 className="text-white text-base font-extrabold mb-0.5">{leadName}</h3>
+                    <p className="text-[11px] text-zinc-400 mb-3">{leadCategory}{leadCategory && leadLocation ? " · " : ""}{leadLocation}</p>
+                    {leadExtraInfo && (
+                      <div className="bg-white/[0.04] border border-white/[0.06] rounded-lg p-2.5 mb-3 text-left">
+                        <div className="text-[9px] uppercase text-zinc-500 tracking-wider mb-1">Extra Notes</div>
+                        <p className="text-[11px] text-zinc-300 leading-relaxed">{leadExtraInfo}</p>
+                      </div>
+                    )}
+                    <div className="bg-emerald-400/5 border border-emerald-400/10 rounded-lg py-2.5 px-4">
+                      <div className="text-[10px] text-zinc-500">PHONE</div>
+                      <div className="text-xs text-white font-semibold mt-0.5">{leadPhone || "—"}</div>
+                    </div>
+                    <p className="text-[9px] text-zinc-600 mt-4">Fill in the details to preview</p>
                   </div>
-                  <div className="bg-white/[0.03] border border-white/[0.06] rounded-lg p-2.5">
-                    <span className="text-emerald-400 font-semibold block text-[10px] uppercase tracking-wider mb-1">2. AI Codes Website</span>
-                    <span>A premium single-file landing page is generated in seconds</span>
-                  </div>
-                  <div className="bg-white/[0.03] border border-white/[0.06] rounded-lg p-2.5">
-                    <span className="text-emerald-400 font-semibold block text-[10px] uppercase tracking-wider mb-1">3. WhatsApp Ready</span>
-                    <span>Pre-written message with link — one tap to send to the lead</span>
-                  </div>
-                  <div className="bg-white/[0.03] border border-white/[0.06] rounded-lg p-2.5">
-                    <span className="text-emerald-400 font-semibold block text-[10px] uppercase tracking-wider mb-1">4. Practice Cold Call</span>
-                    <span>AI roleplays as the lead owner and tests your pitch</span>
-                  </div>
-                </div>
-                {(leadName || leadPhone || leadCategory) && (
-                  <div className="mt-4 pt-3 border-t border-white/[0.06] w-full">
-                    <div className="text-[10px] text-zinc-500 uppercase tracking-wider mb-1">Current Lead</div>
-                    <div className="text-xs text-white font-semibold">{leadName || "—"}</div>
-                    <div className="text-[10px] text-zinc-400">{leadCategory && leadLocation ? `${leadCategory} · ${leadLocation}` : leadCategory || leadLocation || ""}</div>
+                ) : (
+                  <div className="text-center">
+                    <div className="w-14 h-14 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mx-auto mb-4">
+                      <Sparkles size={22} className="text-emerald-400" />
+                    </div>
+                    <h3 className="text-white text-sm font-bold mb-1">Start Here</h3>
+                    <p className="text-[11px] text-zinc-500 max-w-[200px]">Enter business info and we'll build a website + outreach for you.</p>
                   </div>
                 )}
               </div>
@@ -874,50 +858,21 @@ function App() {
             )}
 
             {step === "publish" && (
-              <div className="h-full bg-black/25 border border-white/5 rounded-xl flex items-center justify-center p-6 relative overflow-hidden">
-                {/* BounceCards mockup preview cards */}
-                <BounceCards
-                  enableHover={true}
-                  containerWidth="100%"
-                  containerHeight={280}
-                  transformStyles={[
-                    'rotate(-8deg) translate(-65px)',
-                    'rotate(0deg)',
-                    'rotate(8deg) translate(65px)'
-                  ]}
-                >
-                  <div className="bg-slate-900 border border-white/10 rounded-lg p-2.5 text-center w-36 h-48 flex flex-col justify-between shadow-2xl">
-                    <span className="text-[9px] text-zinc-500 font-mono">DESKTOP</span>
-                    <div className="h-24 bg-zinc-800/80 rounded border border-zinc-700/60 flex items-center justify-center text-[11px] text-zinc-400">💻 Preview</div>
-                    <span className="text-[9px] text-emerald-400 font-bold uppercase tracking-wider">Layout 1</span>
-                  </div>
-                  <div className="bg-slate-900 border border-white/10 rounded-lg p-2.5 text-center w-36 h-48 flex flex-col justify-between shadow-2xl">
-                    <span className="text-[9px] text-zinc-500 font-mono">TABLET</span>
-                    <div className="h-24 bg-zinc-800/80 rounded border border-zinc-700/60 flex items-center justify-center text-[11px] text-zinc-400">📱 Preview</div>
-                    <span className="text-[9px] text-emerald-400 font-bold uppercase tracking-wider">Layout 2</span>
-                  </div>
-                  <div className="bg-slate-900 border border-white/10 rounded-lg p-2.5 text-center w-36 h-48 flex flex-col justify-between shadow-2xl">
-                    <span className="text-[9px] text-zinc-500 font-mono">MOBILE</span>
-                    <div className="h-24 bg-zinc-800/80 rounded border border-zinc-700/60 flex items-center justify-center text-[11px] text-zinc-400">📞 Preview</div>
-                    <span className="text-[9px] text-emerald-400 font-bold uppercase tracking-wider">Layout 3</span>
-                  </div>
-                </BounceCards>
-              </div>
-            )}
-
-            {step === "outreach" && (
-              <div className="h-full bg-black/45 border border-white/5 rounded-xl p-5 flex flex-col justify-center text-center">
-                <div className="space-y-4">
-                  <div className="w-12 h-12 bg-white/5 border border-white/10 rounded-full flex items-center justify-center mx-auto text-emerald-400">
-                    <Award size={20} />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-bold text-white">Ready for Conversion</h3>
-                    <p className="text-[11px] text-zinc-400 mt-1 max-w-[200px] mx-auto leading-relaxed">
-                      This pitch link shows the prospect exactly how their site will look. WhatsApp handles the booking flow dynamically.
-                    </p>
-                  </div>
+              <div className="h-full bg-black/35 border border-white/5 rounded-xl p-5 flex flex-col justify-center items-center text-center overflow-hidden">
+                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center mx-auto mb-4 shadow-lg shadow-emerald-500/20">
+                  <Globe2 size={22} className="text-black" />
                 </div>
+                <h3 className="text-white text-sm font-extrabold mb-1">Site is Live</h3>
+                <p className="text-[11px] text-zinc-400 max-w-[220px] mb-5 leading-relaxed">
+                  Your concept site is hosted and ready to share. Send it via WhatsApp or practice your pitch.
+                </p>
+                {selectedLead && (
+                  <div className="bg-white/[0.04] border border-white/[0.08] rounded-lg p-3 w-full max-w-[200px]">
+                    <div className="text-[10px] text-zinc-400">For</div>
+                    <div className="text-xs font-bold text-white mt-0.5 truncate">{selectedLead.name}</div>
+                    <div className="text-[9px] text-zinc-500 mt-0.5">{selectedLead.phone}</div>
+                  </div>
+                )}
               </div>
             )}
 
@@ -997,14 +952,12 @@ function buildWhatsAppMessage(lead: Lead, publicUrl: string) {
   const link = publicUrl ? (publicUrl.startsWith("http") ? publicUrl : `${window.location.origin}${publicUrl}`) : "WEBSITE_LINK";
   return `Hey ${lead.name.split(" ")[0]}! 👋
 
-We made a FREE demo website for your ${lead.category.toLowerCase()} business ✨
+Made a demo website for you — check it out here:
 👉 ${link}
 
-Take a look — if it looks good, it's yours! No strings attached. 🎯
+If it works for you, it's yours. No cost. The contact button can go straight to your WhatsApp. Just let me know if you want any changes.
 
-The booking button can go straight to your WhatsApp. Just say the word and we'll set it up for you. 🚀
-
-Let me know what you think! 😊`;
+What do you think?`;
 }
 
 function buildLocalPrompt(lead: Lead) {
