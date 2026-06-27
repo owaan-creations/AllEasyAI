@@ -253,16 +253,21 @@ function App() {
 
   // ── FETCH USAGE ──
   async function fetchUsage() {
+    if (!user) return;
     try {
-      const plan = userPlan;
-      const uid = user?.uid || "local-user";
+      const headers = authHeaders();
+      const token = await getIdToken();
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+
+      const check = async (type: string) => {
+        const r = await fetch("/api/usage/check", { method: "POST", headers, body: JSON.stringify({ type }) });
+        return r.json();
+      };
+
       const [leadsRes, sitesRes, liveRes, callsRes] = await Promise.all([
-        apiPost("/api/usage/check", { type: "leads", userId: uid, plan }),
-        apiPost("/api/usage/check", { type: "sites", userId: uid, plan }),
-        apiPost("/api/usage/check", { type: "live", userId: uid, plan }),
-        apiPost("/api/usage/check", { type: "calls", userId: uid, plan }),
+        check("leads"), check("sites"), check("live"), check("calls"),
       ]);
-      const lim = getPlanLimits(plan);
+      const lim = getPlanLimits(userPlan);
       setUsage({
         leadsUsed: leadsRes.used || 0, leadsLimit: lim.leadsPerMonth, leadsResetDate: "",
         sitesUsed: sitesRes.used || 0, sitesLimit: lim.sitesPerMonth, sitesResetDate: "",
@@ -275,7 +280,12 @@ function App() {
   // ── FETCH SITES ──
   async function fetchSites() {
     try {
-      const data = await apiGet("/api/sites");
+      const headers: Record<string, string> = {};
+      if (user) { headers["x-user-id"] = user.uid; headers["x-user-email"] = user.email || ""; }
+      const token = await getIdToken();
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+      const res = await fetch("/api/sites", { headers });
+      const data = await res.json();
       if (data.sites) setSavedSites(data.sites);
     } catch {}
   }
@@ -283,8 +293,12 @@ function App() {
   // ── LIMIT CHECK ──
   async function checkLimit(type: string): Promise<boolean> {
     if (!user) { setShowLoginModal(true); return false; }
-    const res = await apiPost("/api/usage/check", { type, userId: user.uid, plan: userPlan });
-    if (!res.allowed) {
+    const headers = authHeaders();
+    const token = await getIdToken();
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+    const res = await fetch("/api/usage/check", { method: "POST", headers, body: JSON.stringify({ type }) });
+    const data = await res.json();
+    if (!data.allowed) {
       setToast(getLimitMessage(type, userPlan));
       setShowPlanModal(true);
       return false;
@@ -293,7 +307,10 @@ function App() {
   }
 
   async function incrementUsage(type: string, extra?: any) {
-    await apiPost("/api/usage/increment", { type, userId: user?.uid || "local-user", ...extra });
+    const headers = authHeaders();
+    const token = await getIdToken();
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+    await fetch("/api/usage/increment", { method: "POST", headers, body: JSON.stringify({ type, ...extra }) });
     await fetchUsage();
   }
 
@@ -431,17 +448,27 @@ function App() {
     if (!allowed) return;
     setDeployStatus("deploying");
     try {
-      const response = await fetch("/api/publish", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ html: generatedCode, slug: slugify(selectedLead.name) }) });
+      const response = await fetch("/api/publish", {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({
+          html: generatedCode,
+          slug: slugify(selectedLead.name),
+          leadName: selectedLead.name,
+          leadPhone: selectedLead.phone,
+          leadCategory: selectedLead.category,
+          leadLocation: selectedLead.location,
+        }),
+      });
       if (!response.ok) throw new Error("Publish failed");
       const data = await response.json();
-      const url = data.url || `/sites/${slugify(selectedLead.name)}/`;
+      const url = data.url || `/sites/${user?.uid || "local"}/${slugify(selectedLead.name)}/`;
       setPublicUrl(url);
       setDeployStatus("done");
 
       const site: SavedSite = { id: `site-${Date.now()}`, name: selectedLead.name, slug: slugify(selectedLead.name), phone: selectedLead.phone, category: selectedLead.category, location: selectedLead.location, url, createdAt: Date.now() };
       setSavedSites(prev => [site, ...prev]);
 
-      if (user) await apiPost("/api/auth/sync", { name: user.displayName || "user", email: user.email, userId: user.uid });
       await incrementUsage("sites");
       goTo("publish");
     } catch { setDeployStatus("done"); setToast("Publishing issue. Site may still be live."); goTo("publish"); }
@@ -450,7 +477,11 @@ function App() {
   // ── DELETE SITE ──
   async function deleteSite(site: SavedSite) {
     try {
-      await apiDelete(`/api/sites/${site.id}`);
+      const headers: Record<string, string> = {};
+      if (user) { headers["x-user-id"] = user.uid; headers["x-user-email"] = user.email || ""; }
+      const token = await getIdToken();
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+      await fetch(`/api/sites/${site.id}`, { method: "DELETE", headers });
       setSavedSites(prev => prev.filter(s => s.id !== site.id));
       await fetchUsage();
       setToast(`"${site.name}" deleted.`);

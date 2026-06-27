@@ -18,6 +18,8 @@ const promptModel = process.env.GEMINI_PROMPT_MODEL || "gemini-3-flash-preview";
 const codeModel = process.env.GEMINI_CODE_MODEL || "gemini-3.5-flash";
 
 app.use(express.json({ limit: "4mb" }));
+
+// Serve all site folders (user-based paths)
 app.use("/sites", express.static(path.join(process.cwd(), "public", "sites")));
 
 const server = createServer(app);
@@ -32,65 +34,89 @@ try {
     ai = new GoogleGenAI({ apiKey, httpOptions: { headers: { "User-Agent": "alleasy-ai" } } });
     console.log("✅ GoogleGenAI initialized.");
   }
-} catch (e) { console.error("❌ GoogleGenAI init failed:", e); }
+} catch (e) { console.error("❌ GoogleGenAI failed:", e); }
 
-// ── FIREBASE ADMIN (OPTIONAL) ──
-let firebaseReady = false;
-let adminRef: any = null;
+// ═══════════════════════════════════════════
+// FIREBASE ADMIN
+// ═══════════════════════════════════════════
+let db: any = null;
+let auth: any = null;
 
-async function initFirebase() {
-  try {
-    const mod = await import("./lib/firebase-admin");
-    adminRef = mod.getFirebaseAdmin();
-    if (adminRef) {
-      firebaseReady = true;
-      console.log("✅ Firebase Admin ready — server-side auth enabled.");
-    }
-  } catch {
-    console.log("ℹ️ Firebase Admin not configured — running in client-only auth mode.");
+try {
+  const admin = await import("./lib/firebase-admin");
+  const app = admin.getFirebaseAdmin();
+  if (app) {
+    db = app.database();
+    auth = app.auth();
+    console.log("✅ Firebase RTDB + Auth ready.");
   }
+} catch {
+  console.warn("⚠️ Firebase Admin not configured. Server-side auth disabled.");
+  console.warn("   Add FIREBASE_PRIVATE_KEY to .env to enable.");
 }
 
-// ── AUTH MIDDLEWARE (passes through if no Firebase Admin) ──
-async function requireAuth(req: any, _res: any, next: any) {
-  if (!firebaseReady) {
-    // No service account — trust client-side auth, use userId from body/header
-    req.userId = req.headers["x-user-id"] || req.body?.userId || "anonymous";
-    req.userEmail = req.headers["x-user-email"] || req.body?.userEmail || "";
+// ═══════════════════════════════════════════
+// AUTH MIDDLEWARE
+// ═══════════════════════════════════════════
+async function requireAuth(req: any, res: any, next: any) {
+  // Try Firebase token first
+  const token = req.headers.authorization?.replace("Bearer ", "");
+  if (token && auth) {
+    try {
+      const decoded = await auth.verifyIdToken(token);
+      req.userId = decoded.uid;
+      req.userEmail = decoded.email || "";
+      return next();
+    } catch {}
+  }
+
+  // Fallback: userId from header (for local mode without service account)
+  const userId = req.headers["x-user-id"];
+  if (userId) {
+    req.userId = userId;
+    req.userEmail = req.headers["x-user-email"] || "";
     return next();
   }
-  const token = req.headers.authorization?.replace("Bearer ", "");
-  if (!token) { _res.status(401).json({ error: "auth_required", message: "Please sign in." }); return; }
-  try {
-    const decoded = await adminRef.auth().verifyIdToken(token);
-    req.userId = decoded.uid;
-    req.userEmail = decoded.email || "";
-    next();
-  } catch {
-    _res.status(401).json({ error: "auth_invalid", message: "Invalid session." });
-  }
+
+  res.status(401).json({ error: "auth_required", message: "Please sign in." });
 }
 
-// ── HEALTH ──
+// ═══════════════════════════════════════════
+// PLANS
+// ═══════════════════════════════════════════
+const PLANS: Record<string, any> = {
+  free: { leadsPerMonth: 5, sitesPerMonth: 2, sitesLive: 1, callMinutesPerDay: 5, editsPerSite: 0 },
+  easyCents: { leadsPerMonth: 399, sitesPerMonth: 50, sitesLive: 11, callMinutesPerDay: 40, editsPerSite: 3 },
+  easyDollar: { leadsPerMonth: 1000, sitesPerMonth: 100, sitesLive: 25, callMinutesPerDay: 90, editsPerSite: 10 },
+  easyGrand: { leadsPerMonth: 999999, sitesPerMonth: 999999, sitesLive: 999999, callMinutesPerDay: 999999, editsPerSite: 999999 },
+};
+
+function getMonthKey() { return new Date().toISOString().slice(0, 7); }
+function getDayKey() { return new Date().toISOString().slice(0, 10); }
+
+// ═══════════════════════════════════════════
+// HEALTH
+// ═══════════════════════════════════════════
 app.get("/api/health", (_req, res) => {
-  res.json({ status: "ok", apiKey: !!apiKey, firebase: firebaseReady, env: process.env.NODE_ENV || "dev" });
+  res.json({ status: "ok", apiKey: !!apiKey, firebase: !!db });
 });
 
-// ── AUTH SYNC (creates profile in Firebase DB if available) ──
-app.post("/api/auth/sync", async (req: any, res) => {
-  const { name, email, userId } = req.body || {};
-  const uid = userId || "local-user";
+// ═══════════════════════════════════════════
+// AUTH SYNC — creates/reads profile in RTDB
+// ═══════════════════════════════════════════
+app.post("/api/auth/sync", requireAuth, async (req: any, res) => {
+  const { name, email } = req.body || {};
+  const uid = req.userId;
 
-  if (!firebaseReady) {
-    return res.json({ ok: true, mode: "local", profile: { name: name || "User", email, plan: "free" } });
-  }
+  if (!db) return res.json({ profile: { name: name || "User", email, plan: "free" }, usage: {}, sites: [] });
 
   try {
-    const db = adminRef.database();
     const userRef = db.ref(`allEasy/users/${uid}`);
     const snap = await userRef.child("profile").once("value");
     if (!snap.exists()) {
-      await userRef.child("profile").set({ name: name || "User", email: email || "", plan: "free", createdAt: Date.now() });
+      await userRef.child("profile").set({
+        name: name || "User", email: email || "", plan: "free", createdAt: Date.now(),
+      });
     }
     const profile = (await userRef.child("profile").once("value")).val();
     const usage = (await userRef.child("usage").once("value")).val() || {};
@@ -99,37 +125,24 @@ app.post("/api/auth/sync", async (req: any, res) => {
     res.json({ profile, usage, sites: Object.entries(sites).map(([id, s]: any) => ({ id, ...s })) });
   } catch (err: any) {
     console.error("Sync error:", err.message);
-    res.json({ ok: true, mode: "fallback", profile: { name, email, plan: "free" } });
+    res.json({ profile: { name, email, plan: "free" }, usage: {}, sites: [] });
   }
 });
 
-// ── PLAN LIMITS ──
-const PLANS: Record<string, any> = {
-  free: { leadsPerMonth: 5, sitesPerMonth: 2, sitesLive: 1, callMinutesPerDay: 5, editsPerSite: 0 },
-  easyCents: { leadsPerMonth: 399, sitesPerMonth: 50, sitesLive: 11, callMinutesPerDay: 40, editsPerSite: 3 },
-  easyDollar: { leadsPerMonth: 1000, sitesPerMonth: 100, sitesLive: 25, callMinutesPerDay: 90, editsPerSite: 10 },
-  easyGrand: { leadsPerMonth: 999999, sitesPerMonth: 999999, sitesLive: 999999, callMinutesPerDay: 999999, editsPerSite: 999999 },
-};
-function getMonthKey() { return new Date().toISOString().slice(0, 7); }
-function getDayKey() { return new Date().toISOString().slice(0, 10); }
+// ═══════════════════════════════════════════
+// USAGE CHECK — server-side enforcement
+// ═══════════════════════════════════════════
+app.post("/api/usage/check", requireAuth, async (req: any, res) => {
+  const { type } = req.body || {};
+  const uid = req.userId;
 
-// ── USAGE CHECK ──
-app.post("/api/usage/check", async (req: any, res) => {
-  const { type, userId, plan } = req.body || {};
-  const userPlan = plan || "free";
-  const limits = PLANS[userPlan] || PLANS.free;
+  if (!db) return res.json({ allowed: true, used: 0, limit: 999999 });
 
-  if (!firebaseReady) {
-    // Return limits for client to check
-    return res.json({ allowed: true, mode: "client-check", limits });
-  }
-
-  const uid = userId || "local-user";
   try {
-    const db = adminRef.database();
-    const userRef = db.ref(`allEasy/users/${uid}`);
-    const usage = (await userRef.child("usage").once("value")).val() || {};
-    const sites = (await userRef.child("sites").once("value")).val() || {};
+    const profile = (await db.ref(`allEasy/users/${uid}/profile`).once("value")).val() || {};
+    const usage = (await db.ref(`allEasy/users/${uid}/usage`).once("value")).val() || {};
+    const sites = (await db.ref(`allEasy/users/${uid}/sites`).once("value")).val() || {};
+    const limits = PLANS[profile.plan || "free"];
 
     if (type === "leads") {
       const monthKey = getMonthKey();
@@ -149,18 +162,19 @@ app.post("/api/usage/check", async (req: any, res) => {
     } else {
       res.json({ allowed: true });
     }
-  } catch { res.json({ allowed: true, mode: "error-fallback" }); }
+  } catch { res.json({ allowed: true, used: 0, limit: 999999 }); }
 });
 
-// ── USAGE INCREMENT ──
-app.post("/api/usage/increment", async (req: any, res) => {
-  const { type, userId, minutes } = req.body || {};
+// ═══════════════════════════════════════════
+// USAGE INCREMENT
+// ═══════════════════════════════════════════
+app.post("/api/usage/increment", requireAuth, async (req: any, res) => {
+  const { type, minutes } = req.body || {};
+  const uid = req.userId;
 
-  if (!firebaseReady) return res.json({ ok: true, mode: "local" });
+  if (!db) return res.json({ ok: true });
 
-  const uid = userId || "local-user";
   try {
-    const db = adminRef.database();
     const userRef = db.ref(`allEasy/users/${uid}`);
     const usage = (await userRef.child("usage").once("value")).val() || {};
     const updates: any = {};
@@ -182,87 +196,87 @@ app.post("/api/usage/increment", async (req: any, res) => {
 
     await userRef.update(updates);
     res.json({ ok: true });
-  } catch { res.json({ ok: true, mode: "error-fallback" }); }
+  } catch { res.json({ ok: true }); }
 });
 
-// ── SITES CRUD ──
-app.get("/api/sites", async (req: any, res) => {
-  const userId = req.headers["x-user-id"] || "local-user";
-  if (!firebaseReady) return res.json({ sites: [] });
+// ═══════════════════════════════════════════
+// SITES — stored in public/sites/{userId}/{slug}/index.html
+// ═══════════════════════════════════════════
+function slugify(value: string) {
+  return String(value || "site").toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 54) || "site";
+}
+
+app.get("/api/sites", requireAuth, async (req: any, res) => {
+  const uid = req.userId;
+  if (!db) return res.json({ sites: [] });
   try {
-    const snap = await adminRef.database().ref(`allEasy/users/${userId}/sites`).once("value");
+    const snap = await db.ref(`allEasy/users/${uid}/sites`).once("value");
     const data = snap.val() || {};
     res.json({ sites: Object.entries(data).map(([id, s]: any) => ({ id, ...s })) });
   } catch { res.json({ sites: [] }); }
 });
 
-app.delete("/api/sites/:id", async (req: any, res) => {
-  const userId = req.headers["x-user-id"] || "local-user";
+app.delete("/api/sites/:id", requireAuth, async (req: any, res) => {
+  const uid = req.userId;
   const { id } = req.params;
-  if (!firebaseReady) return res.json({ ok: true });
+  if (!db) return res.json({ ok: true });
   try {
-    const db = adminRef.database();
-    const snap = await db.ref(`allEasy/users/${userId}/sites/${id}`).once("value");
+    const snap = await db.ref(`allEasy/users/${uid}/sites/${id}`).once("value");
     const site = snap.val();
     if (site?.slug) {
-      await fs.rm(path.join(process.cwd(), "public", "sites", site.slug), { recursive: true, force: true }).catch(() => {});
+      const dir = path.join(process.cwd(), "public", "sites", uid, site.slug);
+      await fs.rm(dir, { recursive: true, force: true }).catch(() => {});
     }
-    await db.ref(`allEasy/users/${userId}/sites/${id}`).remove();
+    await db.ref(`allEasy/users/${uid}/sites/${id}`).remove();
     res.json({ ok: true });
   } catch { res.json({ ok: true }); }
 });
 
-// ── SLUG / HTML HELPERS ──
-function slugify(value: string) {
-  return String(value || "client-site").toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 54) || "client-site";
-}
-
+// ═══════════════════════════════════════════
+// HTML HELPERS
+// ═══════════════════════════════════════════
 function extractHtml(raw: string): string {
-  let cleaned = raw.replace(/```html\s*/gi, "").replace(/```\s*/g, "");
-  const doctypeIdx = cleaned.search(/<!doctype|<!DOCTYPE/i);
-  const htmlOpenIdx = cleaned.search(/<html/i);
-  const htmlCloseIdx = cleaned.lastIndexOf("</html>");
-  const startIdx = doctypeIdx >= 0 ? doctypeIdx : htmlOpenIdx;
-  if (startIdx >= 0 && htmlCloseIdx > startIdx) return cleaned.slice(startIdx, htmlCloseIdx + 7).trim();
-  if (htmlOpenIdx >= 0 && htmlCloseIdx > htmlOpenIdx) return cleaned.slice(htmlOpenIdx, htmlCloseIdx + 7).trim();
-  return cleaned.trim();
+  let c = raw.replace(/```html\s*/gi, "").replace(/```\s*/g, "");
+  const di = c.search(/<!doctype|<!DOCTYPE/i), oi = c.search(/<html/i), ci = c.lastIndexOf("</html>");
+  const s = di >= 0 ? di : oi;
+  if (s >= 0 && ci > s) return c.slice(s, ci + 7).trim();
+  if (oi >= 0 && ci > oi) return c.slice(oi, ci + 7).trim();
+  return c.trim();
 }
 
 function localPrompt(lead: any) {
-  const extra = lead.extraInfo ? `\nExtra: ${lead.extraInfo}\n` : "";
-  return `Create a premium 2026 single-file landing page for ${lead.name}, a ${lead.category} in ${lead.location}. Return only complete index.html. Use inline CSS and minimal vanilla JS. Make it elegant, mobile-first, conversion-focused. Include hero, services, social proof, WhatsApp CTA using ${lead.phone}.${extra}Avoid markdown.`;
+  return `Create a premium 2026 single-file landing page for ${lead.name}, a ${lead.category} in ${lead.location}. Return only complete index.html. Inline CSS + minimal JS. Elegant, mobile-first, conversion-focused. Hero, services, social proof, WhatsApp CTA using ${lead.phone}. Avoid markdown.`;
 }
 
 function localHtml(lead: any) {
   const n = String(lead?.name || "Business"), p = String(lead?.phone || "").replace(/[^\d]/g, ""), c = String(lead?.category || "business"), l = String(lead?.location || "your area");
-  return `<!doctype html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><title>${n}</title><style>*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui;background:#0f1115;color:#fff}.hero{min-height:92vh;display:grid;align-items:center;padding:7vw;background:radial-gradient(circle at 18% 20%,#ffd7e840,transparent 28%),radial-gradient(circle at 78% 18%,#9be7ff33,transparent 24%),#0f1115}h1{font-size:clamp(48px,10vw,120px);margin:12px 0;line-height:.9}.cta{display:inline-flex;margin-top:24px;padding:14px 22px;border-radius:999px;background:#ffd7e8;color:#120b12;text-decoration:none;font-weight:800}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:#2a2f3a}.card{min-height:240px;padding:32px;background:#151923}.card h2{margin:0 0 12px;font-size:24px}.card p{color:#aeb8c8;line-height:1.6}.footer{padding:32px 7vw;color:#aeb8c8;background:#0b0d10}@media(max-width:760px){.grid{grid-template-columns:1fr}.hero{padding:24px}}</style></head><body><main><section class="hero"><div><div style="color:#ffd7e8;text-transform:uppercase;font-size:12px;letter-spacing:.16em">${c} - ${l}</div><h1>${n}</h1><p style="color:#d6dbe5;font-size:18px;max-width:500px">Professional web presence for bookings and customer contact.</p><a class="cta" href="https://wa.me/${p}">Book on WhatsApp</a></div></section><section class="grid"><article class="card"><h2>Services</h2><p>Clear packages and quick contact for every customer.</p></article><article class="card"><h2>Trust</h2><p>Reviews and social proof where it matters.</p></article><article class="card"><h2>Visit</h2><p>${lead?.address || l}<br>WhatsApp: ${lead?.phone || ""}</p></article></section></main><footer class="footer">Website for ${n}</footer></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><title>${n}</title><style>*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui;background:#0f1115;color:#fff}.hero{min-height:92vh;display:grid;align-items:center;padding:7vw;background:radial-gradient(circle at 18% 20%,#ffd7e840,transparent 28%),radial-gradient(circle at 78% 18%,#9be7ff33,transparent 24%),#0f1115}h1{font-size:clamp(48px,10vw,120px);margin:12px 0;line-height:.9}.cta{display:inline-flex;margin-top:24px;padding:14px 22px;border-radius:999px;background:#ffd7e8;color:#120b12;text-decoration:none;font-weight:800}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:#2a2f3a}.card{min-height:240px;padding:32px;background:#151923}.card h2{margin:0 0 12px;font-size:24px}.card p{color:#aeb8c8;line-height:1.6}.footer{padding:32px 7vw;color:#aeb8c8;background:#0b0d10}@media(max-width:760px){.grid{grid-template-columns:1fr}.hero{padding:24px}}</style></head><body><main><section class="hero"><div><div style="color:#ffd7e8;text-transform:uppercase;font-size:12px;letter-spacing:.16em">${c} - ${l}</div><h1>${n}</h1><p style="color:#d6dbe5;font-size:18px;max-width:500px">Professional web presence for bookings and customer contact.</p><a class="cta" href="https://wa.me/${p}">Book on WhatsApp</a></div></section><section class="grid"><article class="card"><h2>Services</h2><p>Clear packages and quick contact.</p></article><article class="card"><h2>Trust</h2><p>Reviews and social proof.</p></article><article class="card"><h2>Visit</h2><p>${lead?.address || l}<br>WhatsApp: ${lead?.phone || ""}</p></article></section></main><footer class="footer">Website for ${n}</footer></body></html>`;
 }
 
-// ── LEADS ──
+// ═══════════════════════════════════════════
+// LEADS
+// ═══════════════════════════════════════════
 app.post("/api/leads", async (req, res) => {
   const { businessName = "Salon", location = "Pakistan" } = req.body || {};
-  const locationMap: Record<string, { ll: string; gl: string }> = {
+  const lm: Record<string, { ll: string; gl: string }> = {
     karachi: { ll: "@24.8607,67.0011,12z", gl: "pk" }, lahore: { ll: "@31.5204,74.3587,12z", gl: "pk" },
     islamabad: { ll: "@33.6844,73.0479,12z", gl: "pk" }, rawalpindi: { ll: "@33.5651,73.0169,12z", gl: "pk" },
     faisalabad: { ll: "@31.4504,73.1350,12z", gl: "pk" }, multan: { ll: "@30.1575,71.5249,12z", gl: "pk" },
     peshawar: { ll: "@34.0151,71.5249,12z", gl: "pk" }, quetta: { ll: "@30.1798,66.9750,12z", gl: "pk" },
     sialkot: { ll: "@32.4945,74.5229,12z", gl: "pk" }, gujranwala: { ll: "@32.1877,74.1945,12z", gl: "pk" },
-    "new york": { ll: "@40.7128,-74.0060,12z", gl: "us" }, "los angeles": { ll: "@34.0522,-118.2437,12z", gl: "us" },
-    chicago: { ll: "@41.8781,-87.6298,12z", gl: "us" }, houston: { ll: "@29.7604,-95.3698,12z", gl: "us" },
-    london: { ll: "@51.5074,-0.1278,12z", gl: "uk" }, dubai: { ll: "@25.2048,55.2708,12z", gl: "ae" },
-    default: { ll: "@30.3753,69.3451,6z", gl: "pk" },
+    "new york": { ll: "@40.7128,-74.0060,12z", gl: "us" }, london: { ll: "@51.5074,-0.1278,12z", gl: "uk" },
+    dubai: { ll: "@25.2048,55.2708,12z", gl: "ae" }, default: { ll: "@30.3753,69.3451,6z", gl: "pk" },
   };
   const locKey = location.trim().toLowerCase();
-  const locData = locationMap[locKey] || locationMap.default;
-
+  const ld = lm[locKey] || lm.default;
   try {
-    const response = await fetch("https://cloud.gmapsextractor.com/api/v2/search", {
+    const r = await fetch("https://cloud.gmapsextractor.com/api/v2/search", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: "Bearer 0TVhWSTodWAMZSanqPTzsmqqPrDBChzMuLPF3h1J9FHQZrJ7" },
-      body: JSON.stringify({ q: `${businessName} in ${location}`, page: 1, ll: locData.ll, hl: "en", gl: locData.gl, extra: true }),
+      body: JSON.stringify({ q: `${businessName} in ${location}`, page: 1, ll: ld.ll, hl: "en", gl: ld.gl, extra: true }),
     });
-    const raw = await response.text();
-    if (!response.ok) throw new Error(`Maps API ${response.status}: ${raw.slice(0, 200)}`);
+    const raw = await r.text();
+    if (!r.ok) throw new Error(`Maps API ${r.status}: ${raw.slice(0, 200)}`);
     const data = JSON.parse(raw);
     const results = data.local_results || data.results || data.data || [];
     const leads: any[] = [], seen = new Set<string>();
@@ -271,28 +285,28 @@ app.post("/api/leads", async (req, res) => {
       const name = item.Name || item.name || item.title || "";
       const phone = (item.Phone || item.phone || item.Telephone || item.Primaryphone || "").toString().trim();
       if (!phone) continue;
-      const cleanPhone = phone.replace(/[^\d+]/g, "");
-      if (seen.has(cleanPhone)) continue;
-      seen.add(cleanPhone);
+      const cp = phone.replace(/[^\d+]/g, "");
+      if (seen.has(cp)) continue; seen.add(cp);
       leads.push({
-        id: `lead-${leads.length}-${Date.now()}`, name, phone: cleanPhone, location,
+        id: `lead-${leads.length}-${Date.now()}`, name, phone: cp, location,
         address: item.Fulladdress || item.fulladdress || item.address || location,
         category: (Array.isArray(item.Categories) ? item.Categories[0] : item.Categories) || item.category || businessName,
         rating: parseFloat(item["Average Rating"] || item.rating || "0") || 0,
         reviews: parseInt(item["Review Count"] || item.reviews || "0", 10) || 0,
-        website: item.Website || item.website || "",
-        priceRange: item.Price || item.price_range || "",
+        website: item.Website || item.website || "", priceRange: item.Price || item.price_range || "",
         mapsUrl: item["Google Maps URL"] || "", socials: [],
         notes: [item.About || "", item.emails?.length ? `Emails: ${item.emails.join(", ")}` : ""].filter(Boolean),
         score: Math.floor(85 + Math.random() * 13),
       });
     }
     if (leads.length) { leads.sort((a: any, b: any) => b.score - a.score); return res.json({ leads }); }
-    res.status(404).json({ error: "No leads with phone numbers found. Try different niche or location.", leads: [] });
+    res.status(404).json({ error: "No leads with phone numbers. Try different niche or location.", leads: [] });
   } catch (err: any) { res.status(500).json({ error: err.message, leads: [] }); }
 });
 
-// ── PROMPT ──
+// ═══════════════════════════════════════════
+// PROMPT
+// ═══════════════════════════════════════════
 app.post("/api/prompt", async (req, res) => {
   const { lead } = req.body || {};
   if (!lead) return res.status(400).json({ error: "lead required" });
@@ -300,13 +314,15 @@ app.post("/api/prompt", async (req, res) => {
   try {
     const r = await ai.models.generateContent({
       model: promptModel,
-      contents: `Write a detailed website design brief for a ${lead.category} called "${lead.name}" in ${lead.location}. Phone: ${lead.phone}. Include: visual identity (colors, fonts), hero section, 3+ content sections, images (Unsplash URLs), animations, WhatsApp CTA, mobile-first layout. Return ONLY the brief.`,
+      contents: `Write a detailed website design brief for "${lead.name}" (${lead.category}) in ${lead.location}. Phone: ${lead.phone}. Include colors, hero, 3+ sections, Unsplash images, animations, WhatsApp CTA. Return ONLY the brief.`,
     });
     res.json({ prompt: (r.text || localPrompt(lead)).trim(), source: "ai" });
   } catch { res.json({ prompt: localPrompt(lead), source: "fallback" }); }
 });
 
-// ── GENERATE ──
+// ═══════════════════════════════════════════
+// GENERATE
+// ═══════════════════════════════════════════
 app.post("/api/generate", async (req, res) => {
   const { prompt, lead } = req.body || {};
   res.setHeader("Content-Type", "text/event-stream");
@@ -318,7 +334,7 @@ app.post("/api/generate", async (req, res) => {
     const stream = await ai.models.generateContentStream({
       model: codeModel,
       config: {
-        systemInstruction: `Elite frontend developer. Output ONLY complete HTML (<!DOCTYPE> to </html>). NO markdown/backticks/explanations. CSS in <style>, JS in <script>. No external resources. System fonts. Premium dark theme #0a0a0f. Mobile-first. CSS animations (fade-in, hover scale, glow). Full-viewport hero. 3+ card sections. Floating WhatsApp CTA pulse.`,
+        systemInstruction: `Elite frontend dev. Output ONLY complete HTML (<!DOCTYPE> to </html>). NO markdown/backticks/explanations. CSS in <style>, JS in <script>. No external resources. System fonts. Dark theme #0a0a0f. Mobile-first. Animations. Full-viewport hero. 3+ card sections. Floating WhatsApp CTA.`,
       },
       contents: `${prompt || localPrompt(lead)}\n\nClient: ${JSON.stringify(lead || {})}`,
     });
@@ -326,39 +342,58 @@ app.post("/api/generate", async (req, res) => {
     for await (const chunk of stream as any) { const t = chunk.text || ""; if (t) { full += t; send({ chunk: t }); } }
     const clean = extractHtml(full);
     if (clean && clean !== full) send({ chunk: "", reset: true, cleanCode: clean });
-    send({ done: true });
-    res.end();
+    send({ done: true }); res.end();
   } catch (err: any) {
     const msg = String(err.message || "").toLowerCase();
     if (msg.includes("429") || msg.includes("quota")) send({ error: "high_demand", message: "AI is busy. Try again in a moment." });
-    else if (msg.includes("503")) send({ error: "service_unavailable", message: "AI is temporarily down. Try again shortly." });
+    else if (msg.includes("503")) send({ error: "service_unavailable", message: "AI is temporarily down." });
     else send({ error: "generation_failed", message: "Something went wrong. Please try again." });
     send({ done: true }); res.end();
   }
 });
 
-// ── PUBLISH ──
-app.post("/api/publish", async (req, res) => {
+// ═══════════════════════════════════════════
+// PUBLISH — public/sites/{userId}/{slug}/index.html
+// ═══════════════════════════════════════════
+app.post("/api/publish", requireAuth, async (req: any, res) => {
   try {
-    const { html, slug } = req.body || {};
+    const { html, slug, leadName, leadPhone, leadCategory, leadLocation } = req.body || {};
     if (!html || typeof html !== "string") return res.status(400).json({ error: "html required" });
+    const uid = req.userId;
     const safeSlug = slugify(slug);
-    const dir = path.join(process.cwd(), "public", "sites", safeSlug);
+
+    // Save file: public/sites/{userId}/{slug}/index.html
+    const dir = path.join(process.cwd(), "public", "sites", uid, safeSlug);
     await fs.mkdir(dir, { recursive: true });
     await fs.writeFile(path.join(dir, "index.html"), html, "utf8");
-    res.json({ url: `/sites/${safeSlug}/` });
+
+    const url = `/sites/${uid}/${safeSlug}/`;
+
+    // Save to RTDB
+    if (db) {
+      const siteId = `site-${Date.now()}`;
+      await db.ref(`allEasy/users/${uid}/sites/${siteId}`).set({
+        id: siteId, name: leadName || safeSlug, slug: safeSlug,
+        phone: leadPhone || "", category: leadCategory || "", location: leadLocation || "",
+        url, createdAt: Date.now(),
+      });
+    }
+
+    res.json({ url });
   } catch (err: any) { res.status(500).json({ error: err.message || "Publish failed" }); }
 });
 
-// ── SUMMARIZE ──
+// ═══════════════════════════════════════════
+// SUMMARIZE
+// ═══════════════════════════════════════════
 app.post("/api/summarize", async (req, res) => {
   try {
     const { transcript, clientName, niche, offer } = req.body;
     if (!ai) return res.status(500).json({ error: "AI not configured." });
-    if (!transcript?.trim()) return res.json({ summary: "No conversation occurred.", objections: "None.", nextSteps: [], outcome: "No Dialogue", rating: 0 });
+    if (!transcript?.trim()) return res.json({ summary: "No conversation.", objections: "None.", nextSteps: [], outcome: "No Dialogue", rating: 0 });
     const r = await ai.models.generateContent({
       model: "gemini-3.0-flash",
-      contents: `Analyze cold call. CLIENT: ${clientName || "Unknown"} (${niche || "Unknown"}). OFFER: ${offer || "Website Package"}.\n\n${transcript}\n\nReturn JSON: {"summary":"...","objections":"...","nextSteps":["..."],"outcome":"Google Meet Booked|Follow up Required|Not Interested|No Answer","rating":85}`,
+      contents: `Analyze cold call. CLIENT: ${clientName || "Unknown"} (${niche || "Unknown"}). OFFER: ${offer || "Website"}. Transcript:\n${transcript}\n\nReturn JSON: {"summary":"...","objections":"...","nextSteps":["..."],"outcome":"Google Meet Booked|Follow up Required|Not Interested|No Answer","rating":85}`,
     });
     const t = (r.text || "{}").replace(/```json/gi, "").replace(/```/g, "").trim();
     let p; try { p = JSON.parse(t); } catch { const s = t.indexOf("{"), e = t.lastIndexOf("}"); p = s >= 0 ? JSON.parse(t.slice(s, e + 1)) : {}; }
@@ -366,7 +401,9 @@ app.post("/api/summarize", async (req, res) => {
   } catch (err: any) { res.status(500).json({ error: err.message }); }
 });
 
-// ── WEBSOCKET ──
+// ═══════════════════════════════════════════
+// WEBSOCKET
+// ═══════════════════════════════════════════
 wss.on("connection", (clientWs: WebSocket) => {
   let session: any = null, connecting = false;
   clientWs.on("message", async (buf) => {
@@ -395,7 +432,7 @@ wss.on("connection", (clientWs: WebSocket) => {
           });
           connecting = false;
           clientWs.send(JSON.stringify({ type: "ready" }));
-        } catch (e: any) { connecting = false; clientWs.send(JSON.stringify({ type: "error", error: e.message || "Voice connection failed" })); }
+        } catch (e: any) { connecting = false; clientWs.send(JSON.stringify({ type: "error", error: e.message || "Voice failed" })); }
       }
       if (data.type === "audio" && session) session.sendRealtimeInput({ audio: { data: data.audio, mimeType: "audio/pcm;rate=16000" } });
       if (data.type === "text" && session) session.sendRealtimeInput({ text: data.text });
@@ -405,10 +442,10 @@ wss.on("connection", (clientWs: WebSocket) => {
   clientWs.on("close", async () => { if (session) { try { await session.close(); } catch {} session = null; } });
 });
 
-// ── START ──
+// ═══════════════════════════════════════════
+// START
+// ═══════════════════════════════════════════
 async function start() {
-  await initFirebase();
-
   if (process.env.NODE_ENV !== "production") {
     const { createServer: createVite } = await import("vite");
     const vite = await createVite({ server: { middlewareMode: true }, appType: "spa" });
@@ -418,7 +455,6 @@ async function start() {
     app.use(express.static(dist));
     app.get("*", (_req, res) => res.sendFile(path.join(dist, "index.html")));
   }
-
   server.listen(PORT, "0.0.0.0", () => console.log(`🌐 http://localhost:${PORT}`));
 }
 
