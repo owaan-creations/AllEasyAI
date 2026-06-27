@@ -1,0 +1,1104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cafe de Provence | Artisanal French Cafe in Covent Garden, London</title>
+    <style>
+        /* CSS Variables */
+        :root {
+            --primary: #7B68EE; /* Lavender */
+            --primary-hover: #6a5acd;
+            --primary-light: #F3F0FF;
+            --accent: #D2B48C; /* Tan/Oak */
+            --accent-dark: #bfa17a;
+            --bg-cozy: #FFFAF0; /* Floral White */
+            --bg-white: #FFFFFF;
+            --text-dark: #2F4F4F; /* Dark Slate Gray */
+            --text-light: #5a7575;
+            --success: #556B2F; /* Dark Olive Green */
+            --transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            --shadow-sm: 0 2px 8px rgba(47, 79, 79, 0.05);
+            --shadow-md: 0 10px 30px rgba(47, 79, 79, 0.08);
+            --shadow-lg: 0 20px 40px rgba(47, 79, 79, 0.12);
+        }
+
+        /* Base Reset */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            font-size: 16px;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-cozy);
+            color: var(--text-dark);
+            line-height: 1.6;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        h1, h2, h3, h4 {
+            font-family: Georgia, serif;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+
+        a {
+            text-decoration: none;
+            color: inherit;
+            transition: var(--transition);
+        }
+
+        /* Container */
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+
+        /* Header & Navigation */
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            z-index: 1000;
+            transition: var(--transition);
+            padding: 24px 0;
+        }
+
+        .header.scrolled {
+            background-color: var(--bg-cozy);
+            padding: 16px 0;
+            box-shadow: var(--shadow-md);
+            border-bottom: 1px solid rgba(210, 180, 140, 0.2);
+        }
+
+        .nav-wrapper {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-family: Georgia, serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-dark);
+        }
+
+        .logo span {
+            color: var(--primary);
+        }
+
+        .nav-menu {
+            display: flex;
+            align-items: center;
+            gap: 32px;
+            list-style: none;
+        }
+
+        .nav-link {
+            font-size: 0.95rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            position: relative;
+            padding: 4px 0;
+        }
+
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background-color: var(--accent);
+            transition: var(--transition);
+        }
+
+        .nav-link:hover {
+            color: var(--primary);
+        }
+
+        .nav-link:hover::after {
+            width: 100%;
+        }
+
+        .nav-cta {
+            background-color: var(--primary);
+            color: var(--bg-white) !important;
+            padding: 10px 20px;
+            border-radius: 50px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            box-shadow: 0 4px 14px rgba(123, 104, 238, 0.3);
+        }
+
+        .nav-cta:hover {
+            background-color: var(--primary-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(123, 104, 238, 0.4);
+        }
+
+        .menu-toggle {
+            display: none;
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 4px;
+        }
+
+        .menu-toggle span {
+            display: block;
+            width: 25px;
+            height: 2px;
+            background-color: var(--text-dark);
+            margin: 5px 0;
+            transition: var(--transition);
+        }
+
+        /* Hero Section */
+        .hero {
+            position: relative;
+            height: 100vh;
+            min-height: 650px;
+            display: flex;
+            align-items: center;
+            color: var(--bg-white);
+            background-image: linear-gradient(rgba(0,0,0,0.45), rgba(0,0,0,0.55)), url('https://images.unsplash.com/photo-1554118811-1e0d58224f24?w=1600');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            padding-top: 80px;
+        }
+
+        .hero-content {
+            max-width: 680px;
+        }
+
+        .rating-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            padding: 6px 14px;
+            border-radius: 50px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            letter-spacing: 1px;
+            margin-bottom: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            animation: fadeInDown 1s ease;
+        }
+
+        .rating-badge span {
+            color: #FFD700;
+        }
+
+        .hero h1 {
+            font-size: clamp(2.5rem, 5vw, 4.2rem);
+            line-height: 1.15;
+            margin-bottom: 20px;
+            letter-spacing: -0.5px;
+        }
+
+        .hero p {
+            font-size: clamp(1.1rem, 2vw, 1.25rem);
+            margin-bottom: 36px;
+            font-weight: 300;
+            opacity: 0.95;
+            line-height: 1.6;
+        }
+
+        .hero-ctas {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px 32px;
+            border-radius: 50px;
+            font-weight: 600;
+            font-size: 1rem;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: var(--bg-white);
+            box-shadow: 0 8px 24px rgba(123, 104, 238, 0.35);
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-hover);
+            transform: translateY(-3px);
+            box-shadow: 0 12px 28px rgba(123, 104, 238, 0.45);
+        }
+
+        .btn-outline {
+            background-color: transparent;
+            color: var(--bg-white);
+            border: 2px solid rgba(255, 255, 255, 0.6);
+        }
+
+        .btn-outline:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+            border-color: var(--bg-white);
+            transform: translateY(-3px);
+        }
+
+        /* Section Layouts */
+        section {
+            padding: 100px 0;
+            position: relative;
+        }
+
+        .section-header {
+            text-align: center;
+            max-width: 600px;
+            margin: 0 auto 64px auto;
+        }
+
+        .section-subtitle {
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            letter-spacing: 2px;
+            color: var(--primary);
+            font-weight: 700;
+            margin-bottom: 12px;
+            display: block;
+        }
+
+        .section-title {
+            font-size: clamp(2rem, 3.5vw, 2.8rem);
+            color: var(--text-dark);
+            position: relative;
+            padding-bottom: 16px;
+        }
+
+        .section-title::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 3px;
+            background-color: var(--accent);
+            border-radius: 2px;
+        }
+
+        /* Section 1: The Provence Experience */
+        .bg-white {
+            background-color: var(--bg-white);
+        }
+
+        .experience-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 32px;
+        }
+
+        .experience-card {
+            background-color: var(--bg-cozy);
+            padding: 48px 32px;
+            border-radius: 16px;
+            text-align: center;
+            border: 1px solid rgba(210, 180, 140, 0.15);
+            transition: var(--transition);
+        }
+
+        .experience-card:hover {
+            transform: translateY(-10px);
+            box-shadow: var(--shadow-lg);
+            border-color: var(--accent);
+        }
+
+        .card-icon {
+            width: 70px;
+            height: 70px;
+            background-color: var(--primary-light);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 24px auto;
+            color: var(--accent);
+            transition: var(--transition);
+        }
+
+        .experience-card:hover .card-icon {
+            background-color: var(--primary);
+            color: var(--bg-white);
+        }
+
+        .experience-card h3 {
+            font-size: 1.4rem;
+            margin-bottom: 16px;
+            color: var(--text-dark);
+        }
+
+        .experience-card p {
+            color: var(--text-light);
+            font-size: 1rem;
+        }
+
+        /* Section 2: Our Offerings (Grid Layout 2x2 alternating) */
+        .bg-mist {
+            background-color: #F3F0FF;
+        }
+
+        .offerings-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 48px;
+        }
+
+        .offering-row {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 48px;
+            align-items: center;
+            border-radius: 24px;
+            overflow: hidden;
+            background-color: var(--bg-white);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .offering-row.reversed {
+            direction: rtl;
+        }
+
+        .offering-row.reversed .offering-content {
+            direction: ltr;
+        }
+
+        .offering-image {
+            height: 420px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .offering-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.8s ease;
+        }
+
+        .offering-row:hover .offering-image img {
+            transform: scale(1.05);
+        }
+
+        .offering-content {
+            padding: 48px;
+        }
+
+        .tag {
+            display: inline-block;
+            background-color: var(--success);
+            color: var(--bg-white);
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 4px;
+            margin-bottom: 16px;
+            letter-spacing: 0.5px;
+        }
+
+        .offering-content h3 {
+            font-size: 1.8rem;
+            margin-bottom: 16px;
+            color: var(--text-dark);
+        }
+
+        .offering-content p {
+            color: var(--text-light);
+            margin-bottom: 24px;
+            font-size: 1.05rem;
+        }
+
+        .price-range {
+            font-weight: 700;
+            color: var(--primary);
+            font-size: 1.2rem;
+        }
+
+        /* Section 3: Amenities & Atmosphere */
+        .amenities-wrapper {
+            display: grid;
+            grid-template-columns: 1fr 1.1fr;
+            gap: 64px;
+            align-items: center;
+        }
+
+        .amenities-content h2 {
+            font-size: clamp(2rem, 3vw, 2.5rem);
+            margin-bottom: 24px;
+            color: var(--text-dark);
+        }
+
+        .amenities-content p {
+            color: var(--text-light);
+            font-size: 1.1rem;
+            margin-bottom: 32px;
+        }
+
+        .amenities-list {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+
+        .amenity-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 600;
+            color: var(--text-dark);
+        }
+
+        .amenity-icon {
+            color: var(--success);
+            flex-shrink: 0;
+        }
+
+        .amenities-visual {
+            position: relative;
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: var(--shadow-lg);
+            height: 480px;
+        }
+
+        .amenities-visual img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* Rating & Review Section */
+        .social-proof {
+            background-color: var(--primary-light);
+            padding: 60px 0;
+            text-align: center;
+            border-top: 1px solid rgba(123, 104, 238, 0.1);
+            border-bottom: 1px solid rgba(123, 104, 238, 0.1);
+        }
+
+        .proof-stars {
+            color: #FFD700;
+            font-size: 1.8rem;
+            margin-bottom: 12px;
+        }
+
+        .proof-text {
+            font-size: 1.25rem;
+            font-family: Georgia, serif;
+            color: var(--text-dark);
+            font-weight: 600;
+            max-width: 700px;
+            margin: 0 auto 12px auto;
+            line-height: 1.4;
+        }
+
+        .proof-sub {
+            color: var(--text-light);
+            font-size: 0.95rem;
+        }
+
+        /* Map Embed Container */
+        .map-section {
+            padding: 0;
+            height: 400px;
+            position: relative;
+        }
+        
+        .map-section iframe {
+            width: 100%;
+            height: 100%;
+            border: 0;
+        }
+
+        /* Footer */
+        .footer {
+            background-color: var(--text-dark);
+            color: var(--bg-cozy);
+            padding: 80px 0 40px 0;
+        }
+
+        .footer-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 40px;
+            margin-bottom: 60px;
+        }
+
+        .footer-logo {
+            font-family: Georgia, serif;
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--bg-white);
+            margin-bottom: 20px;
+        }
+
+        .footer-logo span {
+            color: var(--accent);
+        }
+
+        .footer-col p {
+            color: rgba(255, 250, 240, 0.75);
+            font-size: 0.95rem;
+            margin-bottom: 24px;
+        }
+
+        .social-links {
+            display: flex;
+            gap: 16px;
+        }
+
+        .social-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--bg-white);
+            transition: var(--transition);
+        }
+
+        .social-btn:hover {
+            background-color: var(--accent);
+            transform: translateY(-3px);
+        }
+
+        .footer-col h4 {
+            font-size: 1.15rem;
+            font-weight: 600;
+            color: var(--bg-white);
+            margin-bottom: 24px;
+            position: relative;
+        }
+
+        .footer-col h4::after {
+            content: '';
+            position: absolute;
+            bottom: -8px;
+            left: 0;
+            width: 30px;
+            height: 2px;
+            background-color: var(--accent);
+        }
+
+        .footer-links {
+            list-style: none;
+        }
+
+        .footer-links li {
+            margin-bottom: 12px;
+        }
+
+        .footer-links a {
+            color: rgba(255, 250, 240, 0.75);
+            font-size: 0.95rem;
+        }
+
+        .footer-links a:hover {
+            color: var(--accent);
+            padding-left: 4px;
+        }
+
+        .accessibility-disclaimer {
+            background-color: rgba(255, 255, 255, 0.05);
+            padding: 16px;
+            border-radius: 8px;
+            font-size: 0.85rem !important;
+            border-left: 3px solid var(--accent);
+            line-height: 1.4;
+        }
+
+        .footer-bottom {
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            padding-top: 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9rem;
+            color: rgba(255, 250, 240, 0.5);
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        /* Floating WhatsApp */
+        .whatsapp-float {
+            position: fixed;
+            bottom: 32px;
+            right: 32px;
+            background-color: #25D366;
+            color: white;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 20px rgba(37, 211, 102, 0.4);
+            z-index: 999;
+            transition: var(--transition);
+        }
+
+        .whatsapp-float::after {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 2px solid #25D366;
+            animation: pulse 2s infinite;
+            top: 0;
+            left: 0;
+            opacity: 0.7;
+        }
+
+        .whatsapp-float:hover {
+            transform: scale(1.1) translateY(-5px);
+            box-shadow: 0 8px 30px rgba(37, 211, 102, 0.6);
+        }
+
+        .whatsapp-tooltip {
+            position: absolute;
+            right: 76px;
+            background-color: var(--text-dark);
+            color: var(--bg-cozy);
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            white-space: nowrap;
+            opacity: 0;
+            visibility: hidden;
+            transition: var(--transition);
+            box-shadow: var(--shadow-md);
+        }
+
+        .whatsapp-float:hover .whatsapp-tooltip {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* Animations */
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(1.4); opacity: 0; }
+        }
+
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Scroll Animation Target */
+        .reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 0.8s ease, transform 0.8s ease;
+        }
+
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 992px) {
+            .experience-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .amenities-wrapper {
+                grid-template-columns: 1fr;
+                gap: 40px;
+            }
+            .footer-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .nav-menu {
+                position: fixed;
+                top: 0;
+                right: -100%;
+                width: 80%;
+                max-width: 300px;
+                height: 100vh;
+                background-color: var(--bg-cozy);
+                flex-direction: column;
+                justify-content: center;
+                gap: 24px;
+                box-shadow: -10px 0 30px rgba(0,0,0,0.1);
+                transition: var(--transition);
+                padding: 40px;
+            }
+
+            .nav-menu.open {
+                right: 0;
+            }
+
+            .menu-toggle {
+                display: block;
+                z-index: 1001;
+            }
+
+            .menu-toggle.open span:nth-child(1) {
+                transform: rotate(45deg) translate(5px, 5px);
+            }
+
+            .menu-toggle.open span:nth-child(2) {
+                opacity: 0;
+            }
+
+            .menu-toggle.open span:nth-child(3) {
+                transform: rotate(-45deg) translate(5px, -5px);
+            }
+
+            .offering-row {
+                grid-template-columns: 1fr;
+                gap: 0;
+            }
+
+            .offering-row.reversed {
+                direction: ltr;
+            }
+
+            .offering-image {
+                height: 300px;
+            }
+
+            .offering-content {
+                padding: 32px 24px;
+            }
+
+            .experience-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .footer-grid {
+                grid-template-columns: 1fr;
+                gap: 32px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header class="header">
+        <div class="container nav-wrapper">
+            <a href="#" class="logo">
+                Cafe de Provence
+            </a>
+            <button class="menu-toggle" aria-label="Toggle navigation" id="mobile-toggle">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+            <nav class="nav-menu" id="nav-links">
+                <a href="#about" class="nav-link">About</a>
+                <a href="#offerings" class="nav-link">Menu Highlights</a>
+                <a href="#amenities" class="nav-link">Atmosphere</a>
+                <a href="tel:07943290340" class="nav-link">Call: 07943 290340</a>
+                <a href="https://wa.me/447943290340?text=Bonjour!%20I%20would%20like%20to%20inquire%20about%20a%20reservation%20at%20Cafe%20de%20Provence." class="nav-cta">Book a Table</a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero" id="home">
+        <div class="container">
+            <div class="hero-content">
+                <div class="rating-badge">
+                    <span>★</span> 4.7/5 Rating by Covent Garden Community
+                </div>
+                <h1>A Taste of Provence in the Heart of Covent Garden.</h1>
+                <p>Experience artisanal coffee, organic French delicacies, and a tranquil escape at 14 Drury Lane.</p>
+                <div class="hero-ctas">
+                    <a href="https://wa.me/447943290340?text=Bonjour!%20I%20would%20like%20to%20inquire%20about%20a%20reservation%20at%20Cafe%20de%20Provence." class="btn btn-primary">Book a Table</a>
+                    <a href="#offerings" class="btn btn-outline">View Menu</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Section 1: The Provence Experience -->
+    <section class="bg-white" id="about">
+        <div class="container">
+            <div class="section-header reveal">
+                <span class="section-subtitle">The Provence Experience</span>
+                <h2 class="section-title">Why Visit Us?</h2>
+            </div>
+            <div class="experience-grid">
+                <!-- Col A -->
+                <div class="experience-card reveal">
+                    <div class="card-icon">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"></path><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"></path><line x1="6" y1="1" x2="6" y2="4"></line><line x1="10" y1="1" x2="10" y2="4"></line><line x1="14" y1="1" x2="14" y2="4"></line></svg>
+                    </div>
+                    <h3>Great Coffee & Tea</h3>
+                    <p>Meticulously sourced single-origin artisanal coffee and curated herbal French teas.</p>
+                </div>
+                <!-- Col B -->
+                <div class="experience-card reveal" style="transition-delay: 0.1s;">
+                    <div class="card-icon">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"></path></svg>
+                    </div>
+                    <h3>Authentic Desserts</h3>
+                    <p>Handcrafted French pastries, tarts, and signature sweets made fresh every morning.</p>
+                </div>
+                <!-- Col C -->
+                <div class="experience-card reveal" style="transition-delay: 0.2s;">
+                    <div class="card-icon">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"></path><path d="M2 17l10 5 10-5"></path><path d="M2 12l10 5 10-5"></path></svg>
+                    </div>
+                    <h3>Healthy & Organic</h3>
+                    <p>Plant-forward, vegan-friendly, and completely organic choices tailored to health-conscious diners.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Social Proof Bar -->
+    <div class="social-proof">
+        <div class="container">
+            <div class="proof-stars">★★★★★</div>
+            <p class="proof-text">"An absolute sanctuary of warmth. The best butter croissants and latte art outside of Paris."</p>
+            <div class="proof-sub">Reviewed by 599+ London Locals • 4.7 Stars Overall</div>
+        </div>
+    </div>
+
+    <!-- Section 2: Our Offerings (Alternating Grid) -->
+    <section class="bg-mist" id="offerings">
+        <div class="container">
+            <div class="section-header reveal">
+                <span class="section-subtitle">Handcrafted Delights</span>
+                <h2 class="section-title">From Breakfast to Late Brunch</h2>
+            </div>
+            <div class="offerings-grid">
+                <!-- Row 1 -->
+                <div class="offering-row reveal">
+                    <div class="offering-image">
+                        <img src="https://images.unsplash.com/photo-1509440159596-0249088772ff?w=800" alt="Fresh French Croissants and Pastries">
+                    </div>
+                    <div class="offering-content">
+                        <span class="tag">Morning Warmers</span>
+                        <h3>Breakfast & Artisanal Pastries</h3>
+                        <p>Begin your day with flaky double-butter croissants, pain au chocolat, and farm-fresh eggs prepared in traditional Provencal styles.</p>
+                        <span class="price-range">£ · From £3.50</span>
+                    </div>
+                </div>
+
+                <!-- Row 2 -->
+                <div class="offering-row reversed reveal">
+                    <div class="offering-image">
+                        <img src="https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=800" alt="Artisanal Latte Art Coffee">
+                    </div>
+                    <div class="offering-content">
+                        <span class="tag">Freshly Ground</span>
+                        <h3>Premium Coffee & Tea Blends</h3>
+                        <p>Bold single-origin espresso drinks, organic French loose leaf herbal infusions, and specialty cold drips, curated meticulously.</p>
+                        <span class="price-range">£ · From £2.80</span>
+                    </div>
+                </div>
+
+                <!-- Row 3 -->
+                <div class="offering-row reveal">
+                    <div class="offering-image">
+                        <img src="https://images.unsplash.com/photo-1496048977749-6c44d362880c?w=800" alt="Organic Healthy Brunch spread">
+                    </div>
+                    <div class="offering-content">
+                        <span class="tag">Healthy & Green</span>
+                        <h3>Healthy Options & Organic Small Plates</h3>
+                        <p>Nourishing vegan bowls, avocado sourdough tartines, and locally-grown, organic salads made completely to order.</p>
+                        <span class="price-range">£ · From £7.50</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Section 3: Amenities & Atmosphere -->
+    <section class="bg-white" id="amenities">
+        <div class="container">
+            <div class="amenities-wrapper">
+                <div class="amenities-content reveal">
+                    <span class="section-subtitle">The Vibe</span>
+                    <h2>Your Home Away From Home</h2>
+                    <p>Designed for slow mornings, warm conversations, and productive afternoons. Find yourself settled in a cozy pocket of Drury Lane.</p>
+                    <div class="amenities-list">
+                        <div class="amenity-item">
+                            <svg class="amenity-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                            Dogs Welcomed Warmly
+                        </div>
+                        <div class="amenity-item">
+                            <svg class="amenity-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                            Free High-Speed Wi-Fi
+                        </div>
+                        <div class="amenity-item">
+                            <svg class="amenity-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                            Cozy Outdoor Seating
+                        </div>
+                        <div class="amenity-item">
+                            <svg class="amenity-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                            Gender-Neutral Toilets
+                        </div>
+                    </div>
+                </div>
+                <div class="amenities-visual reveal">
+                    <img src="https://images.unsplash.com/photo-1559925393-8be0ec41b5ec?w=800" alt="Beautiful indoor cafe setting with plants">
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Map Section -->
+    <div class="map-section">
+        <iframe 
+            src="https://maps.google.com/maps?q=14%20Drury%20Ln,%20London%20WC2B%205RB&t=&z=15&ie=UTF8&iwloc=&output=embed" 
+            allowfullscreen="" 
+            loading="lazy">
+        </iframe>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-grid">
+                <!-- Col 1: About -->
+                <div class="footer-col">
+                    <div class="footer-logo">
+                        Provence
+                    </div>
+                    <p>Rustic Provencal elegance meets modern London chic. Your neighborhood getaway in Covent Garden.</p>
+                    <div class="social-links">
+                        <a href="https://instagram.com" class="social-btn" aria-label="Instagram">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
+                        </a>
+                        <a href="https://facebook.com" class="social-btn" aria-label="Facebook">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path></svg>
+                        </a>
+                    </div>
+                </div>
+                <!-- Col 2: Contact -->
+                <div class="footer-col">
+                    <h4>Contact Us</h4>
+                    <p>
+                        14 Drury Ln, <br>
+                        London WC2B 5RB
+                    </p>
+                    <p>
+                        <a href="tel:07943290340" style="color: var(--accent); font-weight: 600;">Tel: 07943 290340</a>
+                    </p>
+                </div>
+                <!-- Col 3: Hours -->
+                <div class="footer-col">
+                    <h4>Our Hours</h4>
+                    <p>
+                        Monday - Friday:<br>
+                        08:00 AM - 05:00 PM
+                    </p>
+                    <p>
+                        Saturday - Sunday:<br>
+                        09:00 AM - 06:00 PM
+                    </p>
+                </div>
+                <!-- Col 4: Accessibility -->
+                <div class="footer-col">
+                    <h4>Accessibility Note</h4>
+                    <p class="accessibility-disclaimer">
+                        Due to the historic architecture of our Covent Garden premises, we lack wheel-chair accessible entry and toilets inside, but we provide tables and high-tier assistance outside.
+                    </p>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <div>&copy; 2024 Cafe de Provence. All rights reserved.</div>
+                <div>Designed with passion.</div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Floating WhatsApp Button -->
+    <a href="https://wa.me/447943290340?text=Bonjour!%20I%20would%20like%20to%20inquire%20about%20a%20reservation%20at%20Cafe%20de%20Provence." class="whatsapp-float" aria-label="Chat on WhatsApp">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008.01c3.202.001 6.212 1.246 8.477 3.514 2.266 2.268 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.502-5.724-1.457L0 24zm6.59-4.846c1.6.95 3.188 1.449 4.825 1.451 5.436 0 9.86-4.37 9.864-9.799.002-2.63-1.023-5.101-2.885-6.965C16.628 1.978 14.157.955 11.54.955c-5.442 0-9.865 4.37-9.87 9.8a9.69 9.69 0 0 0 1.5 5.14l-.952 3.478 3.589-.933a9.72 9.72 0 0 0 4.25 1.064zM17.9 14.724c-.33-.164-1.94-.955-2.24-1.064-.3-.11-.52-.164-.74.164-.22.33-.85 1.064-1.04 1.28-.19.22-.38.246-.71.082a11.31 11.31 0 0 1-4.137-2.54 12.482 12.482 0 0 1-2.86-3.544c-.19-.328-.02-.507.144-.67.152-.148.33-.383.5-.573.16-.19.22-.328.33-.546.11-.22.05-.41-.03-.573-.08-.164-.74-1.77-.1.14-2.51-.312-3.21-.426-3.32-.11-.114-.114-.383.05-.513.16-.13 1.04-1.2 1.04-2.924s-1.25-3.386-1.36-3.548c-.11-.164-.92-1.22-2.11-2.23-1.45-1.23-2.73-1.55-3.11-1.63-.38-.08-.73-.05-1.01.11z"/></svg>
+        <span class="whatsapp-tooltip">Chat with us!</span>
+    </a>
+
+    <!-- Interactivity Script -->
+    <script>
+        // Sticky Header Script
+        window.addEventListener('scroll', function() {
+            const header = document.querySelector('.header');
+            if (window.scrollY > 50) {
+                header.classList.add('scrolled');
+            } else {
+                header.classList.remove('scrolled');
+            }
+        });
+
+        // Toggle Mobile Menu
+        const mobileToggle = document.getElementById('mobile-toggle');
+        const navLinks = document.getElementById('nav-links');
+
+        mobileToggle.addEventListener('click', function() {
+            mobileToggle.classList.toggle('open');
+            navLinks.classList.toggle('open');
+        });
+
+        // Close Mobile Menu on Link Click
+        document.querySelectorAll('.nav-link, .nav-cta').forEach(link => {
+            link.addEventListener('click', () => {
+                mobileToggle.classList.remove('open');
+                navLinks.classList.remove('open');
+            });
+        });
+
+        // Scroll Reveal Animation (Intersection Observer)
+        const reveals = document.querySelectorAll('.reveal');
+
+        const revealObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('active');
+                    revealObserver.unobserve(entry.target);
+                }
+            });
+        }, {
+            threshold: 0.15,
+            rootMargin: '0px 0px -50px 0px'
+        });
+
+        reveals.forEach(reveal => {
+            revealObserver.observe(reveal);
+        });
+    </script>
+</body>
+</html>

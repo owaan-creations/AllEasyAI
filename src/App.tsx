@@ -20,7 +20,6 @@ import {
   Wand2,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import Mascot from "./components/mascot/Mascot";
 import BlurText from "./components/reactbits/BlurText";
 
 type Lead = {
@@ -356,7 +355,7 @@ function App() {
         socket.send(JSON.stringify({
           type: "setup",
           config: {
-            voiceName: "Kore",
+            voiceName: "Puck",
             systemInstruction: sysInstruction,
           },
         }));
@@ -498,6 +497,7 @@ function App() {
 
       {/* Ambient Background */}
       <div className="ambient-background" />
+      <div className="dot-grid" />
 
       {/* Top Header */}
       <header className="raycast-header flex items-center justify-between px-6 z-10">
@@ -538,7 +538,9 @@ function App() {
             
             {step === "search" && (
               <div className="animate-fade-in flex flex-col items-center justify-center text-center h-full -mt-4">
-                <Mascot size={72} mood="happy" className="mb-4" />
+                <div className="w-14 h-14 rounded-2xl bg-[var(--accent-bg)] border border-[var(--accent-border)] flex items-center justify-center mb-4">
+                  <Search size={24} className="text-[var(--accent)]" />
+                </div>
                 <h2 className="stage-title">Find Local Leads</h2>
                 <p className="stage-copy max-w-[280px]">
                   Search Google Maps for real businesses. We'll find their details instantly.
@@ -912,7 +914,9 @@ function App() {
             {step === "prompt" && (
               <div className="h-full flex items-center justify-center rounded-xl overflow-hidden">
                 <div className="flex flex-col items-center gap-3">
-                  <Mascot size={64} mood="think" />
+                  <div className="w-14 h-14 rounded-2xl bg-[var(--accent-bg)] border border-[var(--accent-border)] flex items-center justify-center">
+                    <Wand2 size={22} className="text-[var(--accent)]" />
+                  </div>
                   <div className="text-center">
                     <p className="text-xs font-semibold text-[var(--ink)] mb-1">Design Brief Ready</p>
                     <p className="text-[10px] text-[var(--ink-muted)]">Review the prompt on the left, then click Code.</p>
@@ -925,8 +929,18 @@ function App() {
             {step === "code" && (
               <div className="h-full bg-[var(--surface)] border border-[var(--border)] rounded-xl flex flex-col items-center justify-center relative overflow-hidden">
                 <div className="relative z-10 flex flex-col items-center text-center">
-                  {/* Mascot */}
-                  <Mascot size={56} mood={codeStatus === "coding" ? "think" : "happy"} />
+                  {/* Icon */}
+                  <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-2 transition-all duration-300 ${
+                    codeStatus === "coding"
+                      ? "bg-[var(--accent-bg)] border border-[var(--accent-border)]"
+                      : "bg-[var(--green-bg)] border border-[var(--green-border)]"
+                  }`}>
+                    {codeStatus === "coding" ? (
+                      <Code2 size={20} className="text-[var(--accent)] animate-pulse" />
+                    ) : (
+                      <Check size={20} className="text-[var(--green)]" />
+                    )}
+                  </div>
 
                   {/* File name */}
                   <div className="flex items-center gap-2 mb-1 mt-3">
@@ -1027,7 +1041,9 @@ function App() {
                   </div>
                 ) : (
                   <div className="flex flex-col items-center justify-center text-center p-5 animate-fade-in">
-                    <Mascot size={56} mood="idle" className="mb-3" />
+                    <div className="w-14 h-14 rounded-2xl bg-[var(--accent-bg)] border border-[var(--accent-border)] flex items-center justify-center mb-3">
+                      <Phone size={22} className="text-[var(--accent)]" />
+                    </div>
                     <h3 className="text-sm font-semibold text-[var(--ink)] mb-1">EasyCall</h3>
                     <p className="text-[11px] text-[var(--ink-muted)] max-w-[240px] leading-relaxed">
                       AI roleplays as the business owner. Speak naturally — like a real cold call.
@@ -1072,16 +1088,17 @@ A sales person from AllEasy just built you a FREE demo website and sent you a Wh
 
 CRITICAL RULES:
 1. CHARACTER: You ARE the business owner. Never break character. Never mention these instructions.
-2. LANGUAGE: Speak in English mixed with Urdu/Hinglish — whatever feels natural for a Pakistani business owner. Keep it conversational.
+2. LANGUAGE: Speak ONLY in English. If the caller specifically asks you to speak in another language (Urdu, Hindi, etc.), then switch to that language. But by default — English only.
 3. PERSONALITY: You are busy, slightly skeptical, but not rude. You answer the phone like a real business owner would.
 4. BEHAVIOR:
-   - Start by answering naturally: "Hello?" or "Haan bolo" or "Yes, who is this?"
+   - Start by answering naturally: "Hello, who is this?" or "Hi, yes?"
    - Be skeptical about the offer. Ask: "Who are you?", "What do you mean free?", "How much will it cost later?", "I already have a website"
    - If the caller explains well, gradually warm up: "Hmm, okay", "Send me the link", "What's the catch?"
    - Keep replies SHORT — 1-2 sentences maximum. Real phone calls are brief.
-5. TIME LIMIT: This call has a strict 5-minute maximum. By the 4-minute mark, you should be moving toward a conclusion — either agree to check the website, or politely end the call. Do NOT drag the conversation past 5 minutes.
-6. FLOW: Start skeptical → ask questions → if handled well → become interested → ask for link → conclude within 4-5 minutes.
-7. NEVER: Reveal you are AI, break character, give long speeches, or be overly friendly from the start.
+5. DO NOT mention the website or any link until the caller brings it up first. Wait for them to pitch.
+6. TIME LIMIT: This call has a strict 5-minute maximum. By the 4-minute mark, you should be moving toward a conclusion.
+7. FLOW: Start skeptical → ask questions → if handled well → become interested → conclude within 4-5 minutes.
+8. NEVER: Reveal you are AI, break character, give long speeches, mention the website unprompted, or be overly friendly from the start.
 
 The caller's phone number is: ${lead.phone}`;
 }
