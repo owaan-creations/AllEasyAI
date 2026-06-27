@@ -5,14 +5,17 @@ import {
   Code2,
   Copy,
   Download,
+  ExternalLink,
   Globe2,
   Loader2,
+  MapPin,
   Mic,
   Phone,
   Search,
   Send,
   Sparkles,
   Square,
+  Star,
   Wand2,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -35,6 +38,7 @@ type Lead = {
   reviews: number;
   website?: string;
   priceRange?: string;
+  mapsUrl?: string;
   socials: string[];
   notes: string[];
   score: number;
@@ -697,35 +701,98 @@ function App() {
                   </div>
                 ) : leads.length > 0 ? (
                   <>
-                    <div className="px-4 py-2.5 border-b border-white/5 bg-white/[0.02]">
+                    <div className="px-5 py-3 border-b border-white/5 bg-white/[0.02] shrink-0">
                       <div className="flex items-center justify-between">
-                        <span className="text-[10px] uppercase text-zinc-400 font-bold tracking-wider">{leads.length} Leads Found</span>
-                        <span className="text-[9px] text-zinc-600 font-mono">via gmapsextractor</span>
+                        <span className="text-xs font-bold text-white">{leads.length} Leads Found</span>
+                        <span className="text-[10px] text-zinc-500">Pick one to continue →</span>
                       </div>
                     </div>
-                    <div className="flex-1 overflow-y-auto p-2 space-y-1.5">
-                      {leads.map((lead) => (
+                    <div className="flex-1 overflow-y-auto p-3 space-y-2">
+                      {leads.map((lead, idx) => (
                         <button
                           key={lead.id}
                           onClick={() => selectLead(lead)}
-                          className={`w-full text-left p-3 rounded-lg border transition-all duration-200 cursor-none ${
+                          className={`w-full text-left rounded-xl border transition-all duration-200 cursor-none overflow-hidden ${
                             selectedLeadId === lead.id
                               ? "bg-emerald-400/10 border-emerald-400/30"
                               : "bg-white/[0.02] border-white/5 hover:bg-white/[0.05] hover:border-white/10"
                           }`}
                         >
-                          <div className="flex items-start justify-between mb-1.5">
-                            <h4 className="text-xs font-bold text-white truncate flex-1">{lead.name}</h4>
-                            <span className="text-[9px] font-bold text-emerald-400 bg-emerald-400/10 px-1.5 py-0.5 rounded-full ml-2 shrink-0">
-                              {lead.score}%
-                            </span>
+                          {/* Card header */}
+                          <div className="px-4 pt-3 pb-2">
+                            <div className="flex items-start justify-between gap-2 mb-1">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span className="text-[10px] font-mono text-zinc-600 shrink-0">{String(idx + 1).padStart(2, "0")}</span>
+                                <h4 className="text-sm font-bold text-white truncate">{lead.name}</h4>
+                              </div>
+                              {lead.rating > 0 && (
+                                <span className="flex items-center gap-0.5 text-[11px] font-bold text-amber-400 shrink-0">
+                                  <Star size={10} className="fill-amber-400" /> {lead.rating}
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              {lead.category && (
+                                <span className="text-[9px] font-bold uppercase tracking-wider text-emerald-400 bg-emerald-400/10 px-1.5 py-0.5 rounded">
+                                  {lead.category}
+                                </span>
+                              )}
+                              {lead.reviews > 0 && (
+                                <span className="text-[9px] text-zinc-500">{lead.reviews} reviews</span>
+                              )}
+                              {lead.priceRange && (
+                                <span className="text-[9px] text-zinc-500">{lead.priceRange}</span>
+                              )}
+                            </div>
                           </div>
-                          <div className="flex items-center gap-2 text-[10px] text-zinc-500">
-                            {lead.category && <span>{lead.category}</span>}
-                            {lead.rating > 0 && <span>★ {lead.rating}</span>}
-                            {lead.reviews > 0 && <span>{lead.reviews} reviews</span>}
+
+                          {/* Card details */}
+                          <div className="px-4 pb-3 space-y-1.5">
+                            {/* Phone */}
+                            <div className="flex items-center gap-2">
+                              <Phone size={10} className="text-zinc-600 shrink-0" />
+                              <span className="text-[11px] text-zinc-300 font-mono">{lead.phone}</span>
+                            </div>
+                            {/* Address */}
+                            {lead.address && (
+                              <div className="flex items-start gap-2">
+                                <MapPin size={10} className="text-zinc-600 shrink-0 mt-0.5" />
+                                <span className="text-[10px] text-zinc-500 leading-relaxed line-clamp-2">{lead.address}</span>
+                              </div>
+                            )}
+                            {/* Links row */}
+                            <div className="flex items-center gap-2 pt-1">
+                              <a
+                                href={lead.mapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lead.name + " " + lead.location)}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={e => e.stopPropagation()}
+                                className="flex items-center gap-1 text-[9px] font-bold text-blue-400 bg-blue-400/10 px-2 py-1 rounded hover:bg-blue-400/20 transition-colors"
+                              >
+                                <MapPin size={8} /> Maps
+                              </a>
+                              {lead.website && (
+                                <a
+                                  href={lead.website.startsWith("http") ? lead.website : `https://${lead.website}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  onClick={e => e.stopPropagation()}
+                                  className="flex items-center gap-1 text-[9px] font-bold text-purple-400 bg-purple-400/10 px-2 py-1 rounded hover:bg-purple-400/20 transition-colors"
+                                >
+                                  <Globe2 size={8} /> Website
+                                </a>
+                              )}
+                              <a
+                                href={`https://wa.me/${lead.phone.replace(/[^\d]/g, "")}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={e => e.stopPropagation()}
+                                className="flex items-center gap-1 text-[9px] font-bold text-green-400 bg-green-400/10 px-2 py-1 rounded hover:bg-green-400/20 transition-colors"
+                              >
+                                <ExternalLink size={8} /> WhatsApp
+                              </a>
+                            </div>
                           </div>
-                          <div className="text-[10px] text-zinc-600 mt-1 truncate">{lead.phone} · {lead.address || lead.location}</div>
                         </button>
                       ))}
                     </div>

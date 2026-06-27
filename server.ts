@@ -199,10 +199,13 @@ app.post("/api/leads", async (req, res) => {
       const phone = (item.Phone || item.phone || item.Telephone || item.telephone || item.primary_phone || item.Primaryphone || "").toString().trim();
       const address = item.Fulladdress || item.fulladdress || item.address || item.vicinity || "";
       const category = (Array.isArray(item.Categories) ? item.Categories[0] : item.Categories) || item.category || item.type || businessName;
-      const rating = parseFloat(item.Rating || item.rating || item.stars || "0") || 0;
-      const reviews = parseInt(item.Reviews || item.reviews || item.review_count || "0", 10) || 0;
+      const rating = parseFloat(item["Average Rating"] || item.Rating || item.rating || item.stars || "0") || 0;
+      const reviews = parseInt(item["Review Count"] || item.Reviews || item.reviews || item.review_count || "0", 10) || 0;
       const website = item.Website || item.website || item.url || "";
-      const priceRange = item.PriceRange || item.price_range || item.priceLevel || "";
+      const priceRange = item.Price || item.PriceRange || item.price_range || item.priceLevel || "";
+      const mapsUrl = item["Google Maps URL"] || item.google_maps_url || "";
+      const emails = item.emails || [];
+      const about = item.About || "";
 
       if (!phone) continue;
       const cleanPhone = phone.replace(/[^\d+]/g, "");
@@ -222,11 +225,11 @@ app.post("/api/leads", async (req, res) => {
         reviews,
         priceRange: typeof priceRange === "string" ? priceRange : "",
         website,
+        mapsUrl,
         socials: [],
         notes: [
-          website ? `Has site: ${website}` : "",
-          "WhatsApp outreach ready",
-          `Rating: ${rating || "N/A"}`,
+          about || "",
+          emails.length > 0 ? `Emails: ${emails.join(", ")}` : "",
         ].filter(Boolean),
         score: Math.floor(85 + Math.random() * 13),
       });
