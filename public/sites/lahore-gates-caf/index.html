@@ -1,11 +1,15 @@
-```html
 <!DOCTYPE html>
 <html lang="en" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Lahore Gates Café | Elevated Dining at Allah Hoo Chowk</title>
-    <meta name="description" content="Experience Lahore's premier 2nd-floor rooftop cafe at Allah Hoo Chowk, Johar Town. A sophisticated fusion of Mediterranean aesthetics and rich Lahori heritage.">
+    <title>Lahore Gates Café | Premium Dining & Artisanal Coffee in Johar Town</title>
+    <meta name="description" content="Experience minimalist luxury at Lahore Gates Café. Premium dining, handcrafted brews, and stunning views from the 2nd floor, Allah Hoo Chowk, Johar Town, Lahore.">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -13,739 +17,625 @@
         tailwind.config = {
             theme: {
                 extend: {
-                    colors: {
-                        cream: {
-                            50: '#FDFBF7',
-                            100: '#FAF6F0',
-                            200: '#F3EFE6',
-                            300: '#E6DEC9',
-                        },
-                        gold: {
-                            100: '#F4EAD4',
-                            200: '#E5D1A7',
-                            300: '#D4B780',
-                            400: '#C5A880',
-                            500: '#A3835B',
-                        },
-                        charcoal: '#1A1A1A',
-                    },
                     fontFamily: {
-                        serif: ['Cormorant Garamond', 'serif'],
-                        sans: ['Montserrat', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            light: '#FCFCFB',
+                            dark: '#2D2D2D',
+                            gold: '#C5A059',
+                            goldHover: '#B08B46',
+                            muted: '#707070',
+                            accentBg: '#F5F4F0'
+                        }
                     }
                 }
             }
         }
     </script>
 
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,400&family=Montserrat:wght@200;300;400;500;600&display=swap" rel="stylesheet">
-
-    <!-- FontAwesome Icons -->
+    <!-- FontAwesome for Premium Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
-    <!-- GSAP (GreenSock) & ScrollTrigger -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <!-- AOS (Animate on Scroll) -->
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+
+    <!-- Alpine.js -->
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
 
     <style>
-        /* Custom Custom Scrollbar */
+        .parallax-bg {
+            background-image: linear-gradient(rgba(0,0,0,0.35), rgba(0,0,0,0.5)), url('https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1920&q=80');
+            background-attachment: fixed;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-size: cover;
+        }
+        [v-cloak] { display: none !important; }
         ::-webkit-scrollbar {
             width: 8px;
         }
         ::-webkit-scrollbar-track {
-            background: #FDFBF7;
+            background: #FCFCFB;
         }
         ::-webkit-scrollbar-thumb {
-            background: #C5A880;
+            background: #C5A059;
             border-radius: 4px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #A3835B;
-        }
-
-        /* Custom Cursor Style */
-        .custom-cursor {
-            width: 40px;
-            height: 40px;
-            border: 1px solid #C5A880;
-            border-radius: 50%;
-            position: fixed;
-            transform: translate(-50%, -50%);
-            pointer-events: none;
-            z-index: 9999;
-            transition: width 0.3s, height 0.3s, background-color 0.3s;
-            display: none;
-        }
-        @media (min-width: 1024px) {
-            .custom-cursor {
-                display: block;
-            }
-        }
-        .custom-cursor-dot {
-            width: 6px;
-            height: 6px;
-            background-color: #C5A880;
-            border-radius: 50%;
-            position: fixed;
-            transform: translate(-50%, -50%);
-            pointer-events: none;
-            z-index: 9999;
-            display: none;
-        }
-        @media (min-width: 1024px) {
-            .custom-cursor-dot {
-                display: block;
-            }
-        }
-        .hover-active {
-            width: 60px;
-            height: 60px;
-            background-color: rgba(197, 168, 128, 0.1);
-            border-color: #A3835B;
-        }
-
-        /* Luxury Soft Overlay */
-        .gold-gradient-overlay {
-            background: linear-gradient(180deg, rgba(253, 251, 247, 0.4) 0%, rgba(253, 251, 247, 0.95) 100%);
-        }
-
-        /* Archway frames for architectural storytelling */
-        .lahore-arch {
-            border-radius: 120px 120px 0 0;
-        }
-
-        /* Elegant Loader */
-        #loader {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background-color: #FDFBF7;
-            z-index: 10000;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
         }
     </style>
 </head>
-<body class="bg-cream-50 text-charcoal font-sans overflow-x-hidden antialiased selection:bg-gold-300 selection:text-white">
-
-    <!-- Custom Cursor -->
-    <div class="custom-cursor hidden lg:block" id="custom-cursor"></div>
-    <div class="custom-cursor-dot hidden lg:block" id="custom-cursor-dot"></div>
-
-    <!-- Elegant Preloader -->
-    <div id="loader">
-        <div class="text-center">
-            <h2 class="font-serif text-3xl lg:text-5xl text-gold-500 tracking-widest mb-2 overflow-hidden">
-                <span class="inline-block animate-pulse">LAHORE GATES</span>
-            </h2>
-            <div class="w-16 h-[1px] bg-gold-400 mx-auto animate-width"></div>
-            <p class="font-sans text-xs tracking-[0.2em] text-gray-400 mt-2">EST. 2024</p>
-        </div>
-    </div>
-
-    <!-- Sticky Floating Foodpanda CTA Badge -->
-    <div class="fixed bottom-8 right-8 z-50 pointer-events-auto">
-        <a href="https://www.foodpanda.pk/restaurant/gfex/lahore-gates?utm_campaign=google_reserve_place_order_action_CH-SEO_" target="_blank" rel="noopener noreferrer" class="magnetic-btn group relative flex items-center justify-center gap-3 bg-white border border-gold-300 hover:border-gold-500 text-charcoal py-4 px-6 rounded-full shadow-2xl transition-all duration-300 overflow-hidden">
-            <span class="absolute inset-0 w-full h-full bg-gold-400 transform scale-x-0 group-hover:scale-x-100 transition-transform duration-500 origin-left"></span>
-            <i class="fa-solid fa-basket-shopping text-[#E11A60] group-hover:text-white transition-colors duration-300 text-lg relative z-10"></i>
-            <span class="font-sans text-xs font-semibold tracking-wider text-charcoal group-hover:text-white transition-colors duration-300 relative z-10">ORDER VIA FOODPANDA</span>
-            <span class="relative flex h-2 w-2 z-10">
-                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-            </span>
-        </a>
-    </div>
+<body class="bg-brand-light text-brand-dark font-sans selection:bg-brand-gold selection:text-white overflow-x-hidden" x-data="{ mobileMenuOpen: false }">
 
     <!-- Header Navigation -->
-    <header id="navbar" class="fixed top-0 left-0 w-full z-40 transition-all duration-300 py-6 border-b border-transparent">
-        <div class="container mx-auto px-6 lg:px-12 flex justify-between items-center">
-            <!-- Logo -->
-            <a href="#" class="group flex flex-col items-center">
-                <span class="font-serif text-2xl lg:text-3xl tracking-widest text-charcoal group-hover:text-gold-500 transition-colors duration-300">LAHORE GATES</span>
-                <span class="font-sans text-[9px] tracking-[0.4em] text-gold-400 uppercase">Café & Terrace</span>
+    <header class="fixed top-0 left-0 w-full z-50 bg-brand-light/95 backdrop-blur-md border-b border-brand-gold/10 transition-all duration-300">
+        <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+            <!-- Brand Logo -->
+            <a href="#" class="flex flex-col items-start group">
+                <span class="font-serif text-xl tracking-[0.2em] font-bold text-brand-dark transition-colors duration-300 group-hover:text-brand-gold">LAHORE GATES</span>
+                <span class="text-[9px] tracking-[0.4em] text-brand-gold uppercase font-medium -mt-1">Café & Dining</span>
             </a>
 
-            <!-- Navigation Links -->
-            <nav class="hidden md:flex items-center space-x-10">
-                <a href="#about" class="font-sans text-xs font-medium tracking-widest text-charcoal hover:text-gold-500 transition-colors duration-300 uppercase">The Concept</a>
-                <a href="#menu" class="font-sans text-xs font-medium tracking-widest text-charcoal hover:text-gold-500 transition-colors duration-300 uppercase">The Menu</a>
-                <a href="#experience" class="font-sans text-xs font-medium tracking-widest text-charcoal hover:text-gold-500 transition-colors duration-300 uppercase">The View</a>
-                <a href="#location" class="font-sans text-xs font-medium tracking-widest text-charcoal hover:text-gold-500 transition-colors duration-300 uppercase">Location</a>
+            <!-- Desktop Navigation Links -->
+            <nav class="hidden md:flex items-center space-x-10 text-xs tracking-[0.2em] uppercase font-semibold">
+                <a href="#about" class="text-brand-dark hover:text-brand-gold transition-colors duration-200">Our Story</a>
+                <a href="#menu" class="text-brand-dark hover:text-brand-gold transition-colors duration-200">The Menu</a>
+                <a href="#gallery" class="text-brand-dark hover:text-brand-gold transition-colors duration-200">Moments</a>
+                <a href="#location" class="text-brand-dark hover:text-brand-gold transition-colors duration-200">Find Us</a>
             </nav>
 
-            <!-- Reservation Button -->
-            <div class="flex items-center space-x-4">
-                <a href="tel:04236310077" class="hidden sm:inline-block font-sans text-xs font-medium tracking-wider text-charcoal hover:text-gold-500 transition-colors duration-300">
-                    <i class="fa-solid fa-phone mr-2 text-gold-400"></i>04236310077
+            <!-- Book Table CTA Button (Desktop) -->
+            <div class="hidden md:flex items-center space-x-4">
+                <a href="tel:04236310077" class="text-xs tracking-widest font-semibold hover:text-brand-gold transition-colors">
+                    <i class="fa-solid fa-phone mr-1.5 text-brand-gold"></i> 04236310077
                 </a>
-                <a href="https://www.foodpanda.pk/restaurant/gfex/lahore-gates?utm_campaign=google_reserve_place_order_action_CH-SEO_" target="_blank" rel="noopener noreferrer" class="magnetic-btn border border-gold-400 hover:bg-gold-400 hover:text-white text-charcoal text-xs font-sans tracking-widest px-6 py-3 rounded-full transition-all duration-300">
-                    ORDER NOW
+                <a href="https://www.foodpanda.pk/restaurant/gfex/lahore-gates" target="_blank" class="bg-brand-dark text-brand-light text-xs tracking-[0.15em] uppercase font-bold px-6 py-3 border border-brand-dark hover:bg-transparent hover:text-brand-dark transition-all duration-300">
+                    Book a Table
+                </a>
+            </div>
+
+            <!-- Mobile Menu Toggle Button -->
+            <button @click="mobileMenuOpen = !mobileMenuOpen" class="md:hidden flex flex-col justify-between h-5 w-6 focus:outline-none z-50">
+                <span class="h-0.5 w-full bg-brand-dark transition-transform duration-300" :class="mobileMenuOpen ? 'rotate-45 translate-y-2' : ''"></span>
+                <span class="h-0.5 w-full bg-brand-dark transition-opacity duration-200" :class="mobileMenuOpen ? 'opacity-0' : 'opacity-100'"></span>
+                <span class="h-0.5 w-full bg-brand-dark transition-transform duration-300" :class="mobileMenuOpen ? '-rotate-45 -translate-y-2' : ''"></span>
+            </button>
+        </div>
+
+        <!-- Mobile Drawer Menu -->
+        <div x-show="mobileMenuOpen" x-transition.opacity class="md:hidden fixed inset-0 bg-brand-light z-40 flex flex-col justify-between p-8 pt-28" style="display: none;">
+            <nav class="flex flex-col space-y-6 text-lg tracking-widest uppercase font-medium font-serif">
+                <a @click="mobileMenuOpen = false" href="#about" class="hover:text-brand-gold transition-colors">Our Story</a>
+                <a @click="mobileMenuOpen = false" href="#menu" class="hover:text-brand-gold transition-colors">The Menu</a>
+                <a @click="mobileMenuOpen = false" href="#gallery" class="hover:text-brand-gold transition-colors">Moments</a>
+                <a @click="mobileMenuOpen = false" href="#location" class="hover:text-brand-gold transition-colors">Find Us</a>
+            </nav>
+            <div class="space-y-4">
+                <a href="https://www.foodpanda.pk/restaurant/gfex/lahore-gates" target="_blank" class="block text-center bg-brand-gold text-white tracking-widest uppercase py-4 font-semibold text-sm">
+                    Order via Foodpanda
+                </a>
+                <a href="tel:04236310077" class="block text-center border border-brand-dark text-brand-dark tracking-widest uppercase py-4 font-semibold text-sm">
+                    Call: 04236310077
                 </a>
             </div>
         </div>
     </header>
 
-    <!-- Hero Section -->
-    <section id="hero" class="relative min-h-screen flex items-center justify-center overflow-hidden bg-cream-100 py-20">
-        <!-- Parallax Background Image instead of heavy video for maximum speed and flawless luxury performance -->
-        <div class="absolute inset-0 z-0">
-            <img src="https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=2000&q=90" alt="Cinematic gourmet dish background" class="w-full h-full object-cover object-center scale-105 opacity-20 filter sepia-[20%] transition-transform duration-1000" id="hero-bg">
-            <div class="absolute inset-0 bg-gradient-to-t from-cream-50 via-transparent to-cream-100"></div>
-        </div>
-
-        <div class="container mx-auto px-6 lg:px-12 relative z-10 text-center">
-            <!-- Mini luxury badge -->
-            <div class="inline-flex items-center gap-2 px-4 py-2 bg-white/80 border border-gold-200 rounded-full mb-8 backdrop-blur-sm opacity-0" id="hero-badge">
-                <span class="w-1.5 h-1.5 rounded-full bg-gold-400"></span>
-                <span class="font-sans text-[10px] tracking-[0.25em] font-semibold text-charcoal uppercase">Now Open at Allah Hoo Chowk</span>
-            </div>
-
-            <!-- Big Cinematic Headline -->
-            <h1 class="font-serif text-5xl md:text-7xl lg:text-9xl font-light text-charcoal tracking-tight mb-8 leading-none" id="hero-title">
-                The Gateway to <br>
-                <span class="font-serif italic text-gold-500">Gourmet Flavors</span>
+    <!-- Parallax Hero Section -->
+    <section class="relative h-screen parallax-bg flex items-center justify-center overflow-hidden">
+        <!-- Floating overlay decoration -->
+        <div class="absolute inset-0 bg-gradient-to-t from-brand-light via-transparent to-black/30"></div>
+        
+        <div class="relative z-10 text-center px-4 max-w-4xl" data-aos="fade-up" data-aos-duration="1500">
+            <span class="text-brand-gold tracking-[0.4em] uppercase text-xs md:text-sm font-semibold mb-4 block">Johar Town’s Architectural Culinary Landmark</span>
+            <h1 class="font-serif text-5xl md:text-8xl text-brand-light font-bold mb-6 tracking-tight leading-none">
+                Taste the Heart <br><span class="italic text-brand-gold font-normal">of Lahore</span>
             </h1>
-
-            <!-- Narrative Paragraph -->
-            <p class="max-w-2xl mx-auto font-sans text-sm md:text-base text-gray-600 font-light leading-relaxed tracking-wide mb-12 opacity-0" id="hero-desc">
-                Perched high on the second floor with unmatched panoramas of Johar Town, Lahore Gates Café orchestrates a timeless symphony of premium Mediterranean zest and vibrant Lahori dining culture.
+            <p class="text-brand-light/90 font-light text-base md:text-lg tracking-wide max-w-xl mx-auto mb-10 leading-relaxed">
+                Elevated aesthetics, masterfully structured brews, and unforgettable dining curated on the 2nd Floor overlooking Allah Hoo Chowk.
             </p>
-
-            <!-- CTAs -->
-            <div class="flex flex-col sm:flex-row justify-center items-center gap-6 opacity-0" id="hero-ctas">
-                <a href="#menu" class="magnetic-btn min-w-[180px] bg-charcoal hover:bg-gold-500 text-cream-50 font-sans text-xs tracking-widest py-4 px-8 rounded-full transition-colors duration-300 shadow-lg">
-                    EXPLORE THE MENU
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+                <a href="#menu" class="w-full sm:w-auto px-8 py-4 bg-brand-gold hover:bg-brand-goldHover text-white tracking-[0.2em] text-xs font-bold uppercase transition-all duration-300">
+                    Explore Menu
                 </a>
-                <a href="#location" class="magnetic-btn min-w-[180px] border border-gold-400 hover:border-charcoal text-charcoal font-sans text-xs tracking-widest py-4 px-8 rounded-full transition-colors duration-300">
-                    FIND US
+                <a href="https://www.foodpanda.pk/restaurant/gfex/lahore-gates" target="_blank" class="w-full sm:w-auto px-8 py-4 bg-transparent border-2 border-brand-light hover:bg-brand-light hover:text-brand-dark text-brand-light tracking-[0.2em] text-xs font-bold uppercase transition-all duration-300">
+                    Order via Foodpanda
                 </a>
             </div>
         </div>
 
-        <!-- Scroll Indicator -->
-        <div class="absolute bottom-10 left-1/2 transform -translate-x-1/2 flex flex-col items-center">
-            <span class="font-sans text-[10px] tracking-[0.2em] text-gold-500 uppercase mb-2">SCROLL TO DISCOVER</span>
-            <div class="w-[1px] h-12 bg-gold-300 relative overflow-hidden">
-                <div class="absolute top-0 left-0 w-full h-1/2 bg-charcoal animate-bounce"></div>
-            </div>
+        <!-- Animated down arrow helper -->
+        <div class="absolute bottom-10 left-1/2 -translate-x-1/2 text-brand-light flex flex-col items-center gap-2 opacity-80 animate-bounce">
+            <span class="text-[9px] tracking-[0.3em] uppercase">Scroll Down</span>
+            <i class="fa-solid fa-chevron-down text-brand-gold"></i>
         </div>
     </section>
 
-    <!-- About Section / Storytelling -->
-    <section id="about" class="py-24 lg:py-36 bg-cream-50 relative overflow-hidden">
-        <div class="container mx-auto px-6 lg:px-12">
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-16 items-center">
-                <!-- Visuals Side (Stacked Image Parallax) -->
-                <div class="col-span-1 lg:col-span-6 relative">
-                    <div class="relative w-4/5 ml-auto z-10">
-                        <div class="lahore-arch overflow-hidden border-8 border-white shadow-2xl">
-                            <img src="https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1000&q=80" alt="Beautiful cafe interior view" class="w-full h-[450px] object-cover hover:scale-105 transition-transform duration-700">
-                        </div>
-                    </div>
-                    <div class="absolute bottom-[-10%] left-0 w-3/5 z-20">
-                        <div class="lahore-arch overflow-hidden border-8 border-white shadow-2xl">
-                            <img src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=800&q=80" alt="Plated signature dish" class="w-full h-[300px] object-cover hover:scale-105 transition-transform duration-700">
-                        </div>
+    <!-- Interactive Scroll Storytelling (About Us) -->
+    <section id="about" class="py-24 md:py-32 overflow-hidden bg-brand-light">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 lg:gap-24 items-center">
+                
+                <!-- Narrative Image / Reveal -->
+                <div class="relative group" data-aos="fade-right" data-aos-duration="1200">
+                    <div class="absolute -top-6 -left-6 w-32 h-32 border-t-2 border-l-2 border-brand-gold/40"></div>
+                    <div class="absolute -bottom-6 -right-6 w-32 h-32 border-b-2 border-r-2 border-brand-gold/40"></div>
+                    <div class="overflow-hidden aspect-[4/5] shadow-2xl">
+                        <img src="https://images.unsplash.com/photo-1543007630-9710e4a00a20?auto=format&fit=crop&w=800&q=80" alt="Artisanal Latte Art" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105">
                     </div>
                 </div>
 
-                <!-- Textual Storytelling -->
-                <div class="col-span-1 lg:col-span-6 flex flex-col justify-center">
-                    <span class="font-sans text-xs tracking-[0.3em] text-gold-500 font-semibold mb-4 uppercase">ELEVATED DINING AT ALLAH HOO CHOWK</span>
-                    <h2 class="font-serif text-4xl lg:text-5xl font-light leading-tight text-charcoal mb-8">
-                        The Only Premium Rooftop-View Cafe Experience in Johar Town
+                <!-- Storytelling Text -->
+                <div class="flex flex-col justify-center" data-aos="fade-left" data-aos-duration="1200">
+                    <span class="text-brand-gold tracking-[0.3em] uppercase text-xs font-bold mb-3">Welcome to Lahore Gates</span>
+                    <h2 class="font-serif text-4xl md:text-5xl font-semibold mb-6 tracking-tight text-brand-dark leading-tight">
+                        An architectural threshold of taste.
                     </h2>
-                    <p class="font-sans text-sm md:text-base text-gray-600 font-light leading-relaxed mb-6">
-                        Located prestigeously on the 2nd Floor of Ali Hajvery Market at Allah Hoo Chowk, Lahore Gates Café delivers a captivating vantage point above the bustling city streets. We pay architectural homage to the historic gates of Old Lahore while breathing modern Mediterranean minimalism into every corner of our meticulously styled space.
+                    <p class="text-brand-muted text-base md:text-lg font-light leading-relaxed mb-6">
+                        Nestled high above on the 2nd Floor at the vibrant crossroads of Allah Hoo Chowk, Lahore Gates Café is a sanctuary designed for culinary connoisseurs. Inspired by the architectural heritage of Lahore’s historic gates, we offer a portal into refined flavors and sensory comfort.
                     </p>
-                    <p class="font-sans text-sm md:text-base text-gray-600 font-light leading-relaxed mb-8">
-                        Whether enjoying artisan mocktails under the setting sun or gathering for a majestic gourmet dinner with friends and family, our space transforms seamlessly from an intimate coffee hideaway into an exquisite dining destination.
+                    <p class="text-brand-muted text-base font-light leading-relaxed mb-8">
+                        Our space blends sleek, minimalist luxury with warm, inviting airiness. Whether you are seeking a meticulously extracted pour-over, an elegant dinner with partners, or a sunset view over Johar Town, this is your premier platform.
                     </p>
-
-                    <!-- USP Highlights -->
-                    <div class="grid grid-cols-2 gap-6 pt-6 border-t border-gold-200">
+                    <div class="grid grid-cols-2 gap-8 border-t border-brand-gold/20 pt-8">
                         <div>
-                            <h4 class="font-serif text-lg text-gold-500 mb-2">Artisanal Coffee</h4>
-                            <p class="font-sans text-xs text-gray-500 leading-relaxed">Specially selected organic beans, hand-roasted and brewed perfectly by our award-winning baristas.</p>
+                            <span class="font-serif text-3xl font-bold text-brand-gold block">100%</span>
+                            <span class="text-xs uppercase tracking-wider text-brand-dark font-semibold">Single-Origin Arabica</span>
                         </div>
                         <div>
-                            <h4 class="font-serif text-lg text-gold-500 mb-2">Panoramic Terrace</h4>
-                            <p class="font-sans text-xs text-gray-500 leading-relaxed">The single premium 2nd-floor terrace space overviewing the magnificent Johar Town cityscape.</p>
+                            <span class="font-serif text-3xl font-bold text-brand-gold block">Level 2</span>
+                            <span class="text-xs uppercase tracking-wider text-brand-dark font-semibold">Elevated Skyline View</span>
                         </div>
                     </div>
                 </div>
+
             </div>
         </div>
     </section>
 
-    <!-- Interactive Menu Section -->
-    <section id="menu" class="py-24 lg:py-36 bg-cream-100 relative">
-        <div class="container mx-auto px-6 lg:px-12">
+    <!-- Meaningful Moments Visual Gallery -->
+    <section id="gallery" class="py-24 bg-brand-accentBg">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="text-center mb-16" data-aos="fade-up">
+                <span class="text-brand-gold tracking-[0.3em] uppercase text-xs font-bold mb-2 block">Immersive Moments</span>
+                <h2 class="font-serif text-4xl md:text-5xl font-semibold text-brand-dark tracking-tight">Meaningful Connections</h2>
+                <div class="w-20 h-[2px] bg-brand-gold mx-auto mt-6"></div>
+            </div>
+
+            <!-- Intertwined Visual Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+                
+                <!-- Card 1 -->
+                <div class="md:col-span-8 overflow-hidden relative group aspect-[16/10] shadow-lg" data-aos="zoom-in" data-aos-duration="1000">
+                    <img src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=80" alt="Cafe Social Ambiance" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105">
+                    <div class="absolute inset-0 bg-brand-dark/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-8">
+                        <span class="text-brand-gold tracking-widest text-xs uppercase font-semibold">Ambiance</span>
+                        <h3 class="text-brand-light font-serif text-2xl">The Golden Hour Lounge</h3>
+                    </div>
+                </div>
+
+                <!-- Card 2 -->
+                <div class="md:col-span-4 overflow-hidden relative group aspect-[4/5] shadow-lg" data-aos="zoom-in" data-aos-duration="1000" data-aos-delay="200">
+                    <img src="https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=800&q=80" alt="Espresso extraction" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105">
+                    <div class="absolute inset-0 bg-brand-dark/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-8">
+                        <span class="text-brand-gold tracking-widest text-xs uppercase font-semibold">Artisanal</span>
+                        <h3 class="text-brand-light font-serif text-2xl">Meticulous Brewing</h3>
+                    </div>
+                </div>
+
+                <!-- Card 3 -->
+                <div class="md:col-span-4 overflow-hidden relative group aspect-[4/5] shadow-lg" data-aos="zoom-in" data-aos-duration="1000" data-aos-delay="100">
+                    <img src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80" alt="Premium Plate presentation" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105">
+                    <div class="absolute inset-0 bg-brand-dark/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-8">
+                        <span class="text-brand-gold tracking-widest text-xs uppercase font-semibold">Fine Dining</span>
+                        <h3 class="text-brand-light font-serif text-2xl">Gourmet Plating</h3>
+                    </div>
+                </div>
+
+                <!-- Card 4 -->
+                <div class="md:col-span-8 overflow-hidden relative group aspect-[16/10] shadow-lg" data-aos="zoom-in" data-aos-duration="1000" data-aos-delay="300">
+                    <img src="https://images.unsplash.com/photo-1587314168485-3236d6710814?auto=format&fit=crop&w=1200&q=80" alt="Stunning pastry dessert" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105">
+                    <div class="absolute inset-0 bg-brand-dark/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-8">
+                        <span class="text-brand-gold tracking-widest text-xs uppercase font-semibold">Sweets</span>
+                        <h3 class="text-brand-light font-serif text-2xl">Delicate Desserts</h3>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- Interactive Digital Menu Section -->
+    <section id="menu" class="py-24 bg-brand-light" x-data="{ currentCategory: 'brews' }">
+        <div class="max-w-7xl mx-auto px-6">
             
-            <div class="text-center max-w-2xl mx-auto mb-16">
-                <span class="font-sans text-xs tracking-[0.3em] text-gold-500 font-semibold mb-4 uppercase">CUISINE OF DISTINCTION</span>
-                <h2 class="font-serif text-4xl lg:text-5xl font-light text-charcoal mb-4">Explore Our Signature Menu</h2>
-                <div class="w-12 h-[1px] bg-gold-400 mx-auto"></div>
+            <div class="text-center mb-16" data-aos="fade-up">
+                <span class="text-brand-gold tracking-[0.3em] uppercase text-xs font-bold mb-2 block">Curated Gastronomy</span>
+                <h2 class="font-serif text-4xl md:text-5xl font-semibold text-brand-dark tracking-tight">The Culinary Ledger</h2>
+                <div class="w-20 h-[2px] bg-brand-gold mx-auto mt-6"></div>
             </div>
 
-            <!-- Tab System Navigation -->
-            <div class="flex justify-center mb-16 space-x-4 md:space-x-8">
-                <button onclick="switchTab('coffee')" id="btn-coffee" class="tab-btn font-sans text-xs tracking-widest text-gold-500 font-semibold border-b-2 border-gold-400 pb-2 px-4 transition-all duration-300">SPECIALTY COFFEE</button>
-                <button onclick="switchTab('mains')" id="btn-mains" class="tab-btn font-sans text-xs tracking-widest text-gray-400 hover:text-gold-500 font-semibold border-b-2 border-transparent pb-2 px-4 transition-all duration-300">MEDITERRANEAN MAINS</button>
-                <button onclick="switchTab('desserts')" id="btn-desserts" class="tab-btn font-sans text-xs tracking-widest text-gray-400 hover:text-gold-500 font-semibold border-b-2 border-transparent pb-2 px-4 transition-all duration-300">ARTISAN DESSERTS</button>
+            <!-- Category Selector Tabs -->
+            <div class="flex justify-center space-x-2 md:space-x-8 border-b border-brand-gold/10 pb-4 mb-16 max-w-2xl mx-auto overflow-x-auto whitespace-nowrap" data-aos="fade-up">
+                <button @click="currentCategory = 'brews'" :class="currentCategory === 'brews' ? 'border-brand-gold text-brand-gold' : 'border-transparent text-brand-muted'" class="pb-4 px-4 text-xs tracking-[0.2em] uppercase font-bold border-b-2 transition-all duration-300">
+                    Brews
+                </button>
+                <button @click="currentCategory = 'plates'" :class="currentCategory === 'plates' ? 'border-brand-gold text-brand-gold' : 'border-transparent text-brand-muted'" class="pb-4 px-4 text-xs tracking-[0.2em] uppercase font-bold border-b-2 transition-all duration-300">
+                    Signature Plates
+                </button>
+                <button @click="currentCategory = 'fusion'" :class="currentCategory === 'fusion' ? 'border-brand-gold text-brand-gold' : 'border-transparent text-brand-muted'" class="pb-4 px-4 text-xs tracking-[0.2em] uppercase font-bold border-b-2 transition-all duration-300">
+                    Lahori Fusion
+                </button>
+                <button @click="currentCategory = 'pastries'" :class="currentCategory === 'pastries' ? 'border-brand-gold text-brand-gold' : 'border-transparent text-brand-muted'" class="pb-4 px-4 text-xs tracking-[0.2em] uppercase font-bold border-b-2 transition-all duration-300">
+                    Sweet Endings
+                </button>
             </div>
 
-            <!-- Tab Content Wrapper -->
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-                <!-- List (Left side) -->
-                <div class="col-span-1 lg:col-span-7 space-y-8" id="menu-items-container">
-                    <!-- Coffee Tab Content (Active by default) -->
-                    <div id="tab-coffee" class="menu-tab-content space-y-8">
-                        <div class="group flex justify-between items-start pb-6 border-b border-gold-200 cursor-pointer menu-item-row" data-img="https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=600&q=80">
-                            <div>
-                                <h3 class="font-serif text-xl text-charcoal group-hover:text-gold-500 transition-colors duration-300">Gold Dust Pistachio Latte</h3>
-                                <p class="font-sans text-xs text-gray-500 mt-1">Our signature double espresso with slow-simmered pistachio reduction and flakes of edible gold leaf.</p>
+            <!-- Menu Grid Layout -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-x-16 gap-y-12 max-w-5xl mx-auto">
+                
+                <!-- Category: Brews -->
+                <template x-if="currentCategory === 'brews'">
+                    <div class="contents">
+                        <!-- Item 1 -->
+                        <div class="group flex flex-col justify-between border-b border-brand-gold/10 pb-6 hover:translate-y-[-2px] transition-all duration-300" data-aos="fade-up">
+                            <div class="flex justify-between items-baseline mb-2">
+                                <h3 class="font-serif text-lg font-bold text-brand-dark group-hover:text-brand-gold transition-colors duration-200">The Gold-Dusted Flat White</h3>
+                                <span class="text-brand-gold font-serif font-bold tracking-wide">Rs. 690</span>
                             </div>
-                            <span class="font-serif text-lg text-gold-500">PKR 750</span>
+                            <p class="text-brand-muted text-sm font-light leading-relaxed">Two shots of bespoke single-origin Arabica milked meticulously, topped with edible 24k gold leaf particles.</p>
                         </div>
-                        <div class="group flex justify-between items-start pb-6 border-b border-gold-200 cursor-pointer menu-item-row" data-img="https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=600&q=80">
-                            <div>
-                                <h3 class="font-serif text-xl text-charcoal group-hover:text-gold-500 transition-colors duration-300">Cardamom Rose Cortado</h3>
-                                <p class="font-sans text-xs text-gray-500 mt-1">Robust espresso combined with cardamom infusion and premium Kashmiri organic rose-water emulsion.</p>
+                        <!-- Item 2 -->
+                        <div class="group flex flex-col justify-between border-b border-brand-gold/10 pb-6 hover:translate-y-[-2px] transition-all duration-300" data-aos="fade-up" data-aos-delay="100">
+                            <div class="flex justify-between items-baseline mb-2">
+                                <h3 class="font-serif text-lg font-bold text-brand-dark group-hover:text-brand-gold transition-colors duration-200">V60 Precision Pour Over</h3>
+                                <span class="text-brand-gold font-serif font-bold tracking-wide">Rs. 820</span>
                             </div>
-                            <span class="font-serif text-lg text-gold-500">PKR 590</span>
+                            <p class="text-brand-muted text-sm font-light leading-relaxed">Strict temperature-controlled filtered specialty beans carrying hints of crisp citrus and wild berries.</p>
                         </div>
-                        <div class="group flex justify-between items-start pb-6 border-b border-gold-200 cursor-pointer menu-item-row" data-img="https://images.unsplash.com/photo-1541167760496-1628856ab772?auto=format&fit=crop&w=600&q=80">
-                            <div>
-                                <h3 class="font-serif text-xl text-charcoal group-hover:text-gold-500 transition-colors duration-300">Smoked Hazelnut Pour Over</h3>
-                                <p class="font-sans text-xs text-gray-500 mt-1">Single-origin filter coffee infused on slow cold-drip using local wild honey and smoked hazelnut oil.</p>
+                        <!-- Item 3 -->
+                        <div class="group flex flex-col justify-between border-b border-brand-gold/10 pb-6 hover:translate-y-[-2px] transition-all duration-300" data-aos="fade-up" data-aos-delay="200">
+                            <div class="flex justify-between items-baseline mb-2">
+                                <h3 class="font-serif text-lg font-bold text-brand-dark group-hover:text-brand-gold transition-colors duration-200">Spanish Affogato Elegance</h3>
+                                <span class="text-brand-gold font-serif font-bold tracking-wide">Rs. 750</span>
                             </div>
-                            <span class="font-serif text-lg text-gold-500">PKR 620</span>
+                            <p class="text-brand-muted text-sm font-light leading-relaxed">Artisanal condensed milk gelato submerged in a velvety, dark espresso extraction.</p>
+                        </div>
+                        <!-- Item 4 -->
+                        <div class="group flex flex-col justify-between border-b border-brand-gold/10 pb-6 hover:translate-y-[-2px] transition-all duration-300" data-aos="fade-up" data-aos-delay="300">
+                            <div class="flex justify-between items-baseline mb-2">
+                                <h3 class="font-serif text-lg font-bold text-brand-dark group-hover:text-brand-gold transition-colors duration-200">Rose Petal Mist Latte</h3>
+                                <span class="text-brand-gold font-serif font-bold tracking-wide">Rs. 720</span>
+                            </div>
+                            <p class="text-brand-muted text-sm font-light leading-relaxed">Steamed floral infused milk combined beautifully with signature light-roast espresso pulls.</p>
                         </div>
                     </div>
+                </template>
 
-                    <!-- Mains Tab Content (Hidden by default) -->
-                    <div id="tab-mains" class="menu-tab-content space-y-8 hidden">
-                        <div class="group flex justify-between items-start pb-6 border-b border-gold-200 cursor-pointer menu-item-row" data-img="https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=600&q=80">
-                            <div>
-                                <h3 class="font-serif text-xl text-charcoal group-hover:text-gold-500 transition-colors duration-300">Pan-Seared Snapper in Lemon Butter</h3>
-                                <p class="font-sans text-xs text-gray-500 mt-1">Freshly caught wild snapper over a bed of charcoal-grilled garden vegetables and caper butter.</p>
+                <!-- Category: Signature Plates -->
+                <template x-if="currentCategory === 'plates'">
+                    <div class="contents">
+                        <!-- Item 1 -->
+                        <div class="group flex flex-col justify-between border-b border-brand-gold/10 pb-6 hover:translate-y-[-2px] transition-all duration-300">
+                            <div class="flex justify-between items-baseline mb-2">
+                                <h3 class="font-serif text-lg font-bold text-brand-dark group-hover:text-brand-gold transition-colors duration-200">The 2nd Floor Prime Steak</h3>
+                                <span class="text-brand-gold font-serif font-bold tracking-wide">Rs. 3,850</span>
                             </div>
-                            <span class="font-serif text-lg text-gold-500">PKR 2,450</span>
+                            <p class="text-brand-muted text-sm font-light leading-relaxed">Charcoal-grilled premium dry-aged beef medallion served alongside complex truffle jus and charred greens.</p>
                         </div>
-                        <div class="group flex justify-between items-start pb-6 border-b border-gold-200 cursor-pointer menu-item-row" data-img="https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=600&q=80">
-                            <div>
-                                <h3 class="font-serif text-xl text-charcoal group-hover:text-gold-500 transition-colors duration-300">Gourmet Lahori Saffron Tagliatelle</h3>
-                                <p class="font-sans text-xs text-gray-500 mt-1">In-house hand-rolled pasta finished in a decadent rich cream sauce, saffron stigmata, and shaved parmigiano.</p>
+                        <!-- Item 2 -->
+                        <div class="group flex flex-col justify-between border-b border-brand-gold/10 pb-6 hover:translate-y-[-2px] transition-all duration-300">
+                            <div class="flex justify-between items-baseline mb-2">
+                                <h3 class="font-serif text-lg font-bold text-brand-dark group-hover:text-brand-gold transition-colors duration-200">Truffle & Forest Mushroom Pasta</h3>
+                                <span class="text-brand-gold font-serif font-bold tracking-wide">Rs. 1,950</span>
                             </div>
-                            <span class="font-serif text-lg text-gold-500">PKR 1,890</span>
+                            <p class="text-brand-muted text-sm font-light leading-relaxed">Fresh artisanal linguine folded with deep-earth wild truffles, heavy cream emulsion, and aged Parmesan.</p>
                         </div>
-                        <div class="group flex justify-between items-start pb-6 border-b border-gold-200 cursor-pointer menu-item-row" data-img="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&q=80">
-                            <div>
-                                <h3 class="font-serif text-xl text-charcoal group-hover:text-gold-500 transition-colors duration-300">Charred Herb Lamb Chops</h3>
-                                <p class="font-sans text-xs text-gray-500 mt-1">Grass-fed lamb chops marinated in rosemary oil and local organic herbs, seared on lava stones.</p>
+                        <!-- Item 3 -->
+                        <div class="group flex flex-col justify-between border-b border-brand-gold/10 pb-6 hover:translate-y-[-2px] transition-all duration-300">
+                            <div class="flex justify-between items-baseline mb-2">
+                                <h3 class="font-serif text-lg font-bold text-brand-dark group-hover:text-brand-gold transition-colors duration-200">Pan-Seared Herb Seabass</h3>
+                                <span class="text-brand-gold font-serif font-bold tracking-wide">Rs. 2,450</span>
                             </div>
-                            <span class="font-serif text-lg text-gold-500">PKR 3,250</span>
+                            <p class="text-brand-muted text-sm font-light leading-relaxed">Seabass steak with buttered heirloom potatoes, reduction of white lime, and microherbs.</p>
+                        </div>
+                        <!-- Item 4 -->
+                        <div class="group flex flex-col justify-between border-b border-brand-gold/10 pb-6 hover:translate-y-[-2px] transition-all duration-300">
+                            <div class="flex justify-between items-baseline mb-2">
+                                <h3 class="font-serif text-lg font-bold text-brand-dark group-hover:text-brand-gold transition-colors duration-200">Smashed Avocado & Feta Sourdough</h3>
+                                <span class="text-brand-gold font-serif font-bold tracking-wide">Rs. 1,450</span>
+                            </div>
+                            <p class="text-brand-muted text-sm font-light leading-relaxed">Toasted freshly baked sourdough piled with buttery Haas avocado, fresh local curd, and hand-plucked microgreens.</p>
                         </div>
                     </div>
+                </template>
 
-                    <!-- Desserts Tab Content (Hidden by default) -->
-                    <div id="tab-desserts" class="menu-tab-content space-y-8 hidden">
-                        <div class="group flex justify-between items-start pb-6 border-b border-gold-200 cursor-pointer menu-item-row" data-img="https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=600&q=80">
-                            <div>
-                                <h3 class="font-serif text-xl text-charcoal group-hover:text-gold-500 transition-colors duration-300">White Chocolate & Rose Mousse Dome</h3>
-                                <p class="font-sans text-xs text-gray-500 mt-1">Creamy Belgian white chocolate mousse encapsulated in an elegant hot pink candy shell.</p>
+                <!-- Category: Lahori Fusion -->
+                <template x-if="currentCategory === 'fusion'">
+                    <div class="contents">
+                        <!-- Item 1 -->
+                        <div class="group flex flex-col justify-between border-b border-brand-gold/10 pb-6 hover:translate-y-[-2px] transition-all duration-300">
+                            <div class="flex justify-between items-baseline mb-2">
+                                <h3 class="font-serif text-lg font-bold text-brand-dark group-hover:text-brand-gold transition-colors duration-200">Lahori Gate Benedict</h3>
+                                <span class="text-brand-gold font-serif font-bold tracking-wide">Rs. 1,590</span>
                             </div>
-                            <span class="font-serif text-lg text-gold-500">PKR 850</span>
+                            <p class="text-brand-muted text-sm font-light leading-relaxed">Poached farm-fresh eggs on rich mini-croissants, smothered in saffron hollandaise and a hint of house tandoori spice.</p>
                         </div>
-                        <div class="group flex justify-between items-start pb-6 border-b border-gold-200 cursor-pointer menu-item-row" data-img="https://images.unsplash.com/photo-1551024601-bec78aea704b?auto=format&fit=crop&w=600&q=80">
-                            <div>
-                                <h3 class="font-serif text-xl text-charcoal group-hover:text-gold-500 transition-colors duration-300">Spiced Cardamom Beignets</h3>
-                                <p class="font-sans text-xs text-gray-500 mt-1">Classic French beignets dusted with high-end ground cardamom sugar and chocolate lava injection.</p>
+                        <!-- Item 2 -->
+                        <div class="group flex flex-col justify-between border-b border-brand-gold/10 pb-6 hover:translate-y-[-2px] transition-all duration-300">
+                            <div class="flex justify-between items-baseline mb-2">
+                                <h3 class="font-serif text-lg font-bold text-brand-dark group-hover:text-brand-gold transition-colors duration-200">Spiced Cardamom Espresso</h3>
+                                <span class="text-brand-gold font-serif font-bold tracking-wide">Rs. 620</span>
                             </div>
-                            <span class="font-serif text-lg text-gold-500">PKR 790</span>
+                            <p class="text-brand-muted text-sm font-light leading-relaxed">Double-shot espresso extraction passed over freshly ground local green cardamom pods.</p>
                         </div>
-                        <div class="group flex justify-between items-start pb-6 border-b border-gold-200 cursor-pointer menu-item-row" data-img="https://images.unsplash.com/photo-1587314168485-3236d6710814?auto=format&fit=crop&w=600&q=80">
-                            <div>
-                                <h3 class="font-serif text-xl text-charcoal group-hover:text-gold-500 transition-colors duration-300">Pistachio Baklava Mille-Feuille</h3>
-                                <p class="font-sans text-xs text-gray-500 mt-1">Crispy delicate puff pastry sheets stacked with crushed premium Iranian pistachios and high-end sugar glaze.</p>
+                        <!-- Item 3 -->
+                        <div class="group flex flex-col justify-between border-b border-brand-gold/10 pb-6 hover:translate-y-[-2px] transition-all duration-300">
+                            <div class="flex justify-between items-baseline mb-2">
+                                <h3 class="font-serif text-lg font-bold text-brand-dark group-hover:text-brand-gold transition-colors duration-200">Rose & Saffron Pistachio Tart</h3>
+                                <span class="text-brand-gold font-serif font-bold tracking-wide">Rs. 890</span>
                             </div>
-                            <span class="font-serif text-lg text-gold-500">PKR 950</span>
+                            <p class="text-brand-muted text-sm font-light leading-relaxed">French shortbread case loaded with luxury pistachio paste, dynamic saffron threads, and local rose petal nectar.</p>
+                        </div>
+                        <!-- Item 4 -->
+                        <div class="group flex flex-col justify-between border-b border-brand-gold/10 pb-6 hover:translate-y-[-2px] transition-all duration-300">
+                            <div class="flex justify-between items-baseline mb-2">
+                                <h3 class="font-serif text-lg font-bold text-brand-dark group-hover:text-brand-gold transition-colors duration-200">Pulled Butter Chicken Slider Duo</h3>
+                                <span class="text-brand-gold font-serif font-bold tracking-wide">Rs. 1,480</span>
+                            </div>
+                            <p class="text-brand-muted text-sm font-light leading-relaxed">Slow-braised creamy butter chicken shreds inside freshly baked butter-crusted brioche buns.</p>
                         </div>
                     </div>
-                </div>
+                </template>
 
-                <!-- Hover Image Showcase (Right side) -->
-                <div class="col-span-1 lg:col-span-5 flex justify-center">
-                    <div class="w-full h-[400px] lg:h-[500px] bg-white border border-gold-300 rounded-xl p-4 shadow-xl overflow-hidden relative">
-                        <img id="menu-showcase-img" src="https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=600&q=80" alt="Specialty food highlight" class="w-full h-full object-cover rounded-lg transition-all duration-500 filter brightness-95">
-                        <div class="absolute bottom-6 left-6 right-6 bg-white/95 backdrop-blur-sm p-4 rounded border border-gold-200">
-                            <span class="font-sans text-[10px] tracking-widest text-gold-500 font-semibold uppercase">EXQUISITE CRAFTSMANSHIP</span>
-                            <p class="font-serif text-lg text-charcoal mt-1">Designed by Elite Culinary Experts</p>
+                <!-- Category: Sweet Endings -->
+                <template x-if="currentCategory === 'pastries'">
+                    <div class="contents">
+                        <!-- Item 1 -->
+                        <div class="group flex flex-col justify-between border-b border-brand-gold/10 pb-6 hover:translate-y-[-2px] transition-all duration-300">
+                            <div class="flex justify-between items-baseline mb-2">
+                                <h3 class="font-serif text-lg font-bold text-brand-dark group-hover:text-brand-gold transition-colors duration-200">Decadent Velvet Opera Cake</h3>
+                                <span class="text-brand-gold font-serif font-bold tracking-wide">Rs. 950</span>
+                            </div>
+                            <p class="text-brand-muted text-sm font-light leading-relaxed">Meticulous layers of almond sponge soaked in our house-blend espresso, filled with dark ganache.</p>
+                        </div>
+                        <!-- Item 2 -->
+                        <div class="group flex flex-col justify-between border-b border-brand-gold/10 pb-6 hover:translate-y-[-2px] transition-all duration-300">
+                            <div class="flex justify-between items-baseline mb-2">
+                                <h3 class="font-serif text-lg font-bold text-brand-dark group-hover:text-brand-gold transition-colors duration-200">Deconstructured Citrus Tart</h3>
+                                <span class="text-brand-gold font-serif font-bold tracking-wide">Rs. 850</span>
+                            </div>
+                            <p class="text-brand-muted text-sm font-light leading-relaxed">Lemon curd, sweet shortbread crumble pieces, dehydrated citrus skins and fluffy Italian meringue peaks.</p>
+                        </div>
+                        <!-- Item 3 -->
+                        <div class="group flex flex-col justify-between border-b border-brand-gold/10 pb-6 hover:translate-y-[-2px] transition-all duration-300">
+                            <div class="flex justify-between items-baseline mb-2">
+                                <h3 class="font-serif text-lg font-bold text-brand-dark group-hover:text-brand-gold transition-colors duration-200">Vanilla Bean Creme Brulee</h3>
+                                <span class="text-brand-gold font-serif font-bold tracking-wide">Rs. 980</span>
+                            </div>
+                            <p class="text-brand-muted text-sm font-light leading-relaxed">Silky smooth baked Madagascar vanilla custard topped with an absolute glass-shatter caramelized sugar shield.</p>
+                        </div>
+                        <!-- Item 4 -->
+                        <div class="group flex flex-col justify-between border-b border-brand-gold/10 pb-6 hover:translate-y-[-2px] transition-all duration-300">
+                            <div class="flex justify-between items-baseline mb-2">
+                                <h3 class="font-serif text-lg font-bold text-brand-dark group-hover:text-brand-gold transition-colors duration-200">Artisanal Macaron Assortment</h3>
+                                <span class="text-brand-gold font-serif font-bold tracking-wide">Rs. 750</span>
+                            </div>
+                            <p class="text-brand-muted text-sm font-light leading-relaxed">Four delicate almond shells filled with custom dark cocoa, matcha, raspberry and salted lavender.</p>
                         </div>
                     </div>
-                </div>
+                </template>
+
             </div>
 
-            <!-- Download PDF Menu Callout -->
-            <div class="mt-20 text-center">
-                <p class="font-sans text-xs text-gray-500 mb-4">Want to view our comprehensive drink & dining packages?</p>
-                <a href="https://www.foodpanda.pk/restaurant/gfex/lahore-gates?utm_campaign=google_reserve_place_order_action_CH-SEO_" target="_blank" rel="noopener noreferrer" class="magnetic-btn inline-flex items-center gap-2 text-gold-500 hover:text-charcoal font-sans text-xs font-semibold tracking-widest transition-colors duration-300">
-                    ORDER SECURELY ONLINE <i class="fa-solid fa-arrow-right-long"></i>
+            <!-- Download Menu / Foodpanda Anchor Call -->
+            <div class="mt-20 text-center" data-aos="fade-up">
+                <a href="https://www.foodpanda.pk/restaurant/gfex/lahore-gates" target="_blank" class="inline-flex items-center space-x-3 text-xs tracking-[0.2em] font-bold text-brand-dark border-b-2 border-brand-gold pb-2 hover:text-brand-gold hover:border-brand-dark transition-all duration-300 uppercase">
+                    <span>Order Live Delicacies on Foodpanda</span>
+                    <i class="fa-solid fa-arrow-right-long"></i>
                 </a>
             </div>
 
         </div>
     </section>
 
-    <!-- The Experience / Gallery -->
-    <section id="experience" class="py-24 lg:py-36 bg-cream-50 relative">
-        <div class="container mx-auto px-6 lg:px-12">
-            
-            <div class="text-center max-w-2xl mx-auto mb-20">
-                <span class="font-sans text-xs tracking-[0.3em] text-gold-500 font-semibold mb-4 uppercase">CURATED ATMOSPHERE</span>
-                <h2 class="font-serif text-4xl lg:text-5xl font-light text-charcoal mb-4">Luxury Rooftop Ambience</h2>
-                <div class="w-12 h-[1px] bg-gold-400 mx-auto"></div>
-                <p class="font-sans text-xs text-gray-500 mt-4 max-w-lg mx-auto">Step inside a pristine light-filled sanctuary designed for high-profile dining, aesthetic afternoon dates, and celebratory gatherings.</p>
+    <!-- Dynamic call to action section with foodpanda portal -->
+    <section class="relative py-28 bg-brand-dark overflow-hidden">
+        <div class="absolute inset-0 opacity-20 bg-[radial-gradient(#C5A059_1px,transparent_1px)] [background-size:16px_16px]"></div>
+        <div class="max-w-5xl mx-auto px-6 text-center relative z-10" data-aos="zoom-in" data-aos-duration="1200">
+            <span class="text-brand-gold tracking-[0.4em] uppercase text-xs font-bold mb-4 block">Securing Your Space</span>
+            <h2 class="font-serif text-4xl md:text-6xl text-brand-light font-semibold mb-8 tracking-tight max-w-3xl mx-auto leading-tight">
+                Indulge at Lahore’s Most Premium Culinary Spot
+            </h2>
+            <p class="text-brand-light/70 font-light text-base md:text-lg max-w-2xl mx-auto mb-12 leading-relaxed">
+                Whether you prefer our luxury interior dining floor overlooking Block E Johar Town or want our master dishes delivered straight to your door via Foodpanda, we guarantee a premium taste encounter.
+            </p>
+            <div class="flex flex-col sm:flex-row justify-center items-center gap-6">
+                <!-- Foodpanda Portal Link -->
+                <a href="https://www.foodpanda.pk/restaurant/gfex/lahore-gates" target="_blank" class="w-full sm:w-auto px-10 py-5 bg-brand-gold hover:bg-brand-goldHover text-white tracking-[0.2em] text-xs font-bold uppercase transition-all duration-300 shadow-xl flex items-center justify-center gap-3">
+                    <i class="fa-solid fa-bag-shopping text-sm"></i> Order via Foodpanda
+                </a>
+                <!-- Phone Reservation -->
+                <a href="tel:04236310077" class="w-full sm:w-auto px-10 py-5 bg-transparent border border-brand-light/30 text-brand-light hover:border-brand-gold hover:text-brand-gold tracking-[0.2em] text-xs font-bold uppercase transition-all duration-300 flex items-center justify-center gap-3">
+                    <i class="fa-solid fa-phone text-sm"></i> Reserve Table: 04236310077
+                </a>
             </div>
-
-            <!-- Masonry-style Grid Grid Gallery -->
-            <div class="grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-8">
-                <!-- Large landscape block -->
-                <div class="md:col-span-8 overflow-hidden rounded-xl shadow-lg relative group h-[300px] md:h-[400px]">
-                    <img src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=80" alt="Terrace lounge seating" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700">
-                    <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-8">
-                        <div>
-                            <span class="text-gold-300 font-sans text-[10px] tracking-widest uppercase">TERRACE VIEW</span>
-                            <h4 class="text-white font-serif text-2xl mt-1">Sun-Drenched Seating</h4>
-                        </div>
-                    </div>
-                </div>
-                <!-- Vertical block -->
-                <div class="md:col-span-4 overflow-hidden rounded-xl shadow-lg relative group h-[300px] md:h-[400px]">
-                    <img src="https://images.unsplash.com/photo-1498804103079-a6351b050096?auto=format&fit=crop&w=800&q=80" alt="Espresso extraction" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700">
-                    <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-8">
-                        <div>
-                            <span class="text-gold-300 font-sans text-[10px] tracking-widest uppercase">BARISTA STATION</span>
-                            <h4 class="text-white font-serif text-2xl mt-1">The Golden Brew</h4>
-                        </div>
-                    </div>
-                </div>
-                <!-- Vertical block -->
-                <div class="md:col-span-4 overflow-hidden rounded-xl shadow-lg relative group h-[300px] md:h-[400px]">
-                    <img src="https://images.unsplash.com/photo-1522336572468-97b06e871437?auto=format&fit=crop&w=800&q=80" alt="People toast at premium cafe" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700">
-                    <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-8">
-                        <div>
-                            <span class="text-gold-300 font-sans text-[10px] tracking-widest uppercase">SOCIAL EXPERIENCE</span>
-                            <h4 class="text-white font-serif text-2xl mt-1">Memorable Afternoons</h4>
-                        </div>
-                    </div>
-                </div>
-                <!-- Large landscape block -->
-                <div class="md:col-span-8 overflow-hidden rounded-xl shadow-lg relative group h-[300px] md:h-[400px]">
-                    <img src="https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1200&q=80" alt="Lush cafe corners" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700">
-                    <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-8">
-                        <div>
-                            <span class="text-gold-300 font-sans text-[10px] tracking-widest uppercase">INTERIOR DESIGN</span>
-                            <h4 class="text-white font-serif text-2xl mt-1">Mediterranean Solace</h4>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
         </div>
     </section>
 
-    <!-- Dynamic Location Section & Immersive Map -->
-    <section id="location" class="py-24 lg:py-36 bg-cream-100 relative">
-        <div class="container mx-auto px-6 lg:px-12">
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-16 items-center">
-                <!-- Location Details Left -->
-                <div class="col-span-1 lg:col-span-5 space-y-8">
-                    <span class="font-sans text-xs tracking-[0.3em] text-gold-500 font-semibold uppercase">HOW TO FIND US</span>
-                    <h2 class="font-serif text-4xl lg:text-5xl font-light text-charcoal">The Jewel of Johar Town</h2>
-                    <p class="font-sans text-sm md:text-base text-gray-600 font-light leading-relaxed">
-                        We are majestically located at the 2nd floor above the active Ali Hajvery Market right in front of the landmarks of Allah Hoo Chowk, Block E Phase 1, Johar Town, Lahore. High above the noise yet beautifully grounded at the ultimate visual vantage point.
-                    </p>
-
-                    <!-- Fast Details Cards -->
-                    <div class="space-y-6 pt-6 border-t border-gold-200">
-                        <div class="flex items-start gap-4">
-                            <div class="w-10 h-10 rounded-full border border-gold-400 flex items-center justify-center text-gold-500 shrink-0">
+    <!-- Location Integration / Styled Map Section -->
+    <section id="location" class="py-24 bg-brand-light">
+        <div class="max-w-7xl mx-auto px-6">
+            
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-16 items-stretch">
+                
+                <!-- Map Left: Contact Info -->
+                <div class="lg:col-span-5 flex flex-col justify-center" data-aos="fade-right">
+                    <span class="text-brand-gold tracking-[0.3em] uppercase text-xs font-bold mb-3 block">Elevated Destination</span>
+                    <h2 class="font-serif text-4xl font-semibold text-brand-dark tracking-tight mb-8">Visit Lahore Gates</h2>
+                    
+                    <div class="space-y-8">
+                        <!-- Address -->
+                        <div class="flex items-start space-x-4">
+                            <div class="w-10 h-10 border border-brand-gold/20 flex items-center justify-center text-brand-gold flex-shrink-0 mt-1">
                                 <i class="fa-solid fa-location-dot"></i>
                             </div>
                             <div>
-                                <h4 class="font-serif text-base text-charcoal font-semibold">Our Address</h4>
-                                <p class="font-sans text-xs text-gray-500 leading-relaxed mt-1">
-                                    2nd floor, Ali hajvery market, Allah Hoo Chowk, Block E Phase 1 Johar Town, Lahore, 54782, Pakistan.
+                                <h4 class="font-bold text-xs uppercase tracking-widest text-brand-dark mb-1">Our Address</h4>
+                                <p class="text-brand-muted text-sm leading-relaxed">
+                                    2nd floor, Ali hajvery market, Allah Hoo Chowk, Block E Phase 1 Johar Town, Lahore, 54782, Pakistan
                                 </p>
                             </div>
                         </div>
 
-                        <div class="flex items-start gap-4">
-                            <div class="w-10 h-10 rounded-full border border-gold-400 flex items-center justify-center text-gold-500 shrink-0">
-                                <i class="fa-solid fa-clock"></i>
-                            </div>
-                            <div>
-                                <h4 class="font-serif text-base text-charcoal font-semibold">Opening Hours</h4>
-                                <p class="font-sans text-xs text-gray-500 mt-1">Monday - Sunday: 11:00 AM - Midnight</p>
-                            </div>
-                        </div>
-
-                        <div class="flex items-start gap-4">
-                            <div class="w-10 h-10 rounded-full border border-gold-400 flex items-center justify-center text-gold-500 shrink-0">
+                        <!-- Phone -->
+                        <div class="flex items-start space-x-4">
+                            <div class="w-10 h-10 border border-brand-gold/20 flex items-center justify-center text-brand-gold flex-shrink-0 mt-1">
                                 <i class="fa-solid fa-phone"></i>
                             </div>
                             <div>
-                                <h4 class="font-serif text-base text-charcoal font-semibold">Hotline & Reservations</h4>
-                                <p class="font-sans text-xs text-gray-500 mt-1">04236310077</p>
+                                <h4 class="font-bold text-xs uppercase tracking-widest text-brand-dark mb-1">Direct Connection</h4>
+                                <p class="text-brand-muted text-sm leading-relaxed">
+                                    04236310077
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Operational Hours -->
+                        <div class="flex items-start space-x-4">
+                            <div class="w-10 h-10 border border-brand-gold/20 flex items-center justify-center text-brand-gold flex-shrink-0 mt-1">
+                                <i class="fa-solid fa-clock"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-xs uppercase tracking-widest text-brand-dark mb-1">Operational Hours</h4>
+                                <p class="text-brand-muted text-sm leading-relaxed">
+                                    Mon — Sun: 12:00 PM - 01:00 AM<br>
+                                    High-Tea & Skyline Views: Daily from 04:00 PM
+                                </p>
                             </div>
                         </div>
                     </div>
-                </div>
 
-                <!-- Google Maps Right -->
-                <div class="col-span-1 lg:col-span-7">
-                    <div class="w-full h-[400px] lg:h-[500px] bg-white border border-gold-300 rounded-xl p-4 shadow-xl overflow-hidden relative">
-                        <!-- Custom Stylized Google Map Embed centered at Allah Hoo Chowk, Johar Town -->
-                        <iframe 
-                            src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3403.1171809054366!2d74.2754687762886!3d31.46654947424057!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3919018ca34f0e75%3A0xc3c940263f3c4c82!2sAllah%20Hoo%20Chowk%2C%20Block%20E%20Phase%201%20Johar%20Town%2C%20Lahore%2C%20Punjab%2054000%2C%20Pakistan!5e0!3m2!1sen!2s!4v1700000000000!5m2!1sen!2s" 
-                            width="100%" 
-                            height="100%" 
-                            style="border:0;" 
-                            allowfullscreen="" 
-                            loading="lazy" 
-                            referrerpolicy="no-referrer-when-downgrade"
-                            class="rounded-lg grayscale-[10%] contrast-[110%]">
-                        </iframe>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- High Conversion Booking & Foodpanda Call to Action -->
-    <section class="py-24 bg-cover bg-center relative" style="background-image: url('https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=1800&q=80');">
-        <div class="absolute inset-0 bg-charcoal/90"></div>
-        <div class="container mx-auto px-6 lg:px-12 relative z-10 text-center">
-            <span class="font-sans text-xs tracking-[0.3em] text-gold-300 font-semibold mb-4 uppercase inline-block">SECURE AN EXQUISITE FEAST</span>
-            <h2 class="font-serif text-4xl lg:text-6xl font-light text-white mb-8">Bring the Gates to Your Doorstep</h2>
-            <p class="max-w-2xl mx-auto font-sans text-sm md:text-base text-gray-300 font-light leading-relaxed mb-12">
-                Unable to visit our gorgeous 2nd-floor oasis today? Do not compromise on flavor. Order our expertly crafted signature plates, specialty lattes, and artisan sweet creations instantly delivered to your home or office.
-            </p>
-
-            <div class="flex flex-col sm:flex-row justify-center items-center gap-6">
-                <!-- Foodpanda CTA -->
-                <a href="https://www.foodpanda.pk/restaurant/gfex/lahore-gates?utm_campaign=google_reserve_place_order_action_CH-SEO_" target="_blank" rel="noopener noreferrer" class="magnetic-btn w-full sm:w-auto inline-flex items-center justify-center gap-3 bg-[#E11A60] hover:bg-white text-white hover:text-charcoal font-sans text-xs font-bold tracking-widest py-5 px-10 rounded-full transition-all duration-300 shadow-2xl">
-                    <i class="fa-solid fa-basket-shopping text-xl"></i> ORDER ON FOODPANDA
-                </a>
-
-                <!-- Call Direct CTA -->
-                <a href="tel:04236310077" class="magnetic-btn w-full sm:w-auto inline-flex items-center justify-center gap-3 bg-transparent border border-white hover:bg-gold-500 hover:border-gold-500 text-white font-sans text-xs tracking-widest py-5 px-10 rounded-full transition-all duration-300">
-                    <i class="fa-solid fa-phone"></i> CALL RESTAURANT DIRECT
-                </a>
-            </div>
-
-            <p class="font-sans text-[11px] text-gray-400 mt-6 italic">Secure delivery across all areas of Johar Town, Faisal Town, and adjacent societies.</p>
-        </div>
-    </section>
-
-    <!-- Footer -->
-    <footer class="bg-charcoal text-cream-50 pt-20 pb-12">
-        <div class="container mx-auto px-6 lg:px-12">
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-12 pb-16 border-b border-white/10">
-                <!-- Brand Info -->
-                <div class="lg:col-span-4 space-y-6">
-                    <h3 class="font-serif text-2xl lg:text-3xl tracking-widest text-gold-300">LAHORE GATES</h3>
-                    <p class="font-sans text-xs text-gray-400 leading-relaxed max-w-sm">
-                        Johar Town's most premier light-filled dining rooftop experience. Bridging architectural elegance with highly curated gourmet delicacies.
-                    </p>
-                    <!-- Social icons (Dynamic) -->
-                    <div class="flex space-x-4">
-                        <a href="#" class="w-8 h-8 rounded-full border border-white/20 hover:border-gold-300 flex items-center justify-center text-gray-400 hover:text-gold-300 transition-colors duration-300"><i class="fa-brands fa-instagram"></i></a>
-                        <a href="#" class="w-8 h-8 rounded-full border border-white/20 hover:border-gold-300 flex items-center justify-center text-gray-400 hover:text-gold-300 transition-colors duration-300"><i class="fa-brands fa-facebook-f"></i></a>
-                        <a href="#" class="w-8 h-8 rounded-full border border-white/20 hover:border-gold-300 flex items-center justify-center text-gray-400 hover:text-gold-300 transition-colors duration-300"><i class="fa-brands fa-tiktok"></i></a>
+                    <div class="mt-12">
+                        <a href="https://maps.google.com/?q=Allah+Hoo+Chowk,+Johar+Town,+Lahore" target="_blank" class="px-8 py-4 bg-brand-dark text-white text-xs tracking-widest font-bold uppercase hover:bg-brand-gold transition-colors duration-300">
+                            Get Directions <i class="fa-solid fa-arrow-right ml-2"></i>
+                        </a>
                     </div>
                 </div>
 
-                <!-- Fast Links -->
-                <div class="lg:col-span-2 space-y-4">
-                    <h4 class="font-serif text-lg text-gold-300">Explore</h4>
-                    <ul class="space-y-2 text-xs text-gray-400">
-                        <li><a href="#about" class="hover:text-white transition-colors">The Story</a></li>
-                        <li><a href="#menu" class="hover:text-white transition-colors">The Menu</a></li>
-                        <li><a href="#experience" class="hover:text-white transition-colors">The Rooftop</a></li>
-                        <li><a href="#location" class="hover:text-white transition-colors">Find Location</a></li>
-                    </ul>
+                <!-- Map Right: Styled Iframe Map -->
+                <div class="lg:col-span-7 relative shadow-2xl overflow-hidden aspect-video lg:aspect-auto" data-aos="fade-left">
+                    <!-- Clean Elegant frame borders -->
+                    <div class="absolute -top-4 -left-4 w-12 h-12 border-t-2 border-l-2 border-brand-gold/50 z-10 pointer-events-none"></div>
+                    <div class="absolute -bottom-4 -right-4 w-12 h-12 border-b-2 border-r-2 border-brand-gold/50 z-10 pointer-events-none"></div>
+                    
+                    <!-- Customized Interactive Map centred at Johar Town Allah Hoo Chowk -->
+                    <iframe 
+                        src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3401.3725459381534!2d74.27209777579459!3d31.47269177423528!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3919018bc753303b%3A0xe54b9d0728c0cc8a!2sAllah%20Hoo%20Chowk!5e0!3m2!1sen!2spk!4v1710000000000!5m2!1sen!2spk" 
+                        class="w-full h-full border-0 filter grayscale contrast-115" 
+                        allowfullscreen="" 
+                        loading="lazy" 
+                        referrerpolicy="no-referrer-when-downgrade">
+                    </iframe>
                 </div>
 
-                <!-- Contacts -->
-                <div class="lg:col-span-3 space-y-4">
-                    <h4 class="font-serif text-lg text-gold-300">Reservations & Info</h4>
-                    <ul class="space-y-2 text-xs text-gray-400 leading-relaxed">
-                        <li><i class="fa-solid fa-phone mr-2 text-gold-300"></i> 04236310077</li>
-                        <li><i class="fa-solid fa-envelope mr-2 text-gold-300"></i> info@lahoregates.cafe</li>
-                        <li><i class="fa-solid fa-map-pin mr-2 text-gold-300"></i> 2nd floor, Ali Hajvery Market, Allah Hoo Chowk, Block E Phase 1 Johar Town, Lahore</li>
-                    </ul>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- Professional Footer Section -->
+    <footer class="bg-brand-dark text-brand-light pt-20 pb-12 border-t border-brand-gold/10">
+        <div class="max-w-7xl mx-auto px-6">
+            
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-12 pb-16 border-b border-brand-light/10">
+                
+                <!-- Left Identity -->
+                <div class="md:col-span-4 flex flex-col justify-between">
+                    <div>
+                        <a href="#" class="flex flex-col items-start group mb-6">
+                            <span class="font-serif text-2xl tracking-[0.2em] font-bold text-brand-light transition-colors duration-300 group-hover:text-brand-gold">LAHORE GATES</span>
+                            <span class="text-[10px] tracking-[0.4em] text-brand-gold uppercase font-medium -mt-1">Café & Dining</span>
+                        </a>
+                        <p class="text-brand-light/60 font-light text-sm leading-relaxed max-w-sm">
+                            Embodying the architectural luxury, taste pathways and historic prestige of Lahore. Located elegantly on the 2nd Floor overlooking Johar Town.
+                        </p>
+                    </div>
                 </div>
 
-                <!-- Working Hours -->
-                <div class="lg:col-span-3 space-y-4">
-                    <h4 class="font-serif text-lg text-gold-300">Operation Schedule</h4>
-                    <ul class="space-y-2 text-xs text-gray-400">
-                        <li>Weekday: 11:00 AM - Midnight</li>
-                        <li>Weekend: 11:00 AM - 01:30 AM</li>
-                        <li>Terrace service begins: 04:00 PM</li>
-                    </ul>
+                <!-- Center Quicklinks -->
+                <div class="md:col-span-4">
+                    <h4 class="font-serif text-lg text-brand-gold mb-6 font-semibold">Gateway Links</h4>
+                    <div class="grid grid-cols-2 gap-4 text-sm font-light text-brand-light/70">
+                        <a href="#about" class="hover:text-brand-gold transition-colors duration-200">Our Story</a>
+                        <a href="#menu" class="hover:text-brand-gold transition-colors duration-200">The Menu</a>
+                        <a href="#gallery" class="hover:text-brand-gold transition-colors duration-200">Moments</a>
+                        <a href="#location" class="hover:text-brand-gold transition-colors duration-200">Directions</a>
+                        <a href="https://www.foodpanda.pk/restaurant/gfex/lahore-gates" target="_blank" class="hover:text-brand-gold transition-colors duration-200">Order Online</a>
+                        <a href="tel:04236310077" class="hover:text-brand-gold transition-colors duration-200">Reservations</a>
+                    </div>
+                </div>
+
+                <!-- Right Newsletter & Reservation -->
+                <div class="md:col-span-4 flex flex-col justify-between">
+                    <div>
+                        <h4 class="font-serif text-lg text-brand-gold mb-6 font-semibold">Join the Club</h4>
+                        <p class="text-brand-light/60 text-sm font-light mb-4">Be the first to hear of curated chef menus, seasonal events, and live rooftop nights.</p>
+                        <form class="flex border-b border-brand-gold/40 pb-2">
+                            <input type="email" placeholder="Your Email Address" class="bg-transparent border-0 outline-none w-full text-sm text-brand-light/90 placeholder-brand-light/40 py-2">
+                            <button type="submit" class="text-brand-gold hover:text-brand-light transition-colors duration-200 px-2">
+                                <i class="fa-solid fa-arrow-right-long"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Footer Bottom Details -->
+            <div class="pt-8 flex flex-col md:flex-row justify-between items-center text-xs text-brand-light/40 font-light gap-6">
+                <div>
+                    &copy; 2026 Lahore Gates Café. All culinary secrets reserved.
+                </div>
+                <div class="flex space-x-6 text-sm">
+                    <a href="https://www.foodpanda.pk/restaurant/gfex/lahore-gates" target="_blank" class="hover:text-brand-gold transition-colors duration-200">
+                        <i class="fa-solid fa-basket-shopping"></i>
+                    </a>
+                    <a href="#" class="hover:text-brand-gold transition-colors duration-200">
+                        <i class="fa-brands fa-instagram"></i>
+                    </a>
+                    <a href="#" class="hover:text-brand-gold transition-colors duration-200">
+                        <i class="fa-brands fa-facebook"></i>
+                    </a>
+                    <a href="#" class="hover:text-brand-gold transition-colors duration-200">
+                        <i class="fa-brands fa-whatsapp"></i>
+                    </a>
                 </div>
             </div>
 
-            <!-- Bottom Copyright bar -->
-            <div class="flex flex-col sm:flex-row justify-between items-center pt-8 text-[11px] text-gray-500 gap-4">
-                <p>&copy; 2024 Lahore Gates Café. All Rights Reserved.</p>
-                <div class="flex space-x-6">
-                    <a href="#" class="hover:text-white transition-colors">Privacy Policy</a>
-                    <a href="#" class="hover:text-white transition-colors">Terms of Service</a>
-                </div>
-            </div>
         </div>
     </footer>
 
-    <!-- JS Logic -->
+    <!-- Fixed Elegant CTA Bottom Pinned Dock for Mobile/Desktop Navigation Optimization -->
+    <div class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-brand-dark/95 backdrop-blur-md border border-brand-gold/30 rounded-full px-6 py-3 shadow-2xl flex items-center space-x-4 max-w-sm w-[90%] sm:w-auto">
+        <a href="https://www.foodpanda.pk/restaurant/gfex/lahore-gates" target="_blank" class="flex-1 sm:flex-none text-[10px] tracking-[0.2em] font-bold text-brand-gold hover:text-white uppercase transition-colors text-center">
+            <i class="fa-solid fa-basket-shopping mr-1.5"></i> Order Foodpanda
+        </a>
+        <span class="w-[1px] h-4 bg-brand-gold/30"></span>
+        <a href="tel:04236310077" class="flex-1 sm:flex-none text-[10px] tracking-[0.2em] font-bold text-brand-light hover:text-brand-gold uppercase transition-colors text-center whitespace-nowrap">
+            <i class="fa-solid fa-phone mr-1.5 text-brand-gold"></i> Call 04236310077
+        </a>
+    </div>
+
+    <!-- Initialize AOS Animation library -->
     <script>
-        // Custom Loader Disappearing
-        window.addEventListener('load', () => {
-            gsap.to("#loader", {
-                opacity: 0,
-                duration: 0.8,
-                ease: "power2.out",
-                onComplete: () => {
-                    document.getElementById('loader').style.display = 'none';
-                    // Trigger Hero Animations once loaded
-                    triggerHeroAnimations();
-                }
-            });
-        });
-
-        // Sticky Navbar Scroll logic
-        window.addEventListener('scroll', () => {
-            const navbar = document.getElementById('navbar');
-            if (window.scrollY > 50) {
-                navbar.classList.add('bg-cream-100/90', 'backdrop-blur-md', 'shadow-md', 'border-gold-200');
-                navbar.classList.remove('py-6');
-                navbar.classList.add('py-4');
-            } else {
-                navbar.classList.remove('bg-cream-100/90', 'backdrop-blur-md', 'shadow-md', 'border-gold-200');
-                navbar.classList.add('py-6');
-                navbar.classList.remove('py-4');
-            }
-        });
-
-        // GSAP Core ScrollTrigger Animations
-        gsap.registerPlugin(ScrollTrigger);
-
-        function triggerHeroAnimations() {
-            gsap.to("#hero-badge", { opacity: 1, y: 0, duration: 1, ease: "power3.out" });
-            gsap.fromTo("#hero-title", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 1.2, delay: 0.3, ease: "power3.out" });
-            gsap.to("#hero-desc", { opacity: 1, y: 0, duration: 1, delay: 0.6, ease: "power3.out" });
-            gsap.to("#hero-ctas", { opacity: 1, y: 0, duration: 1, delay: 0.8, ease: "power3.out" });
-        }
-
-        // Custom Cursor Logic
-        const cursor = document.getElementById('custom-cursor');
-        const cursorDot = document.getElementById('custom-cursor-dot');
-
-        document.addEventListener('mousemove', (e) => {
-            gsap.to(cursor, { x: e.clientX, y: e.clientY, duration: 0.3, ease: "power2.out" });
-            gsap.to(cursorDot, { x: e.clientX, y: e.clientY, duration: 0.08, ease: "power2.out" });
-        });
-
-        // Cursor interactive triggers
-        const interactiveElements = document.querySelectorAll('a, button, [role="button"], .menu-item-row');
-        interactiveElements.forEach(el => {
-            el.addEventListener('mouseenter', () => {
-                cursor.classList.add('hover-active');
-                gsap.to(cursor, { scale: 1.3, duration: 0.2 });
-            });
-            el.addEventListener('mouseleave', () => {
-                cursor.classList.remove('hover-active');
-                gsap.to(cursor, { scale: 1, duration: 0.2 });
-            });
-        });
-
-        // Magnetic Button Effect
-        const magneticBtns = document.querySelectorAll('.magnetic-btn');
-        magneticBtns.forEach(btn => {
-            btn.addEventListener('mousemove', (e) => {
-                const rect = btn.getBoundingClientRect();
-                const x = e.clientX - rect.left - rect.width / 2;
-                const y = e.clientY - rect.top - rect.height / 2;
-                gsap.to(btn, {
-                    x: x * 0.3,
-                    y: y * 0.3,
-                    duration: 0.2,
-                    ease: "power1.out"
-                });
-            });
-            btn.addEventListener('mouseleave', () => {
-                gsap.to(btn, {
-                    x: 0,
-                    y: 0,
-                    duration: 0.5,
-                    ease: "elastic.out(1, 0.3)"
-                });
-            });
-        });
-
-        // Interactive Menu Tab Switcher
-        function switchTab(tabId) {
-            // Hide all tab contents
-            const contents = document.querySelectorAll('.menu-tab-content');
-            contents.forEach(el => el.classList.add('hidden'));
-
-            // Show selected tab with dynamic reveal
-            const activeTab = document.getElementById('tab-' + tabId);
-            activeTab.classList.remove('hidden');
-            gsap.fromTo(activeTab.children, { opacity: 0, y: 15 }, { opacity: 1, y: 0, stagger: 0.1, duration: 0.4, ease: "power2.out" });
-
-            // Reset Tab styling
-            const buttons = document.querySelectorAll('.tab-btn');
-            buttons.forEach(btn => {
-                btn.classList.remove('text-gold-500', 'border-gold-400');
-                btn.classList.add('text-gray-400', 'border-transparent');
-            });
-
-            // Set active button
-            const activeBtn = document.getElementById('btn-' + tabId);
-            activeBtn.classList.add('text-gold-500', 'border-gold-400');
-            activeBtn.classList.remove('text-gray-400', 'border-transparent');
-        }
-
-        // Image hover dynamic preview in Menu
-        const menuRows = document.querySelectorAll('.menu-item-row');
-        const showcaseImg = document.getElementById('menu-showcase-img');
-
-        menuRows.forEach(row => {
-            row.addEventListener('mouseenter', () => {
-                const targetImgSrc = row.getAttribute('data-img');
-                gsap.to(showcaseImg, {
-                    opacity: 0,
-                    duration: 0.2,
-                    onComplete: () => {
-                        showcaseImg.src = targetImgSrc;
-                        gsap.to(showcaseImg, { opacity: 1, duration: 0.3 });
-                    }
-                });
-            });
+        AOS.init({
+            once: true,
+            duration: 1000,
+            easing: 'ease-out-quint',
         });
     </script>
 </body>
 </html>
-```

@@ -619,6 +619,10 @@ function App() {
                       <>
                         <Loader2 className="spin" size={14} /> Deploying...
                       </>
+                    ) : deployStatus === "done" ? (
+                      <>
+                        Deployed <Check size={14} />
+                      </>
                     ) : (
                       <>
                         Deploy Concept <Globe2 size={14} />
@@ -669,7 +673,7 @@ function App() {
 
             {step === "practice" && (
               <div className="stage-view animate-fade-in">
-                <div className="stage-kicker"><Mic size={13} /> 07. Cold Call Practice</div>
+                <div className="stage-kicker"><Mic size={13} /> 06. Cold Call Practice</div>
                 <BlurText text={callStatus === "live" ? "🔴 Live Call..." : "Ready to dial"} className="stage-title" />
 
                 {callStatus === "live" ? (
