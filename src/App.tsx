@@ -1,6 +1,7 @@
 import {
   AlertTriangle,
   ArrowRight,
+  BarChart3,
   Check,
   ChevronLeft,
   Code2,
@@ -8,16 +9,21 @@ import {
   Download,
   ExternalLink,
   Globe2,
+  Layout,
   Loader2,
   MapPin,
+  Menu,
   Mic,
   Phone,
   Search,
   Send,
+  Settings,
   Sparkles,
   Square,
   Star,
+  Users,
   Wand2,
+  X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import BlurText from "./components/reactbits/BlurText";
@@ -41,13 +47,13 @@ type Lead = {
 
 type StepKey = "search" | "leads" | "prompt" | "code" | "publish" | "practice";
 
-const steps: { key: StepKey; label: string; detail: string }[] = [
-  { key: "search", label: "Find", detail: "Search" },
-  { key: "leads", label: "Leads", detail: "Pick One" },
-  { key: "prompt", label: "Brief", detail: "Approve" },
-  { key: "code", label: "AI Coder", detail: "Generate" },
-  { key: "publish", label: "Hosting", detail: "Deploy" },
-  { key: "practice", label: "Practice", detail: "Cold Call" }
+const steps: { key: StepKey; label: string; detail: string; icon: typeof Search }[] = [
+  { key: "search", label: "Find", detail: "Search", icon: Search },
+  { key: "leads", label: "Leads", detail: "Pick One", icon: Users },
+  { key: "prompt", label: "Brief", detail: "Approve", icon: Wand2 },
+  { key: "code", label: "AI Coder", detail: "Generate", icon: Code2 },
+  { key: "publish", label: "Hosting", detail: "Deploy", icon: Globe2 },
+  { key: "practice", label: "Practice", detail: "Cold Call", icon: Phone }
 ];
 
 const sampleCode = `<!doctype html>
@@ -76,6 +82,8 @@ const sampleCode = `<!doctype html>
 
 function App() {
   const [step, setStep] = useState<StepKey>("search");
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   
   // Lead Finder
   const [searchQuery, setSearchQuery] = useState("");
@@ -496,45 +504,98 @@ function App() {
     <div className="app-container min-h-screen relative text-[var(--ink)] overflow-hidden">
 
       {/* Ambient Background */}
-      <div className="ambient-background" />
+      <div className="ambient-background">
+        <div className="ambient-orb ambient-orb-1" />
+        <div className="ambient-orb ambient-orb-2" />
+        <div className="ambient-orb ambient-orb-3" />
+      </div>
       <div className="dot-grid" />
 
-      {/* Top Header */}
-      <header className="raycast-header flex items-center justify-between px-6 z-10">
-        <button className="brand-mark flex items-center gap-2.5 bg-transparent border-0 cursor-pointer" onClick={() => goTo("search")}>
-          <span className="brand-orbit"><Sparkles size={12} /></span>
-          <span>AllEasy.ai</span>
-        </button>
+      {/* Mobile Menu Button */}
+      <button 
+        className="mobile-menu-btn"
+        onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+      >
+        {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+      </button>
 
-        {/* Minimal steps navigation */}
-        <div className="hidden md:flex items-center gap-1">
-          {steps.map((item, index) => {
-            const isActive = item.key === step;
-            const isCompleted = index < activeIndex;
-            return (
-              <button
-                key={item.key}
-                onClick={() => index <= activeIndex && goTo(item.key)}
-                disabled={index > activeIndex}
-                className={`step-pill ${isActive ? 'font-semibold' : ''}`}
-                style={{
-                  color: isActive ? 'var(--accent)' : isCompleted ? 'var(--ink-secondary)' : 'var(--ink-muted)',
-                  background: isActive ? 'var(--accent-bg)' : 'transparent',
-                }}
-              >
-                {item.label}
-              </button>
-            );
-          })}
+      {/* Mobile Backdrop */}
+      {mobileMenuOpen && (
+        <div 
+          className="mobile-backdrop"
+          onClick={() => setMobileMenuOpen(false)}
+        />
+      )}
+
+      {/* Sidebar */}
+      <aside className={`sidebar ${sidebarOpen ? 'expanded' : 'collapsed'} ${mobileMenuOpen ? 'mobile-open' : ''}`}>
+        {/* Brand */}
+        <div className="sidebar-brand">
+          <button className="sidebar-brand-btn" onClick={() => goTo("search")}>
+            <div className="sidebar-logo">
+              <Sparkles size={16} />
+            </div>
+            {sidebarOpen && <span className="sidebar-brand-text">AllEasy.ai</span>}
+          </button>
         </div>
-      </header>
 
-      {/* Centered Raycast-styled viewport panel */}
-      <main className="main-layout">
-        <div className={`raycast-panel ${(step === "search" || step === "leads") ? "single" : ""}`}>
+        {/* Navigation */}
+        <nav className="sidebar-nav">
+          <div className="sidebar-section">
+            {sidebarOpen && <div className="sidebar-section-label">Workflow</div>}
+            {steps.map((item, index) => {
+              const isActive = item.key === step;
+              const isCompleted = index < activeIndex;
+              const isClickable = index <= activeIndex;
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.key}
+                  onClick={() => {
+                    if (isClickable) {
+                      goTo(item.key);
+                      setMobileMenuOpen(false);
+                    }
+                  }}
+                  disabled={!isClickable}
+                  className={`sidebar-item ${isActive ? 'active' : ''} ${isCompleted ? 'completed' : ''} ${!isClickable ? 'disabled' : ''}`}
+                  title={!sidebarOpen ? item.label : undefined}
+                >
+                  <div className="sidebar-item-icon">
+                    <Icon size={18} />
+                  </div>
+                  {sidebarOpen && (
+                    <div className="sidebar-item-text">
+                      <span className="sidebar-item-label">{item.label}</span>
+                      <span className="sidebar-item-detail">{item.detail}</span>
+                    </div>
+                  )}
+                  {isActive && <div className="sidebar-active-indicator" />}
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+
+        {/* Sidebar Footer */}
+        <div className="sidebar-footer">
+          <button 
+            className="sidebar-collapse-btn"
+            onClick={() => setSidebarOpen(!sidebarOpen)}
+            title={sidebarOpen ? "Collapse" : "Expand"}
+          >
+            <Layout size={18} className={`collapse-icon ${!sidebarOpen ? 'rotated' : ''}`} />
+            {sidebarOpen && <span>Collapse</span>}
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <main className={`main-content ${sidebarOpen ? 'sidebar-expanded' : 'sidebar-collapsed'}`}>
+        <div className={`content-panel ${(step === "search" || step === "leads") ? "single" : ""}`}>
           
           {/* Left panel: Form logic & flow commands */}
-          <div className="raycast-left">
+          <div className="panel-left">
             
             {step === "search" && (
               <div className="animate-fade-in flex flex-col items-center justify-center text-center h-full -mt-4">
@@ -909,7 +970,7 @@ function App() {
 
           {/* Right panel */}
           {(step !== "search" && step !== "leads") && (
-          <div className="raycast-right">
+          <div className="panel-right">
             
             {step === "prompt" && (
               <div className="h-full flex items-center justify-center rounded-xl overflow-hidden">
