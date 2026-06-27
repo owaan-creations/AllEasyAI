@@ -327,8 +327,13 @@ ${lead.extraInfo ? `Extra: ${lead.extraInfo}` : ""}`,
     });
     res.json({ prompt: (response.text || localPrompt(lead)).trim(), source: "ai" });
   } catch (err: any) {
-    console.warn("Prompt fallback:", err.message || err);
-    res.json({ prompt: localPrompt(lead), source: "fallback" });
+    console.warn("Prompt generation error:", err.message || err);
+    const msg = String(err.message || err).toLowerCase();
+    if (msg.includes("429") || msg.includes("resource_exhausted") || msg.includes("rate") || msg.includes("quota")) {
+      res.json({ prompt: localPrompt(lead), source: "fallback", warning: "AI is experiencing high demand. Using basic prompt." });
+    } else {
+      res.json({ prompt: localPrompt(lead), source: "fallback" });
+    }
   }
 });
 
@@ -400,8 +405,17 @@ ${JSON.stringify(lead || {}, null, 2)}`,
     send({ done: true });
     res.end();
   } catch (err: any) {
-    console.warn("Code generation fallback:", err.message || err);
-    send({ chunk: localHtml(lead) });
+    console.warn("Code generation error:", err.message || err);
+    const msg = String(err.message || err).toLowerCase();
+    if (msg.includes("429") || msg.includes("resource_exhausted") || msg.includes("rate") || msg.includes("quota") || msg.includes("high demand") || msg.includes("too many")) {
+      send({ error: "high_demand", message: "We are experiencing high demand right now. Please try again in a few moments." });
+    } else if (msg.includes("503") || msg.includes("unavailable") || msg.includes("overloaded")) {
+      send({ error: "service_unavailable", message: "The AI service is temporarily unavailable. Please try again shortly." });
+    } else if (msg.includes("api key") || msg.includes("permission") || msg.includes("401") || msg.includes("403")) {
+      send({ error: "auth_error", message: "API configuration error. Please contact support." });
+    } else {
+      send({ error: "generation_failed", message: "Something went wrong while generating your site. Please try again." });
+    }
     send({ done: true, fallback: true });
     res.end();
   }

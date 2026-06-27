@@ -19,13 +19,6 @@
   font-family: "Inter", "Geist", system-ui, sans-serif;
 }
 
-/* Hide Default Cursor for Premium Feel — every element, always */
-* {
-  cursor: none !important;
-}
-
-/* Blob container needs pointer-events: none to not interfere, but the cursor is already none */
-
 /* Hide all scrollbars globally */
 * {
   scrollbar-width: none !important;

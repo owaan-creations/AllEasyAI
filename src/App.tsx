@@ -1,4 +1,5 @@
 import {
+  AlertTriangle,
   ArrowRight,
   Check,
   ChevronLeft,
@@ -19,12 +20,7 @@ import {
   Wand2,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import BlobCursor from "./components/reactbits/BlobCursor";
-import DarkVeil from "./components/reactbits/DarkVeil";
-import Cubes from "./components/reactbits/Cubes";
-import DotGrid from "./components/reactbits/DotGrid";
 import BlurText from "./components/reactbits/BlurText";
-import Ferrofluid from "./components/reactbits/Ferrofluid";
 
 type Lead = {
   id: string;
@@ -107,6 +103,9 @@ function App() {
   const audioContextRef = useRef<AudioContext | null>(null);
   const processorRef = useRef<ScriptProcessorNode | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const audioQueueRef = useRef<string[]>([]);
+  const isPlayingRef = useRef(false);
+  const currentSourceRef = useRef<AudioBufferSourceNode | null>(null);
 
   const selectedLead = useMemo(
     () => leads.find((lead) => lead.id === selectedLeadId) || leads[0] || null,
@@ -253,6 +252,15 @@ function App() {
           const payload = line.slice(6).trim();
           if (!payload) continue;
           const data = JSON.parse(payload);
+          if (data.error) {
+            const errorMessages: Record<string, string> = {
+              high_demand: "We are experiencing high demand right now. Please try again in a few moments.",
+              service_unavailable: "The AI service is temporarily unavailable. Please try again shortly.",
+              auth_error: "API configuration error. Please contact support.",
+              generation_failed: "Something went wrong while generating your site. Please try again.",
+            };
+            setToast(errorMessages[data.error] || data.message || "An error occurred. Please try again.");
+          }
           if (data.chunk) {
             fullCode += data.chunk;
             setGeneratedCode(fullCode);
@@ -359,14 +367,28 @@ function App() {
         if (message.type === "audio") {
           await playAudio(message.audio);
         }
+        if (message.type === "interrupted") {
+          clearAudioQueue();
+        }
         if (message.type === "error") {
-          setCallError(message.error || "Live session failed");
+          const err = String(message.error || "").toLowerCase();
+          let friendly = "Voice call failed. Please try again.";
+          if (err.includes("429") || err.includes("resource_exhausted") || err.includes("rate") || err.includes("quota")) {
+            friendly = "Voice service is experiencing high demand. Please try again in a few moments.";
+          } else if (err.includes("503") || err.includes("unavailable")) {
+            friendly = "Voice service is temporarily unavailable. Please try again shortly.";
+          } else if (err.includes("api key") || err.includes("permission")) {
+            friendly = "Voice service configuration error. Please contact support.";
+          } else if (err.includes("live") && err.includes("connect")) {
+            friendly = "Could not establish voice connection. Please try again.";
+          }
+          setCallError(friendly);
           setCallStatus("error");
         }
       };
 
       socket.onerror = () => {
-        setCallError("Could not reach Voice Practice.");
+        setCallError("Could not connect to voice service. Please check your connection and try again.");
         setCallStatus("error");
       };
     } catch (err: any) {
@@ -393,6 +415,19 @@ function App() {
   }
 
   async function playAudio(base64: string) {
+    audioQueueRef.current.push(base64);
+    if (!isPlayingRef.current) {
+      processAudioQueue();
+    }
+  }
+
+  async function processAudioQueue() {
+    if (audioQueueRef.current.length === 0) {
+      isPlayingRef.current = false;
+      return;
+    }
+    isPlayingRef.current = true;
+    const base64 = audioQueueRef.current.shift()!;
     const context = audioContextRef.current || new AudioContext({ sampleRate: 24000 });
     audioContextRef.current = context;
     const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
@@ -403,10 +438,25 @@ function App() {
     const source = context.createBufferSource();
     source.buffer = audioBuffer;
     source.connect(context.destination);
+    currentSourceRef.current = source;
+    source.onended = () => {
+      currentSourceRef.current = null;
+      processAudioQueue();
+    };
     source.start();
   }
 
+  function clearAudioQueue() {
+    audioQueueRef.current = [];
+    if (currentSourceRef.current) {
+      try { currentSourceRef.current.stop(); } catch {}
+      currentSourceRef.current = null;
+    }
+    isPlayingRef.current = false;
+  }
+
   function stopCall() {
+    clearAudioQueue();
     processorRef.current?.disconnect();
     streamRef.current?.getTracks().forEach((track) => track.stop());
     try {
@@ -421,37 +471,15 @@ function App() {
 
   return (
     <div className="app-container min-h-screen relative text-[var(--ink)] overflow-hidden">
-      {/* Premium Cursor */}
-      <BlobCursor 
-        blobType="circle"
-        fillColor="#3de7c1"
-        trailCount={3}
-        sizes={[30, 48, 36]}
-        innerSizes={[8, 12, 10]}
-        innerColor="rgba(255,255,255,0.85)"
-        opacities={[0.7, 0.5, 0.4]}
-        shadowColor="rgba(0,0,0,0)"
-        shadowBlur={0}
-        shadowOffsetX={0}
-        shadowOffsetY={0}
-        filterStdDeviation={18}
-        useFilter={true}
-        fastDuration={0.06}
-        slowDuration={0.35}
-        zIndex={9999}
-      />
 
-      {/* Premium WebGL Backgrounds */}
+      {/* Ambient Background */}
       <div className="ambient-background">
-        <DarkVeil resolutionScale={0.8} speed={0.25} warpAmount={0.03} />
-        <div className="absolute inset-0 z-[1] opacity-10">
-          <DotGrid dotSize={5} gap={24} />
-        </div>
+        <div className="absolute inset-0 bg-gradient-to-br from-[#0a0a12] via-[#0d0f18] to-[#0a0a12]" />
       </div>
 
       {/* Top Header */}
       <header className="raycast-header flex items-center justify-between px-8 z-10">
-        <button className="brand-mark flex items-center gap-3 bg-transparent border-0 cursor-none" onClick={() => goTo("search")}>
+        <button className="brand-mark flex items-center gap-3 bg-transparent border-0" onClick={() => goTo("search")}>
           <span className="brand-orbit"><Sparkles size={14} /></span>
           <span className="text-white">AllEasy.ai</span>
         </button>
@@ -467,7 +495,7 @@ function App() {
                 <button
                   onClick={() => index <= activeIndex && goTo(item.key)}
                   disabled={index > activeIndex}
-                  className={`bg-transparent border-0 p-0 font-medium text-xs cursor-none transition-colors duration-200 ${isActive ? 'text-white font-semibold' : isCompleted ? 'text-zinc-300 hover:text-white' : 'text-zinc-600'}`}
+                  className={`bg-transparent border-0 p-0 font-medium text-xs transition-colors duration-200 ${isActive ? 'text-white font-semibold' : isCompleted ? 'text-zinc-300 hover:text-white' : 'text-zinc-600'}`}
                 >
                   {item.label}
                 </button>
@@ -517,7 +545,7 @@ function App() {
                 </div>
 
                 <button
-                  className="btn-primary w-full max-w-[340px] mt-6 cursor-none"
+                  className="btn-primary w-full max-w-[340px] mt-6"
                   onClick={searchLeads}
                   disabled={searchStatus === "searching"}
                 >
@@ -538,7 +566,7 @@ function App() {
                     <div className="stage-kicker mb-0"><Search size={13} /> 02. Choose a Lead</div>
                     <p className="text-[11px] text-zinc-500 mt-1">{leads.length} businesses found</p>
                   </div>
-                  <button className="btn-secondary text-[11px] py-1.5 px-3 cursor-none" onClick={() => goTo("search")}>
+                  <button className="btn-secondary text-[11px] py-1.5 px-3" onClick={() => goTo("search")}>
                     <Search size={11} /> New Search
                   </button>
                 </div>
@@ -637,7 +665,7 @@ function App() {
 
                           {/* Choose button */}
                           <button
-                            className="btn-primary w-full mt-3 cursor-none"
+                            className="btn-primary w-full mt-3"
                             onClick={() => selectLead(lead)}
                           >
                             Choose {lead.name.split(" ")[0]} <ArrowRight size={14} />
@@ -647,7 +675,7 @@ function App() {
                         {/* Carousel dots */}
                         <div className="flex items-center justify-center gap-2 mt-4">
                           <button
-                            className="w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-none disabled:opacity-30"
+                            className="w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/10 transition-colors disabled:opacity-30"
                             onClick={() => setLeadCardIndex(i => Math.max(0, i - 1))}
                             disabled={leadCardIndex === 0}
                           >
@@ -657,7 +685,7 @@ function App() {
                             {leads.map((_, i) => (
                               <button
                                 key={i}
-                                className={`h-1.5 rounded-full transition-all duration-200 cursor-none ${
+                                className={`h-1.5 rounded-full transition-all duration-200 ${
                                   i === leadCardIndex ? "w-5 bg-emerald-400" : "w-1.5 bg-zinc-700 hover:bg-zinc-500"
                                 }`}
                                 onClick={() => setLeadCardIndex(i)}
@@ -665,7 +693,7 @@ function App() {
                             ))}
                           </div>
                           <button
-                            className="w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-none disabled:opacity-30"
+                            className="w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/10 transition-colors disabled:opacity-30"
                             onClick={() => setLeadCardIndex(i => Math.min(leads.length - 1, i + 1))}
                             disabled={leadCardIndex === leads.length - 1}
                           >
@@ -707,8 +735,8 @@ function App() {
                 </div>
 
                 <div className="flex gap-3">
-                  <button className="btn-secondary flex-1 cursor-none" onClick={goBack}><ChevronLeft size={14} /> Back</button>
-                  <button className="btn-primary flex-1 cursor-none" onClick={generateSite} disabled={promptStatus !== "ready"}>
+                  <button className="btn-secondary flex-1" onClick={goBack}><ChevronLeft size={14} /> Back</button>
+                  <button className="btn-primary flex-1" onClick={generateSite} disabled={promptStatus !== "ready"}>
                     Approve & Code Site <Code2 size={14} />
                   </button>
                 </div>
@@ -727,7 +755,7 @@ function App() {
 
                 <div className="flex gap-3">
                   <button 
-                    className="btn-secondary flex-1 cursor-none" 
+                    className="btn-secondary flex-1" 
                     onClick={goBack}
                     disabled={codeStatus === "coding"}
                   >
@@ -735,7 +763,7 @@ function App() {
                   </button>
 
                   <button 
-                    className="btn-secondary flex-1 cursor-none" 
+                    className="btn-secondary flex-1" 
                     onClick={downloadHtml} 
                     disabled={!generatedCode}
                   >
@@ -743,7 +771,7 @@ function App() {
                   </button>
                   
                   <button 
-                    className="btn-primary flex-1 cursor-none" 
+                    className="btn-primary flex-1" 
                     onClick={publishSite} 
                     disabled={codeStatus !== "done" || deployStatus === "deploying"}
                   >
@@ -774,7 +802,7 @@ function App() {
                   <span className="text-[10px] uppercase text-zinc-400 font-bold tracking-wider">Hosted At</span>
                   <div className="text-emerald-400 font-mono text-sm mt-1 truncate bg-black/30 px-3 py-2 rounded-lg border border-white/5 flex justify-between items-center">
                     <span className="truncate">{publicUrl ? `${window.location.origin}${publicUrl}` : (selectedLead ? `${window.location.origin}/sites/${slugify(selectedLead.name)}/` : "—")}</span>
-                    <button className="p-1.5 bg-white/5 border border-white/10 rounded hover:bg-white/10 text-white shrink-0 ml-2 cursor-none" onClick={copyLink}>
+                    <button className="p-1.5 bg-white/5 border border-white/10 rounded hover:bg-white/10 text-white shrink-0 ml-2" onClick={copyLink}>
                       {copied ? <Check size={11} /> : <Copy size={11} />}
                     </button>
                   </div>
@@ -783,7 +811,7 @@ function App() {
                 <div className="bg-white/[0.04] border border-white/[0.08] rounded-xl p-3.5 mb-5">
                   <header className="flex justify-between items-center pb-2 border-b border-white/5 mb-2">
                     <span className="text-[10px] uppercase tracking-wider font-bold text-zinc-400">WhatsApp Message</span>
-                    <button className="p-1 bg-white/5 border border-white/10 rounded hover:bg-white/10 text-white cursor-none" onClick={() => navigator.clipboard.writeText(outreachText).then(() => setToast("Copied."))}>
+                    <button className="p-1 bg-white/5 border border-white/10 rounded hover:bg-white/10 text-white" onClick={() => navigator.clipboard.writeText(outreachText).then(() => setToast("Copied."))}>
                       <Copy size={11} />
                     </button>
                   </header>
@@ -793,10 +821,10 @@ function App() {
                 </div>
 
                 <div className="flex gap-2">
-                  <button className="btn-primary flex-[2] cursor-none" onClick={openWhatsApp}>
+                  <button className="btn-primary flex-[2]" onClick={openWhatsApp}>
                     <Send size={13} /> Send WhatsApp
                   </button>
-                  <button className="btn-secondary flex-1 cursor-none" onClick={() => goTo("practice")}>
+                  <button className="btn-secondary flex-1" onClick={() => goTo("practice")}>
                     <Mic size={12} /> Practice Call
                   </button>
                 </div>
@@ -814,7 +842,7 @@ function App() {
                       <Phone size={24} className="text-green-400" />
                     </div>
                     <p className="text-xs text-zinc-400">Call connected — speak naturally. AI is roleplaying as <span className="text-white font-semibold">{selectedLead?.name?.split(" ")[0]}</span>.</p>
-                    <button className="btn-primary w-full bg-rose-600 hover:bg-rose-500 text-white cursor-none flex items-center justify-center gap-2" onClick={stopCall}>
+                    <button className="btn-primary w-full bg-rose-600 hover:bg-rose-500 text-white flex items-center justify-center gap-2" onClick={stopCall}>
                       <Square size={14} /> Hang Up
                     </button>
                   </div>
@@ -831,7 +859,7 @@ function App() {
                         <p className="text-[11px] text-zinc-500 mb-4 max-w-[240px] mx-auto">
                           AI becomes {selectedLead.name.split(" ")[0]} — a skeptical business owner. Hard cold call.
                         </p>
-                        <button className="btn-primary w-full py-2.5 text-xs cursor-none flex items-center justify-center gap-2" 
+                        <button className="btn-primary w-full py-2.5 text-xs flex items-center justify-center gap-2" 
                           onClick={startCall}
                           disabled={callStatus === "connecting"}
                         >
@@ -853,27 +881,20 @@ function App() {
             
             {step === "prompt" && (
               <div className="h-full flex items-center justify-center bg-black/25 rounded-xl border border-white/5 overflow-hidden">
-                {/* 3D Cubes compile grid */}
-                <Cubes 
-                  gridSize={8} 
-                  cubeSize={28} 
-                  faceColor="#0c101d" 
-                  rippleColor="#3de7c1" 
-                  autoAnimate={true} 
-                  rippleOnClick={true}
-                />
+                <div className="flex flex-col items-center gap-4">
+                  <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center animate-pulse">
+                    <Sparkles size={28} className="text-emerald-400" />
+                  </div>
+                  <div className="text-center">
+                    <p className="text-xs font-bold text-white mb-1">Design Brief Ready</p>
+                    <p className="text-[10px] text-zinc-500">Review the prompt on the left, then click Code to generate.</p>
+                  </div>
+                </div>
               </div>
             )}
 
             {step === "code" && (
               <div className="h-full bg-black/35 border border-white/5 rounded-xl flex flex-col items-center justify-center relative overflow-hidden">
-                {/* Ferrofluid background while coding */}
-                {codeStatus === "coding" && (
-                  <div className="absolute inset-0 z-0 opacity-10 pointer-events-none">
-                    <Ferrofluid scale={1.2} speed={0.4} colors={["#3de7c1", "#3b82f6"]} />
-                  </div>
-                )}
-
                 <div className="relative z-10 flex flex-col items-center text-center">
                   {/* Dynamic icon */}
                   <div className={`w-20 h-20 rounded-2xl flex items-center justify-center mb-5 transition-all duration-500 ${
@@ -909,7 +930,7 @@ function App() {
                   {/* Preview button - only after coding done */}
                   {codeStatus === "done" && generatedCode && (
                     <button
-                      className="btn-primary cursor-none"
+                      className="btn-primary"
                       onClick={() => setShowPreview(true)}
                     >
                       <Globe2 size={14} /> Full Screen Preview
@@ -929,7 +950,7 @@ function App() {
                 <div className="flex items-center justify-between px-4 py-2 bg-zinc-950 border-b border-white/10">
                   <span className="text-xs text-zinc-400 font-mono">index.html — Preview</span>
                   <button
-                    className="flex items-center gap-1.5 text-xs text-zinc-400 hover:text-white bg-white/5 border border-white/10 px-3 py-1.5 rounded-lg transition-colors cursor-none"
+                    className="flex items-center gap-1.5 text-xs text-zinc-400 hover:text-white bg-white/5 border border-white/10 px-3 py-1.5 rounded-lg transition-colors"
                     onClick={() => setShowPreview(false)}
                   >
                     <ChevronLeft size={12} /> Exit Preview
@@ -965,7 +986,18 @@ function App() {
 
             {step === "practice" && (
               <div className="h-full relative flex flex-col justify-center">
-                {callStatus === "live" ? (
+                {callStatus === "error" && callError ? (
+                  <div className="flex flex-col items-center justify-center text-center p-5 animate-fade-in">
+                    <div className="w-20 h-20 rounded-full bg-rose-500/10 border border-rose-500/20 flex items-center justify-center mx-auto mb-4">
+                      <AlertTriangle size={28} className="text-rose-400" />
+                    </div>
+                    <h3 className="text-sm font-bold text-white mb-2">Call Failed</h3>
+                    <p className="text-[11px] text-zinc-400 max-w-[260px] leading-relaxed mb-4">{callError}</p>
+                    <button className="btn-secondary text-[11px] py-2 px-4" onClick={() => { setCallError(""); setCallStatus("idle"); }}>
+                      Try Again
+                    </button>
+                  </div>
+                ) : callStatus === "live" ? (
                   <div className="calling-visualizer animate-fade-in">
                     <div className="wave-ring" />
                     <div className="wave-ring" />
