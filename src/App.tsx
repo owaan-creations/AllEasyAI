@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import BlurText from "./components/reactbits/BlurText";
+import Ferrofluid from "./components/Ferrofluid";
 
 type Lead = {
   id: string;
@@ -592,6 +593,25 @@ function App() {
 
       {/* Main Content */}
       <main className={`main-content ${sidebarOpen ? 'sidebar-expanded' : 'sidebar-collapsed'}`}>
+        {/* Ferrofluid background */}
+        <div className="ferrofluid-bg">
+          <Ferrofluid
+            colors={["#6366f1", "#818cf8", "#a5b4fc"]}
+            speed={0.25}
+            scale={1.8}
+            turbulence={0.6}
+            fluidity={0.12}
+            rimWidth={0.12}
+            sharpness={3}
+            shimmer={0.8}
+            glow={1.2}
+            flowDirection="down"
+            opacity={0.4}
+            mouseInteraction={false}
+            paused={false}
+            dpr={1}
+          />
+        </div>
         <div className={`content-panel ${(step === "search" || step === "leads") ? "single" : ""}`}>
           
           {/* Left panel: Form logic & flow commands */}

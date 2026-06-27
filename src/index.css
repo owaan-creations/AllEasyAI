@@ -377,6 +377,20 @@ body {
   margin-left: var(--sidebar-width-collapsed);
 }
 
+/* Ferrofluid background */
+.ferrofluid-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.8;
+}
+
+.ferrofluid-container {
+  width: 100%;
+  height: 100%;
+}
+
 /* ============================================
    CONTENT PANEL
    ============================================ */
