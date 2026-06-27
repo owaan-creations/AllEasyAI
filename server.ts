@@ -268,12 +268,20 @@ app.post("/api/prompt", async (req, res) => {
 
     const response = await ai.models.generateContent({
       model: promptModel,
-      contents: `Make me a prompt to make Website for a Local Business Lead I found on maps or my area.. The Website should be really good based on their info, Good Designs, and like really cool stuff.
-This is the Info I have right now.
+      contents: `You are an expert web design brief writer for local businesses. Your job is to create a detailed, actionable prompt that another AI will use to generate a single-file HTML website.
+
+IMPORTANT RULES:
+- Output ONLY the prompt/brief. No greetings, no explanations, no preamble.
+- The prompt must instruct the next AI to return a SINGLE index.html file with ALL HTML, CSS, and JavaScript inline.
+- No external libraries, no CDN links, no frameworks. Pure HTML + CSS + vanilla JS only.
+- Focus on: visual design, layout, color scheme, typography, sections, CTAs, and mobile responsiveness.
+- Make the design premium, modern, and conversion-focused for a real local business.
+
+Here is the business info:
 
 ${leadInfo}
 
-strictly sirf or sirf PROMPT HI de, aur koi baat na bole`,
+Write a detailed design brief/prompt that will produce a stunning, professional landing page for this ${lead.category} business.`,
     });
     res.json({ prompt: (response.text || localPrompt(lead)).trim(), source: "ai" });
   } catch (err: any) {
@@ -300,7 +308,26 @@ app.post("/api/generate", async (req, res) => {
     const stream = await ai.models.generateContentStream({
       model: codeModel,
       config: {
-        systemInstruction: `You are a pure HTML code generator. Return ONLY valid HTML code. No markdown, no backticks, no xml fences, no explanations, no comments about the code. Your entire response must be a single complete index.html file starting with <!DOCTYPE html> and ending with </html>. Never include greetings, summaries, or any text outside the HTML.`,
+        systemInstruction: `You are an elite frontend developer who creates stunning, single-file landing pages for local businesses.
+
+STRICT RULES:
+- Output ONLY the complete HTML code. No markdown, no backticks, no code fences, no explanations, no comments, no greetings.
+- Your entire response MUST be a single valid index.html file starting with <!DOCTYPE html> and ending with </html>.
+- ALL CSS must be inline in a <style> tag. ALL JavaScript must be inline in a <script> tag.
+- NO external resources: no CDN links, no Google Fonts imports, no external stylesheets, no external scripts.
+- Use system fonts only (system-ui, -apple-system, Segoe UI, Arial, sans-serif).
+
+DESIGN REQUIREMENTS:
+- Premium, modern 2026 design aesthetic. Dark theme with vibrant accent colors.
+- Mobile-first responsive layout using CSS Grid and Flexbox.
+- Smooth CSS animations and transitions (hover effects, scroll reveals if JS allows).
+- Hero section with strong headline, subtext, and WhatsApp CTA button.
+- Services/features section with icon-style cards.
+- Social proof section (reviews, ratings, trust badges).
+- Location/contact section with phone number and address.
+- Sticky or prominent WhatsApp floating button.
+- Professional typography with clear hierarchy (large headings, readable body text).
+- Real business data from the client info below. Make it look like a real website, not a template.`,
       },
       contents: `${prompt || localPrompt(lead)}
 
