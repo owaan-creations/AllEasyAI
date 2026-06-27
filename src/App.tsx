@@ -9,6 +9,7 @@ import {
   Loader2,
   Mic,
   Phone,
+  Search,
   Send,
   Sparkles,
   Square,
@@ -76,12 +77,10 @@ const sampleCode = `<!doctype html>
 function App() {
   const [step, setStep] = useState<StepKey>("search");
   
-  // Manual lead form
-  const [leadName, setLeadName] = useState("");
-  const [leadPhone, setLeadPhone] = useState("");
-  const [leadCategory, setLeadCategory] = useState("");
-  const [leadLocation, setLeadLocation] = useState("");
-  const [leadExtraInfo, setLeadExtraInfo] = useState("");
+  // Lead Finder
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchLocation, setSearchLocation] = useState("");
+  const [searchStatus, setSearchStatus] = useState<"idle" | "searching" | "done" | "error">("idle");
 
   const [leads, setLeads] = useState<Lead[]>([]);
   const [selectedLeadId, setSelectedLeadId] = useState<string>("");
@@ -151,31 +150,46 @@ function App() {
       .replace(/^-+|-+$/g, "")
       .slice(0, 54) || "client-site";
 
-  // Submit manual lead form → creates lead, goes to prompt
-  function submitLeadForm() {
-    if (!leadName.trim() || !leadPhone.trim()) {
-      setToast("Business Name and Phone are required");
+  // Search for leads via Google Maps Extractor API
+  async function searchLeads() {
+    if (!searchQuery.trim()) {
+      setToast("Enter a business name or niche to search");
       return;
     }
-    const newLead: Lead = {
-      id: `lead-0-${Date.now()}`,
-      name: leadName.trim(),
-      phone: leadPhone.trim().replace(/[\s\-\(\)]/g, "").replace(/[^\d+]/g, ""),
-      category: leadCategory.trim() || "Business",
-      location: leadLocation.trim() || "Local",
-      address: leadLocation.trim() || "Local",
-      rating: 0, reviews: 0,
-      socials: [],
-      notes: leadExtraInfo.trim() ? [leadExtraInfo.trim()] : [],
-      score: 95,
-    };
-    setLeads([newLead]);
-    setSelectedLeadId(newLead.id);
+    setSearchStatus("searching");
+    setLeads([]);
+    setSelectedLeadId("");
+    try {
+      const response = await fetch("/api/leads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          businessName: searchQuery.trim(),
+          location: searchLocation.trim() || "Pakistan",
+        }),
+      });
+      const data = await response.json();
+      if (data.leads && data.leads.length > 0) {
+        setLeads(data.leads);
+        setSearchStatus("done");
+      } else {
+        setToast(data.error || "No leads found");
+        setSearchStatus("error");
+      }
+    } catch (err: any) {
+      setToast(err.message || "Search failed");
+      setSearchStatus("error");
+    }
+  }
+
+  // Select a lead from search results and go to prompt
+  function selectLead(lead: Lead) {
+    setSelectedLeadId(lead.id);
     setCodeStatus("idle");
     setGeneratedCode("");
     setDeployStatus("idle");
     setPublicUrl("");
-    makePromptWithLead(newLead);
+    makePromptWithLead(lead);
   }
 
   // Generate prompt with full lead context
@@ -189,7 +203,7 @@ function App() {
         body: JSON.stringify({ 
           lead: { 
             ...lead,
-            extraInfo: leadExtraInfo.trim() || "",
+            extraInfo: lead.notes?.[0] || "",
           } 
         }),
       });
@@ -462,41 +476,42 @@ function App() {
             
             {step === "search" && (
               <div className="animate-fade-in">
-                <div className="stage-kicker mb-4"><SearchIcon /> Enter Lead</div>
+                <div className="stage-kicker mb-4"><Search size={14} /> Lead Finder</div>
+                <p className="text-[11px] text-zinc-500 mb-4 leading-relaxed">
+                  Search Google Maps for businesses that need a website. Pick one and we'll build it.
+                </p>
 
                 <div className="space-y-2">
                   <div className="minimal-field">
-                    <label>Name <span className="text-rose-400">*</span></label>
-                    <input value={leadName} onChange={e => setLeadName(e.target.value)} placeholder="Expresso Cafe" />
+                    <label>Business or Niche <span className="text-rose-400">*</span></label>
+                    <input
+                      value={searchQuery}
+                      onChange={e => setSearchQuery(e.target.value)}
+                      placeholder="e.g. Beauty Salon, Cafe, Gym..."
+                      onKeyDown={e => e.key === "Enter" && searchLeads()}
+                    />
                   </div>
                   <div className="minimal-field">
-                    <label>Phone <span className="text-rose-400">*</span></label>
-                    <input value={leadPhone} onChange={e => setLeadPhone(e.target.value)} placeholder="+92 300 1234567" />
-                  </div>
-                  <div className="flex gap-2">
-                    <div className="minimal-field flex-1">
-                      <label>Category</label>
-                      <input value={leadCategory} onChange={e => setLeadCategory(e.target.value)} placeholder="Cafe" />
-                    </div>
-                    <div className="minimal-field flex-1">
-                      <label>Location</label>
-                      <input value={leadLocation} onChange={e => setLeadLocation(e.target.value)} placeholder="Karachi" />
-                    </div>
-                  </div>
-                  <div className="minimal-field">
-                    <label>Extra Info</label>
-                    <textarea
-                      className="w-full bg-white/[0.04] border border-white/[0.08] rounded-lg p-2 text-[11px] text-zinc-300 font-sans resize-none outline-none h-12 mt-1"
-                      value={leadExtraInfo}
-                      onChange={e => setLeadExtraInfo(e.target.value)}
-                      placeholder="e.g., Premium bridal salon, pastel theme..."
+                    <label>Location</label>
+                    <input
+                      value={searchLocation}
+                      onChange={e => setSearchLocation(e.target.value)}
+                      placeholder="Karachi, Lahore, Islamabad..."
+                      onKeyDown={e => e.key === "Enter" && searchLeads()}
                     />
                   </div>
                 </div>
 
-                <button className="btn-primary w-full cursor-none mt-5" onClick={submitLeadForm}>
-                  <Sparkles size={14} />
-                  Generate Website
+                <button
+                  className="btn-primary w-full cursor-none mt-5"
+                  onClick={searchLeads}
+                  disabled={searchStatus === "searching"}
+                >
+                  {searchStatus === "searching" ? (
+                    <><Loader2 className="spin" size={14} /> Searching Maps...</>
+                  ) : (
+                    <><Search size={14} /> Find Leads</>
+                  )}
                 </button>
               </div>
             )}
@@ -673,33 +688,57 @@ function App() {
           <div className="raycast-right">
             
             {step === "search" && (
-              <div className="h-full bg-black/35 border border-white/5 rounded-xl p-5 flex flex-col justify-center items-center text-center overflow-hidden">
-                {(leadName || leadPhone || leadCategory) ? (
-                  <div className="w-full animate-fade-in">
-                    <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center mx-auto mb-3 shadow-lg shadow-emerald-500/20">
-                      <span className="text-black font-extrabold text-lg">{leadName.charAt(0).toUpperCase()}</span>
-                    </div>
-                    <h3 className="text-white text-base font-extrabold mb-0.5">{leadName}</h3>
-                    <p className="text-[11px] text-zinc-400 mb-3">{leadCategory}{leadCategory && leadLocation ? " · " : ""}{leadLocation}</p>
-                    {leadExtraInfo && (
-                      <div className="bg-white/[0.04] border border-white/[0.06] rounded-lg p-2.5 mb-3 text-left">
-                        <div className="text-[9px] uppercase text-zinc-500 tracking-wider mb-1">Extra Notes</div>
-                        <p className="text-[11px] text-zinc-300 leading-relaxed">{leadExtraInfo}</p>
-                      </div>
-                    )}
-                    <div className="bg-emerald-400/5 border border-emerald-400/10 rounded-lg py-2.5 px-4">
-                      <div className="text-[10px] text-zinc-500">PHONE</div>
-                      <div className="text-xs text-white font-semibold mt-0.5">{leadPhone || "—"}</div>
-                    </div>
-                    <p className="text-[9px] text-zinc-600 mt-4">Fill in the details to preview</p>
+              <div className="h-full bg-black/35 border border-white/5 rounded-xl flex flex-col overflow-hidden">
+                {searchStatus === "searching" ? (
+                  <div className="flex-1 flex flex-col items-center justify-center text-center p-5">
+                    <Loader2 className="spin text-emerald-400 mb-3" size={28} />
+                    <h3 className="text-white text-sm font-bold mb-1">Scanning Google Maps...</h3>
+                    <p className="text-[11px] text-zinc-500">Finding businesses without websites</p>
                   </div>
-                ) : (
-                  <div className="text-center">
-                    <div className="w-14 h-14 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mx-auto mb-4">
-                      <Sparkles size={22} className="text-emerald-400" />
+                ) : leads.length > 0 ? (
+                  <>
+                    <div className="px-4 py-2.5 border-b border-white/5 bg-white/[0.02]">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] uppercase text-zinc-400 font-bold tracking-wider">{leads.length} Leads Found</span>
+                        <span className="text-[9px] text-zinc-600 font-mono">via gmapsextractor</span>
+                      </div>
                     </div>
-                    <h3 className="text-white text-sm font-bold mb-1">Start Here</h3>
-                    <p className="text-[11px] text-zinc-500 max-w-[200px]">Enter business info and we'll build a website + outreach for you.</p>
+                    <div className="flex-1 overflow-y-auto p-2 space-y-1.5">
+                      {leads.map((lead) => (
+                        <button
+                          key={lead.id}
+                          onClick={() => selectLead(lead)}
+                          className={`w-full text-left p-3 rounded-lg border transition-all duration-200 cursor-none ${
+                            selectedLeadId === lead.id
+                              ? "bg-emerald-400/10 border-emerald-400/30"
+                              : "bg-white/[0.02] border-white/5 hover:bg-white/[0.05] hover:border-white/10"
+                          }`}
+                        >
+                          <div className="flex items-start justify-between mb-1.5">
+                            <h4 className="text-xs font-bold text-white truncate flex-1">{lead.name}</h4>
+                            <span className="text-[9px] font-bold text-emerald-400 bg-emerald-400/10 px-1.5 py-0.5 rounded-full ml-2 shrink-0">
+                              {lead.score}%
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2 text-[10px] text-zinc-500">
+                            {lead.category && <span>{lead.category}</span>}
+                            {lead.rating > 0 && <span>★ {lead.rating}</span>}
+                            {lead.reviews > 0 && <span>{lead.reviews} reviews</span>}
+                          </div>
+                          <div className="text-[10px] text-zinc-600 mt-1 truncate">{lead.phone} · {lead.address || lead.location}</div>
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex-1 flex flex-col items-center justify-center text-center p-5">
+                    <div className="w-14 h-14 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mx-auto mb-4">
+                      <Search size={22} className="text-emerald-400" />
+                    </div>
+                    <h3 className="text-white text-sm font-bold mb-1">Find Local Leads</h3>
+                    <p className="text-[11px] text-zinc-500 max-w-[200px]">
+                      Search for a business niche and location. We'll pull real leads from Google Maps.
+                    </p>
                   </div>
                 )}
               </div>
@@ -843,15 +882,6 @@ function App() {
 
       {toast && <div className="toast">{toast}</div>}
     </div>
-  );
-}
-
-function SearchIcon() {
-  return (
-    <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="11" cy="11" r="8"></circle>
-      <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-    </svg>
   );
 }
 
