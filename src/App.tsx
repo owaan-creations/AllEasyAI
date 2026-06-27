@@ -44,10 +44,11 @@ type Lead = {
   score: number;
 };
 
-type StepKey = "search" | "prompt" | "code" | "publish" | "practice";
+type StepKey = "search" | "leads" | "prompt" | "code" | "publish" | "practice";
 
 const steps: { key: StepKey; label: string; detail: string }[] = [
-  { key: "search", label: "Lead", detail: "Entry" },
+  { key: "search", label: "Find", detail: "Search" },
+  { key: "leads", label: "Leads", detail: "Pick One" },
   { key: "prompt", label: "Brief", detail: "Approve" },
   { key: "code", label: "AI Coder", detail: "Generate" },
   { key: "publish", label: "Hosting", detail: "Deploy" },
@@ -85,6 +86,7 @@ function App() {
   const [searchQuery, setSearchQuery] = useState("");
   const [searchLocation, setSearchLocation] = useState("");
   const [searchStatus, setSearchStatus] = useState<"idle" | "searching" | "done" | "error">("idle");
+  const [leadCardIndex, setLeadCardIndex] = useState(0);
 
   const [leads, setLeads] = useState<Lead[]>([]);
   const [selectedLeadId, setSelectedLeadId] = useState<string>("");
@@ -163,6 +165,7 @@ function App() {
     setSearchStatus("searching");
     setLeads([]);
     setSelectedLeadId("");
+    setLeadCardIndex(0);
     try {
       const response = await fetch("/api/leads", {
         method: "POST",
@@ -176,6 +179,7 @@ function App() {
       if (data.leads && data.leads.length > 0) {
         setLeads(data.leads);
         setSearchStatus("done");
+        goTo("leads");
       } else {
         setToast(data.error || "No leads found");
         setSearchStatus("error");
@@ -473,25 +477,28 @@ function App() {
 
       {/* Centered Raycast-styled viewport panel */}
       <main className="main-layout">
-        <div className="raycast-panel">
+        <div className={`raycast-panel ${(step === "search" || step === "leads") ? "single" : ""}`}>
           
           {/* Left panel: Form logic & flow commands */}
           <div className="raycast-left">
             
             {step === "search" && (
-              <div className="animate-fade-in">
-                <div className="stage-kicker mb-4"><Search size={14} /> Lead Finder</div>
-                <p className="text-[11px] text-zinc-500 mb-4 leading-relaxed">
-                  Search Google Maps for local businesses. Pick one and we'll build a demo site for them.
+              <div className="animate-fade-in flex flex-col items-center justify-center text-center h-full -mt-8">
+                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center mb-5 shadow-lg shadow-emerald-500/20">
+                  <Search size={20} className="text-black" />
+                </div>
+                <h2 className="text-xl font-extrabold text-white mb-1">Find Local Leads</h2>
+                <p className="text-sm text-zinc-400 mb-8 max-w-[300px]">
+                  Search Google Maps for real businesses. We'll find their details instantly.
                 </p>
 
-                <div className="space-y-2">
+                <div className="w-full max-w-[340px] space-y-3">
                   <div className="minimal-field">
-                    <label>Business or Niche <span className="text-rose-400">*</span></label>
+                    <label>Business or Niche</label>
                     <input
                       value={searchQuery}
                       onChange={e => setSearchQuery(e.target.value)}
-                      placeholder="e.g. Beauty Salon, Cafe, Gym..."
+                      placeholder="Beauty Salon, Cafe, Gym..."
                       onKeyDown={e => e.key === "Enter" && searchLeads()}
                     />
                   </div>
@@ -500,14 +507,14 @@ function App() {
                     <input
                       value={searchLocation}
                       onChange={e => setSearchLocation(e.target.value)}
-                      placeholder="Karachi, Lahore, Islamabad..."
+                      placeholder="Lahore, Karachi, Islamabad..."
                       onKeyDown={e => e.key === "Enter" && searchLeads()}
                     />
                   </div>
                 </div>
 
                 <button
-                  className="btn-primary w-full cursor-none mt-5"
+                  className="btn-primary w-full max-w-[340px] mt-6 cursor-none"
                   onClick={searchLeads}
                   disabled={searchStatus === "searching"}
                 >
@@ -520,9 +527,158 @@ function App() {
               </div>
             )}
 
+            {step === "leads" && (
+              <div className="animate-fade-in flex flex-col h-full">
+                {/* Header */}
+                <div className="flex items-center justify-between mb-4">
+                  <div>
+                    <div className="stage-kicker mb-0"><Search size={13} /> 02. Choose a Lead</div>
+                    <p className="text-[11px] text-zinc-500 mt-1">{leads.length} businesses found</p>
+                  </div>
+                  <button className="btn-secondary text-[11px] py-1.5 px-3 cursor-none" onClick={() => goTo("search")}>
+                    <Search size={11} /> New Search
+                  </button>
+                </div>
+
+                {/* Main card area */}
+                <div className="flex-1 flex flex-col items-center justify-center relative">
+                  {leads.length > 0 && (() => {
+                    const lead = leads[leadCardIndex];
+                    const isExpanded = selectedLeadId === lead.id;
+                    return (
+                      <div className="w-full max-w-[420px]">
+                        {/* Card */}
+                        <div
+                          className={`bg-white/[0.03] border rounded-2xl p-5 transition-all duration-300 ${
+                            isExpanded
+                              ? "border-emerald-400/30 bg-emerald-400/[0.04]"
+                              : "border-white/[0.08] hover:border-white/[0.15]"
+                          }`}
+                        >
+                          {/* Card header */}
+                          <div className="flex items-start justify-between mb-3">
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 mb-1">
+                                <span className="text-[10px] font-mono text-zinc-600">{String(leadCardIndex + 1).padStart(2, "0")}/{String(leads.length).padStart(2, "0")}</span>
+                                {lead.rating > 0 && (
+                                  <span className="flex items-center gap-0.5 text-[11px] font-bold text-amber-400">
+                                    <Star size={10} className="fill-amber-400" /> {lead.rating}
+                                  </span>
+                                )}
+                                {lead.reviews > 0 && (
+                                  <span className="text-[10px] text-zinc-500">({lead.reviews})</span>
+                                )}
+                              </div>
+                              <h3 className="text-lg font-extrabold text-white leading-tight">{lead.name}</h3>
+                              <div className="flex items-center gap-2 mt-1.5">
+                                {lead.category && (
+                                  <span className="text-[9px] font-bold uppercase tracking-wider text-emerald-400 bg-emerald-400/10 px-2 py-0.5 rounded">
+                                    {lead.category}
+                                  </span>
+                                )}
+                                {lead.priceRange && (
+                                  <span className="text-[10px] text-zinc-500">{lead.priceRange}</span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Details - always visible */}
+                          <div className="space-y-2 mb-4">
+                            <div className="flex items-center gap-2.5">
+                              <Phone size={12} className="text-zinc-500 shrink-0" />
+                              <span className="text-sm text-zinc-200 font-mono">{lead.phone}</span>
+                            </div>
+                            {lead.address && (
+                              <div className="flex items-start gap-2.5">
+                                <MapPin size={12} className="text-zinc-500 shrink-0 mt-0.5" />
+                                <span className="text-[11px] text-zinc-400 leading-relaxed">{lead.address}</span>
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Expanded details */}
+                          {isExpanded && (
+                            <div className="animate-fade-in border-t border-white/5 pt-3 mb-4 space-y-2">
+                              {lead.website && (
+                                <div className="flex items-center gap-2.5">
+                                  <Globe2 size={12} className="text-zinc-500 shrink-0" />
+                                  <a href={lead.website.startsWith("http") ? lead.website : `https://${lead.website}`} target="_blank" rel="noopener noreferrer" className="text-[11px] text-blue-400 hover:text-blue-300 truncate">{lead.website}</a>
+                                </div>
+                              )}
+                              {lead.notes?.[0] && (
+                                <div className="text-[10px] text-zinc-500 leading-relaxed line-clamp-3">{lead.notes[0]}</div>
+                              )}
+                            </div>
+                          )}
+
+                          {/* Actions */}
+                          <div className="flex gap-2">
+                            <a
+                              href={lead.mapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lead.name + " " + lead.location)}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="flex-1 flex items-center justify-center gap-1.5 text-[11px] font-bold text-blue-400 bg-blue-400/10 border border-blue-400/20 py-2 rounded-lg hover:bg-blue-400/20 transition-colors"
+                            >
+                              <MapPin size={11} /> Maps
+                            </a>
+                            <a
+                              href={`https://wa.me/${lead.phone.replace(/[^\d]/g, "")}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="flex-1 flex items-center justify-center gap-1.5 text-[11px] font-bold text-green-400 bg-green-400/10 border border-green-400/20 py-2 rounded-lg hover:bg-green-400/20 transition-colors"
+                            >
+                              <ExternalLink size={11} /> WhatsApp
+                            </a>
+                          </div>
+
+                          {/* Choose button */}
+                          <button
+                            className="btn-primary w-full mt-3 cursor-none"
+                            onClick={() => selectLead(lead)}
+                          >
+                            Choose {lead.name.split(" ")[0]} <ArrowRight size={14} />
+                          </button>
+                        </div>
+
+                        {/* Carousel dots */}
+                        <div className="flex items-center justify-center gap-2 mt-4">
+                          <button
+                            className="w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-none disabled:opacity-30"
+                            onClick={() => setLeadCardIndex(i => Math.max(0, i - 1))}
+                            disabled={leadCardIndex === 0}
+                          >
+                            <ChevronLeft size={14} />
+                          </button>
+                          <div className="flex gap-1.5">
+                            {leads.map((_, i) => (
+                              <button
+                                key={i}
+                                className={`h-1.5 rounded-full transition-all duration-200 cursor-none ${
+                                  i === leadCardIndex ? "w-5 bg-emerald-400" : "w-1.5 bg-zinc-700 hover:bg-zinc-500"
+                                }`}
+                                onClick={() => setLeadCardIndex(i)}
+                              />
+                            ))}
+                          </div>
+                          <button
+                            className="w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-none disabled:opacity-30"
+                            onClick={() => setLeadCardIndex(i => Math.min(leads.length - 1, i + 1))}
+                            disabled={leadCardIndex === leads.length - 1}
+                          >
+                            <ArrowRight size={14} />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </div>
+              </div>
+            )}
+
             {step === "prompt" && (
               <div className="stage-view animate-fade-in">
-                <div className="stage-kicker"><Wand2 size={13} /> 02. Design Briefing</div>
+                <div className="stage-kicker"><Wand2 size={13} /> 03. Design Briefing</div>
                 <BlurText text="Configure website blueprint brief." className="stage-title" />
                 <p className="stage-copy">
                   Review and customize coding directives. The brief models design hooks, layouts, booking mechanisms, and color schemes.
@@ -558,7 +714,7 @@ function App() {
 
             {step === "code" && (
               <div className="stage-view animate-fade-in">
-                <div className="stage-kicker"><Code2 size={13} /> 03. AI Coder Engine</div>
+                <div className="stage-kicker"><Code2 size={13} /> 04. AI Coder Engine</div>
                 <BlurText text="Website code is being generated." className="stage-title" />
                 <p className="stage-copy">
                   {codeStatus === "coding" 
@@ -608,7 +764,7 @@ function App() {
 
             {step === "publish" && (
               <div className="stage-view animate-fade-in">
-                <div className="stage-kicker"><Globe2 size={13} /> 04. Deployed & Outreach</div>
+                <div className="stage-kicker"><Globe2 size={13} /> 05. Deployed & Outreach</div>
                 <BlurText text="All set — shipped your site." className="stage-title" />
 
                 <div className="bg-white/[0.04] border border-white/[0.08] rounded-xl p-3.5 mb-4">
@@ -646,7 +802,7 @@ function App() {
 
             {step === "practice" && (
               <div className="stage-view animate-fade-in">
-                <div className="stage-kicker"><Mic size={13} /> 05. Cold Call Practice</div>
+                <div className="stage-kicker"><Mic size={13} /> 06. Cold Call Practice</div>
                 <BlurText text={callStatus === "live" ? "🔴 Live Call..." : "Ready to dial"} className="stage-title" />
 
                 {callStatus === "live" ? (
@@ -688,129 +844,10 @@ function App() {
 
           </div>
 
-          {/* Right panel: High fidelity visualizers */}
+          {/* Right panel: High fidelity visualizers (hidden for single-panel steps) */}
+          {(step !== "search" && step !== "leads") && (
           <div className="raycast-right">
             
-            {step === "search" && (
-              <div className="h-full bg-black/35 border border-white/5 rounded-xl flex flex-col overflow-hidden">
-                {searchStatus === "searching" ? (
-                  <div className="flex-1 flex flex-col items-center justify-center text-center p-5">
-                    <Loader2 className="spin text-emerald-400 mb-3" size={28} />
-                    <h3 className="text-white text-sm font-bold mb-1">Scanning Google Maps...</h3>
-                    <p className="text-[11px] text-zinc-500">Pulling real businesses from Google Maps</p>
-                  </div>
-                ) : leads.length > 0 ? (
-                  <>
-                    <div className="px-5 py-3 border-b border-white/5 bg-white/[0.02] shrink-0">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-white">{leads.length} Leads Found</span>
-                        <span className="text-[10px] text-zinc-500">Pick one to continue →</span>
-                      </div>
-                    </div>
-                    <div className="flex-1 overflow-y-auto p-3 space-y-2">
-                      {leads.map((lead, idx) => (
-                        <button
-                          key={lead.id}
-                          onClick={() => selectLead(lead)}
-                          className={`w-full text-left rounded-xl border transition-all duration-200 cursor-none overflow-hidden ${
-                            selectedLeadId === lead.id
-                              ? "bg-emerald-400/10 border-emerald-400/30"
-                              : "bg-white/[0.02] border-white/5 hover:bg-white/[0.05] hover:border-white/10"
-                          }`}
-                        >
-                          {/* Card header */}
-                          <div className="px-4 pt-3 pb-2">
-                            <div className="flex items-start justify-between gap-2 mb-1">
-                              <div className="flex items-center gap-2 min-w-0">
-                                <span className="text-[10px] font-mono text-zinc-600 shrink-0">{String(idx + 1).padStart(2, "0")}</span>
-                                <h4 className="text-sm font-bold text-white truncate">{lead.name}</h4>
-                              </div>
-                              {lead.rating > 0 && (
-                                <span className="flex items-center gap-0.5 text-[11px] font-bold text-amber-400 shrink-0">
-                                  <Star size={10} className="fill-amber-400" /> {lead.rating}
-                                </span>
-                              )}
-                            </div>
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              {lead.category && (
-                                <span className="text-[9px] font-bold uppercase tracking-wider text-emerald-400 bg-emerald-400/10 px-1.5 py-0.5 rounded">
-                                  {lead.category}
-                                </span>
-                              )}
-                              {lead.reviews > 0 && (
-                                <span className="text-[9px] text-zinc-500">{lead.reviews} reviews</span>
-                              )}
-                              {lead.priceRange && (
-                                <span className="text-[9px] text-zinc-500">{lead.priceRange}</span>
-                              )}
-                            </div>
-                          </div>
-
-                          {/* Card details */}
-                          <div className="px-4 pb-3 space-y-1.5">
-                            {/* Phone */}
-                            <div className="flex items-center gap-2">
-                              <Phone size={10} className="text-zinc-600 shrink-0" />
-                              <span className="text-[11px] text-zinc-300 font-mono">{lead.phone}</span>
-                            </div>
-                            {/* Address */}
-                            {lead.address && (
-                              <div className="flex items-start gap-2">
-                                <MapPin size={10} className="text-zinc-600 shrink-0 mt-0.5" />
-                                <span className="text-[10px] text-zinc-500 leading-relaxed line-clamp-2">{lead.address}</span>
-                              </div>
-                            )}
-                            {/* Links row */}
-                            <div className="flex items-center gap-2 pt-1">
-                              <a
-                                href={lead.mapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lead.name + " " + lead.location)}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                onClick={e => e.stopPropagation()}
-                                className="flex items-center gap-1 text-[9px] font-bold text-blue-400 bg-blue-400/10 px-2 py-1 rounded hover:bg-blue-400/20 transition-colors"
-                              >
-                                <MapPin size={8} /> Maps
-                              </a>
-                              {lead.website && (
-                                <a
-                                  href={lead.website.startsWith("http") ? lead.website : `https://${lead.website}`}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  onClick={e => e.stopPropagation()}
-                                  className="flex items-center gap-1 text-[9px] font-bold text-purple-400 bg-purple-400/10 px-2 py-1 rounded hover:bg-purple-400/20 transition-colors"
-                                >
-                                  <Globe2 size={8} /> Website
-                                </a>
-                              )}
-                              <a
-                                href={`https://wa.me/${lead.phone.replace(/[^\d]/g, "")}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                onClick={e => e.stopPropagation()}
-                                className="flex items-center gap-1 text-[9px] font-bold text-green-400 bg-green-400/10 px-2 py-1 rounded hover:bg-green-400/20 transition-colors"
-                              >
-                                <ExternalLink size={8} /> WhatsApp
-                              </a>
-                            </div>
-                          </div>
-                        </button>
-                      ))}
-                    </div>
-                  </>
-                ) : (
-                  <div className="flex-1 flex flex-col items-center justify-center text-center p-5">
-                    <div className="w-14 h-14 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mx-auto mb-4">
-                      <Search size={22} className="text-emerald-400" />
-                    </div>
-                    <h3 className="text-white text-sm font-bold mb-1">Find Local Leads</h3>
-                    <p className="text-[11px] text-zinc-500 max-w-[200px]">
-                      Search for a business niche and location. We'll pull real leads from Google Maps.
-                    </p>
-                  </div>
-                )}
-              </div>
-            )}
-
             {step === "prompt" && (
               <div className="h-full flex items-center justify-center bg-black/25 rounded-xl border border-white/5 overflow-hidden">
                 {/* 3D Cubes compile grid */}
@@ -943,6 +980,7 @@ function App() {
             )}
 
           </div>
+          )}
 
         </div>
       </main>

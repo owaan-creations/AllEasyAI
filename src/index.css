@@ -146,6 +146,12 @@ body {
   animation: panelIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+/* Single centered panel (no split) */
+.raycast-panel.single {
+  grid-template-columns: 1fr;
+  width: min(480px, 90vw);
+}
+
 .raycast-left {
   padding: 1.75rem 2rem;
   display: flex;
@@ -638,6 +644,9 @@ body {
     height: auto;
     max-height: 90vh;
     overflow-y: auto;
+  }
+  .raycast-panel.single {
+    width: min(420px, 92vw);
   }
   .raycast-left {
     border-right: 0;
