@@ -71,6 +71,29 @@ function slugify(value: string) {
     .slice(0, 54) || "client-site";
 }
 
+function extractHtml(raw: string): string {
+  // Strip markdown code fences if present
+  let cleaned = raw.replace(/```html\s*/gi, "").replace(/```\s*/g, "");
+  
+  // Extract from <!DOCTYPE or <html to </html>
+  const doctypeIdx = cleaned.search(/<!doctype|<!DOCTYPE/i);
+  const htmlOpenIdx = cleaned.search(/<html/i);
+  const htmlCloseIdx = cleaned.lastIndexOf("</html>");
+  
+  const startIdx = doctypeIdx >= 0 ? doctypeIdx : htmlOpenIdx;
+  if (startIdx >= 0 && htmlCloseIdx > startIdx) {
+    return cleaned.slice(startIdx, htmlCloseIdx + 7).trim();
+  }
+  
+  // Fallback: if we have <html and </html> somewhere
+  if (htmlOpenIdx >= 0 && htmlCloseIdx > htmlOpenIdx) {
+    return cleaned.slice(htmlOpenIdx, htmlCloseIdx + 7).trim();
+  }
+  
+  // Last resort: return cleaned content
+  return cleaned.trim();
+}
+
 function localPrompt(lead: any) {
   const extra = lead.extraInfo ? `\nExtra context: ${lead.extraInfo}\n` : '';
   return `Create a premium 2026 single-file landing page for ${lead.name}, a ${lead.category} in ${lead.location}. Return only complete index.html code. Use inline CSS and minimal vanilla JS only. Make it elegant, fast, mobile-first, and conversion-focused. Include a strong first viewport, service sections, social proof, location/contact details, WhatsApp CTA using ${lead.phone}, and tasteful image placeholders that fit a real ${String(lead.category).toLowerCase()} business.${extra}Avoid markdown and explanations.`;
@@ -268,20 +291,39 @@ app.post("/api/prompt", async (req, res) => {
 
     const response = await ai.models.generateContent({
       model: promptModel,
-      contents: `You are an expert web design brief writer for local businesses. Your job is to create a detailed, actionable prompt that another AI will use to generate a single-file HTML website.
+      contents: `You are an elite creative director writing a detailed website design brief. Your brief will be used by a senior frontend developer to build a single-file HTML landing page.
 
-IMPORTANT RULES:
-- Output ONLY the prompt/brief. No greetings, no explanations, no preamble.
-- The prompt must instruct the next AI to return a SINGLE index.html file with ALL HTML, CSS, and JavaScript inline.
-- No external libraries, no CDN links, no frameworks. Pure HTML + CSS + vanilla JS only.
-- Focus on: visual design, layout, color scheme, typography, sections, CTAs, and mobile responsiveness.
-- Make the design premium, modern, and conversion-focused for a real local business.
+OUTPUT RULES:
+- Return ONLY the design brief/prompt. No greetings, no preamble, no explanations.
+- The brief must be detailed enough that a developer can build the entire site from it alone.
 
-Here is the business info:
+BRIEF STRUCTURE — cover ALL of these:
 
-${leadInfo}
+1. VISUAL IDENTITY: Color palette (primary, accent, background, text colors with hex codes), typography style (font stacks, sizes, weights), overall mood/aesthetic.
 
-Write a detailed design brief/prompt that will produce a stunning, professional landing page for this ${lead.category} business.`,
+2. HERO SECTION: Headline text, subheadline, CTA button text and color, background treatment (gradients, patterns, image placeholders). Include specific Unsplash/Picsum image URLs that match the business niche.
+
+3. CONTENT SECTIONS: List each section with title, description text, icon style, layout (grid/flex columns). Include at least 3 content sections.
+
+4. IMAGES: Provide 3-5 real image URLs from Unsplash (https://images.unsplash.com/photo-XXXX?w=800) that match the business niche. NO placeholder colored boxes — real images.
+
+5. ANIMATIONS & INTERACTIONS: Specify CSS animations (fade-in on scroll, hover transforms, button glow effects, text reveal animations, parallax-like effects). Every section should have entrance animations. Cards should have hover lift/glow effects.
+
+6. INTERACTIVE ELEMENTS: WhatsApp floating button with pulse animation, smooth scroll navigation, phone number click-to-call, hover effects on all clickable elements.
+
+7. LAYOUT: Mobile-first responsive design. Hero full-viewport. Sections with alternating backgrounds. Sticky navigation. Footer with contact info.
+
+8. WHATSAPP CTA: Specific WhatsApp link using the business phone number.
+
+Write a comprehensive, detailed brief for this ${lead.category} business:
+
+Business: ${lead.name}
+Category: ${lead.category}
+Location: ${lead.location}
+Phone: ${lead.phone}
+Address: ${lead.address || lead.location}
+Rating: ${lead.rating || "N/A"} (${lead.reviews || 0} reviews)
+${lead.extraInfo ? `Extra: ${lead.extraInfo}` : ""}`,
     });
     res.json({ prompt: (response.text || localPrompt(lead)).trim(), source: "ai" });
   } catch (err: any) {
@@ -308,26 +350,30 @@ app.post("/api/generate", async (req, res) => {
     const stream = await ai.models.generateContentStream({
       model: codeModel,
       config: {
-        systemInstruction: `You are an elite frontend developer who creates stunning, single-file landing pages for local businesses.
+        systemInstruction: `You are an elite frontend developer who creates stunning, award-winning single-file landing pages.
 
 STRICT RULES:
-- Output ONLY the complete HTML code. No markdown, no backticks, no code fences, no explanations, no comments, no greetings.
-- Your entire response MUST be a single valid index.html file starting with <!DOCTYPE html> and ending with </html>.
-- ALL CSS must be inline in a <style> tag. ALL JavaScript must be inline in a <script> tag.
-- NO external resources: no CDN links, no Google Fonts imports, no external stylesheets, no external scripts.
+- Output ONLY the complete HTML code. Your entire response MUST be a single valid index.html file starting with <!DOCTYPE html> and ending with </html>.
+- NO markdown, no backticks, no code fences, no explanations, no comments, no greetings, no preamble.
+- ALL CSS in a single <style> tag. ALL JavaScript in a single <script> tag.
+- NO external resources: no CDN links, no Google Fonts imports, no external stylesheets or scripts.
 - Use system fonts only (system-ui, -apple-system, Segoe UI, Arial, sans-serif).
+- Every opening tag MUST have a closing tag. Validate your HTML structure before outputting.
 
-DESIGN REQUIREMENTS:
-- Premium, modern 2026 design aesthetic. Dark theme with vibrant accent colors.
-- Mobile-first responsive layout using CSS Grid and Flexbox.
-- Smooth CSS animations and transitions (hover effects, scroll reveals if JS allows).
-- Hero section with strong headline, subtext, and WhatsApp CTA button.
-- Services/features section with icon-style cards.
-- Social proof section (reviews, ratings, trust badges).
-- Location/contact section with phone number and address.
-- Sticky or prominent WhatsApp floating button.
-- Professional typography with clear hierarchy (large headings, readable body text).
-- Real business data from the client info below. Make it look like a real website, not a template.`,
+DESIGN REQUIREMENTS — make it AWARD-WINNING:
+- Premium dark theme (#0a0a0f background) with vibrant accent colors.
+- Mobile-first responsive using CSS Grid and Flexbox with media queries.
+- Rich CSS animations: @keyframes fade-in-up on scroll (use IntersectionObserver in JS), hover transforms with scale(), button glow effects, text shimmer animations.
+- Hero: Full viewport height, large bold headline (clamp font-size), gradient text effect, animated background particles or gradient mesh using CSS, prominent WhatsApp CTA with pulse animation.
+- At least 3 content sections with card layouts, each with hover lift effects (transform + box-shadow).
+- Social proof section with star ratings, review count, trust badges.
+- Floating WhatsApp button (fixed bottom-right) with continuous pulse animation.
+- Smooth scroll behavior (scroll-behavior: smooth in CSS).
+- Images: Use the Unsplash URLs from the brief. Never use colored rectangles.
+- Footer with business info, phone click-to-call link, address.
+- Professional typography: large headings (3-4rem), clear hierarchy, good spacing.
+- Every interactive element must have hover/active states.
+- Make it look like a real business website, NOT a template or AI-generated slop.`,
       },
       contents: `${prompt || localPrompt(lead)}
 
@@ -335,10 +381,22 @@ Client data:
 ${JSON.stringify(lead || {}, null, 2)}`,
     });
 
+    let fullCode = "";
     for await (const chunk of stream as any) {
       const text = chunk.text || "";
-      if (text) send({ chunk: text });
+      if (text) {
+        fullCode += text;
+        send({ chunk: text });
+      }
     }
+    
+    // Clean up: extract valid HTML from first line to </html>
+    const cleanCode = extractHtml(fullCode);
+    if (cleanCode && cleanCode !== fullCode) {
+      // Send a correction chunk
+      send({ chunk: "", reset: true, cleanCode });
+    }
+    
     send({ done: true });
     res.end();
   } catch (err: any) {
