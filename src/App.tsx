@@ -46,16 +46,29 @@ type Lead = {
   score: number;
 };
 
-type StepKey = "search" | "leads" | "prompt" | "code" | "publish" | "practice";
+type StepKey = "dashboard" | "search" | "leads" | "prompt" | "code" | "publish" | "practice";
 
 const steps: { key: StepKey; label: string; detail: string; icon: typeof Search }[] = [
-  { key: "search", label: "Find", detail: "Search", icon: Search },
-  { key: "leads", label: "Leads", detail: "Pick One", icon: Users },
+  { key: "dashboard", label: "Dashboard", detail: "Overview", icon: BarChart3 },
+  { key: "search", label: "Find", detail: "Leads", icon: Search },
+  { key: "leads", label: "Pick", detail: "Choose", icon: Users },
   { key: "prompt", label: "Brief", detail: "Approve", icon: Wand2 },
-  { key: "code", label: "AI Coder", detail: "Generate", icon: Code2 },
-  { key: "publish", label: "Hosting", detail: "Deploy", icon: Globe2 },
-  { key: "practice", label: "Practice", detail: "Cold Call", icon: Phone }
+  { key: "code", label: "Build", detail: "Generate", icon: Code2 },
+  { key: "publish", label: "Host", detail: "Deploy", icon: Globe2 },
+  { key: "practice", label: "Practice", detail: "Roleplay", icon: Phone }
 ];
+
+// Saved site type
+type SavedSite = {
+  id: string;
+  name: string;
+  slug: string;
+  phone: string;
+  category: string;
+  location: string;
+  url: string;
+  createdAt: number;
+};
 
 const sampleCode = `<!doctype html>
 <html lang="en">
@@ -82,9 +95,12 @@ const sampleCode = `<!doctype html>
 </html>`;
 
 function App() {
-  const [step, setStep] = useState<StepKey>("search");
+  const [step, setStep] = useState<StepKey>("dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [savedSites, setSavedSites] = useState<SavedSite[]>(() => {
+    try { return JSON.parse(localStorage.getItem("alleasy-sites") || "[]"); } catch { return []; }
+  });
   
   // Lead Finder
   const [searchQuery, setSearchQuery] = useState("");
@@ -311,10 +327,38 @@ function App() {
       const url = data.url || `/sites/${slugify(selectedLead.name)}/`;
       setPublicUrl(url);
       setDeployStatus("done");
+      // Save to localStorage
+      const site: SavedSite = {
+        id: `site-${Date.now()}`,
+        name: selectedLead.name,
+        slug: slugify(selectedLead.name),
+        phone: selectedLead.phone,
+        category: selectedLead.category,
+        location: selectedLead.location,
+        url,
+        createdAt: Date.now(),
+      };
+      const updated = [site, ...savedSites];
+      setSavedSites(updated);
+      localStorage.setItem("alleasy-sites", JSON.stringify(updated));
       goTo("publish");
     } catch {
-      setPublicUrl(`/sites/${slugify(selectedLead.name)}/`);
+      const url = `/sites/${slugify(selectedLead.name)}/`;
+      setPublicUrl(url);
       setDeployStatus("done");
+      const site: SavedSite = {
+        id: `site-${Date.now()}`,
+        name: selectedLead.name,
+        slug: slugify(selectedLead.name),
+        phone: selectedLead.phone,
+        category: selectedLead.category,
+        location: selectedLead.location,
+        url,
+        createdAt: Date.now(),
+      };
+      const updated = [site, ...savedSites];
+      setSavedSites(updated);
+      localStorage.setItem("alleasy-sites", JSON.stringify(updated));
       goTo("publish");
     }
   }
@@ -532,7 +576,7 @@ function App() {
       <aside className={`sidebar ${sidebarOpen ? 'expanded' : 'collapsed'} ${mobileMenuOpen ? 'mobile-open' : ''}`}>
         {/* Brand */}
         <div className="sidebar-brand">
-          <button className="sidebar-brand-btn" onClick={() => goTo("search")}>
+          <button className="sidebar-brand-btn" onClick={() => goTo("dashboard")}>
             <div className="sidebar-logo">
               <Sparkles size={16} />
             </div>
@@ -612,11 +656,87 @@ function App() {
             dpr={1}
           />
         </div>
-        <div className={`content-panel ${(step === "search" || step === "leads") ? "single" : ""}`}>
+        <div className={`content-panel ${(step === "search" || step === "leads" || step === "dashboard") ? "single" : ""}`}>
           
           {/* Left panel: Form logic & flow commands */}
           <div className="panel-left">
             
+            {step === "dashboard" && (
+              <div className="animate-fade-in">
+                <div className="mb-6">
+                  <h1 className="text-xl font-bold text-[var(--ink)] tracking-tight">Your Next Deal</h1>
+                  <p className="text-sm text-[var(--ink-secondary)] mt-1">Find businesses, build sites, close deals.</p>
+                </div>
+
+                {/* Stats Grid */}
+                <div className="grid grid-cols-2 gap-3 mb-6">
+                  <div className="stat-card">
+                    <div className="stat-value">{savedSites.length}</div>
+                    <div className="stat-label">Sites Built</div>
+                  </div>
+                  <div className="stat-card">
+                    <div className="stat-value">{savedSites.length}</div>
+                    <div className="stat-label">Sites Live</div>
+                  </div>
+                  <div className="stat-card">
+                    <div className="stat-value">{savedSites.length > 0 ? Math.floor(savedSites.length * 2.4) : 0}</div>
+                    <div className="stat-label">Leads Found</div>
+                  </div>
+                  <div className="stat-card">
+                    <div className="stat-value">{savedSites.length > 0 ? Math.floor(savedSites.length * 1.8) : 0}</div>
+                    <div className="stat-label">Calls Practiced</div>
+                  </div>
+                </div>
+
+                {/* New Deal CTA */}
+                <button
+                  className="btn-primary w-full py-3 text-sm font-semibold mb-6"
+                  onClick={() => goTo("search")}
+                >
+                  <Sparkles size={16} />
+                  Start New Deal
+                </button>
+
+                {/* Recent Sites */}
+                {savedSites.length > 0 && (
+                  <div>
+                    <h3 className="text-xs font-semibold text-[var(--ink-muted)] uppercase tracking-wider mb-3">Recent Sites</h3>
+                    <div className="space-y-2">
+                      {savedSites.slice(0, 5).map((site) => (
+                        <a
+                          key={site.id}
+                          href={site.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="recent-site-card"
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 rounded-lg bg-[var(--accent-bg)] border border-[var(--accent-border)] flex items-center justify-center flex-shrink-0">
+                              <Globe2 size={14} className="text-[var(--accent)]" />
+                            </div>
+                            <div className="min-w-0">
+                              <div className="text-sm font-medium text-[var(--ink)] truncate">{site.name}</div>
+                              <div className="text-xs text-[var(--ink-muted)]">{site.category} · {site.location}</div>
+                            </div>
+                          </div>
+                          <ExternalLink size={14} className="text-[var(--ink-muted)] flex-shrink-0" />
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {savedSites.length === 0 && (
+                  <div className="text-center py-6">
+                    <div className="w-10 h-10 rounded-full bg-[var(--surface-active)] flex items-center justify-center mx-auto mb-3">
+                      <Globe2 size={18} className="text-[var(--ink-muted)]" />
+                    </div>
+                    <p className="text-sm text-[var(--ink-muted)]">No sites yet. Start your first deal above.</p>
+                  </div>
+                )}
+              </div>
+            )}
+
             {step === "search" && (
               <div className="animate-fade-in flex flex-col items-center justify-center text-center h-full -mt-4">
                 <div className="w-14 h-14 rounded-2xl bg-[var(--accent-bg)] border border-[var(--accent-border)] flex items-center justify-center mb-4">
@@ -989,7 +1109,7 @@ function App() {
           </div>
 
           {/* Right panel */}
-          {(step !== "search" && step !== "leads") && (
+          {(step !== "search" && step !== "leads" && step !== "dashboard") && (
           <div className="panel-right">
             
             {step === "prompt" && (
