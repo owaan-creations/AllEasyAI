@@ -742,9 +742,9 @@ function App() {
                 <div className="w-14 h-14 rounded-2xl bg-[var(--accent-bg)] border border-[var(--accent-border)] flex items-center justify-center mb-4">
                   <Search size={24} className="text-[var(--accent)]" />
                 </div>
-                <h2 className="stage-title">Find Local Leads</h2>
+                <h2 className="stage-title">Find Businesses</h2>
                 <p className="stage-copy max-w-[280px]">
-                  Search Google Maps for real businesses. We'll find their details instantly.
+                  Real businesses from Google Maps. Real phone numbers. Ready to call.
                 </p>
 
                 <div className="w-full max-w-[320px] space-y-2.5">
@@ -787,7 +787,7 @@ function App() {
                 {/* Header */}
                 <div className="flex items-center justify-between mb-4">
                   <div>
-                    <div className="stage-kicker mb-0"><Search size={13} /> 02. EasyLead</div>
+                    <div className="stage-kicker mb-0"><Search size={13} /> 01. Find</div>
                     <p className="text-[11px] text-zinc-500 mt-1">{leads.length} businesses found</p>
                   </div>
                   <button className="btn-secondary text-[11px] py-1.5 px-3" onClick={() => goTo("search")}>
@@ -933,15 +933,15 @@ function App() {
 
             {step === "prompt" && (
               <div className="stage-view animate-fade-in">
-                <div className="stage-kicker"><Wand2 size={13} /> 03. EasyDev</div>
-                <BlurText text="Configure website blueprint brief." className="stage-title" />
+                <div className="stage-kicker"><Wand2 size={13} /> 02. Brief</div>
+                <BlurText text="Your AI designed this." className="stage-title" />
                 <p className="stage-copy">
-                  Review and customize coding directives. The brief models design hooks, layouts, booking mechanisms, and color schemes.
+                  Review the blueprint. Edit if you want — or just approve and let AI build it.
                 </p>
 
                 <div className="prompt-box">
                   <header>
-                    <span className="text-[10px] uppercase tracking-wider font-semibold text-[var(--ink-muted)]">Brief Directive Editor</span>
+                    <span className="text-[10px] uppercase tracking-wider font-semibold text-[var(--ink-muted)]">Design Brief</span>
                     {promptStatus === "making" && <Loader2 className="spin text-[var(--accent)]" size={12} />}
                   </header>
                   {promptStatus === "making" ? (
@@ -961,7 +961,7 @@ function App() {
                 <div className="flex gap-3">
                   <button className="btn-secondary flex-1" onClick={goBack}><ChevronLeft size={14} /> Back</button>
                   <button className="btn-primary flex-1" onClick={generateSite} disabled={promptStatus !== "ready"}>
-                    Approve & Code Site <Code2 size={14} />
+                    Build Website <Code2 size={14} />
                   </button>
                 </div>
               </div>
@@ -969,12 +969,12 @@ function App() {
 
             {step === "code" && (
               <div className="stage-view animate-fade-in">
-                <div className="stage-kicker"><Code2 size={13} /> 04. EasyDev</div>
-                <BlurText text="Website code is being generated." className="stage-title" />
+                <div className="stage-kicker"><Code2 size={13} /> 03. Build</div>
+                <BlurText text="Building your website." className="stage-title" />
                 <p className="stage-copy">
                   {codeStatus === "coding" 
-                    ? "Gemini is currently writing the single-file HTML code in the background. Please wait a few seconds..." 
-                    : "Generation complete! Your premium landing page is compiled and ready to host."}
+                    ? "AI is writing the code right now. This takes 10-20 seconds..." 
+                    : "Done. Your site is ready to go live."}
                 </p>
 
                 <div className="flex gap-3">
@@ -1005,11 +1005,11 @@ function App() {
                       </>
                     ) : deployStatus === "done" ? (
                       <>
-                        Deployed <Check size={14} />
+                        Live! <Check size={14} />
                       </>
                     ) : (
                       <>
-                        Deploy <Globe2 size={14} />
+                        Go Live <Globe2 size={14} />
                       </>
                     )}
                   </button>
@@ -1019,8 +1019,8 @@ function App() {
 
             {step === "publish" && (
               <div className="stage-view animate-fade-in">
-                <div className="stage-kicker"><Globe2 size={13} /> 05. EasyHost</div>
-                <BlurText text="All set — shipped your site." className="stage-title" />
+                <div className="stage-kicker"><Globe2 size={13} /> 04. Host</div>
+                <BlurText text="Your site is live." className="stage-title" />
 
                 <div className="bg-white border border-[var(--border)] rounded-xl p-3.5 mb-4">
                   <span className="text-[10px] uppercase text-[var(--ink-muted)] font-semibold tracking-wider">Hosted At</span>
@@ -1046,10 +1046,10 @@ function App() {
 
                 <div className="flex gap-2">
                   <button className="btn-primary flex-[2]" onClick={openWhatsApp}>
-                    <Send size={13} /> EasyDM
+                    <Send size={13} /> Send on WhatsApp
                   </button>
                   <button className="btn-secondary flex-1" onClick={() => goTo("practice")}>
-                    <Mic size={12} /> EasyCall
+                    <Mic size={12} /> Practice Call
                   </button>
                 </div>
               </div>
@@ -1057,8 +1057,8 @@ function App() {
 
             {step === "practice" && (
               <div className="stage-view animate-fade-in">
-                <div className="stage-kicker"><Mic size={13} /> 06. EasyCall</div>
-                <BlurText text={callStatus === "live" ? "Live Call..." : "Ready to dial"} className="stage-title" />
+                <div className="stage-kicker"><Mic size={13} /> 05. Practice</div>
+                <BlurText text={callStatus === "live" ? "Live Call..." : "Practice your pitch"} className="stage-title" />
 
                 {callStatus === "live" ? (
                   <div className="space-y-3 text-center">
@@ -1082,7 +1082,7 @@ function App() {
                 ) : (
                   <div className="text-center">
                     {!selectedLead ? (
-                      <div className="text-xs text-zinc-500 py-8">Add a lead first.</div>
+                      <div className="text-xs text-zinc-500 py-8">Complete previous steps first.</div>
                     ) : (
                       <>
                         <div className="w-14 h-14 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mx-auto mb-3">
@@ -1090,7 +1090,7 @@ function App() {
                         </div>
                         <h4 className="text-sm font-bold text-white mb-1">Call {selectedLead.name}</h4>
                         <p className="text-[11px] text-zinc-500 mb-4 max-w-[240px] mx-auto">
-                          AI becomes {selectedLead.name.split(" ")[0]} — a skeptical business owner. Hard cold call.
+                          AI pretends to be {selectedLead.name.split(" ")[0]} — skeptical, busy, needs convincing.
                         </p>
                         <button className="btn-primary w-full py-2.5 text-xs flex items-center justify-center gap-2" 
                           onClick={startCall}
