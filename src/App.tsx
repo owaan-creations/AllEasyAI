@@ -98,6 +98,7 @@ function App() {
   // Voice practice call variables
   const [callStatus, setCallStatus] = useState<"idle" | "connecting" | "live" | "error">("idle");
   const [callError, setCallError] = useState("");
+  const [callTimeLeft, setCallTimeLeft] = useState(300); // 5 minutes in seconds
 
   const wsRef = useRef<WebSocket | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
@@ -106,6 +107,7 @@ function App() {
   const audioQueueRef = useRef<string[]>([]);
   const isPlayingRef = useRef(false);
   const currentSourceRef = useRef<AudioBufferSourceNode | null>(null);
+  const callTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const selectedLead = useMemo(
     () => leads.find((lead) => lead.id === selectedLeadId) || leads[0] || null,
@@ -340,6 +342,7 @@ function App() {
   async function startCall() {
     setCallStatus("connecting");
     setCallError("");
+    setCallTimeLeft(300);
 
     try {
       const wsProtocol = window.location.protocol === "https:" ? "wss:" : "ws:";
@@ -363,6 +366,21 @@ function App() {
         if (message.type === "ready") {
           setCallStatus("live");
           await captureMic(socket);
+          // Start 5-minute countdown timer
+          callTimerRef.current = setInterval(() => {
+            setCallTimeLeft((prev) => {
+              if (prev <= 1) {
+                // Time's up — auto-end call
+                stopCall();
+                setToast("Call ended — 5 minute limit reached.");
+                return 0;
+              }
+              if (prev === 61) {
+                setToast("1 minute left — wrap up your pitch!");
+              }
+              return prev - 1;
+            });
+          }, 1000);
         }
         if (message.type === "audio") {
           await playAudio(message.audio);
@@ -456,6 +474,10 @@ function App() {
   }
 
   function stopCall() {
+    if (callTimerRef.current) {
+      clearInterval(callTimerRef.current);
+      callTimerRef.current = null;
+    }
     clearAudioQueue();
     processorRef.current?.disconnect();
     streamRef.current?.getTracks().forEach((track) => track.stop());
@@ -467,15 +489,14 @@ function App() {
     streamRef.current = null;
     wsRef.current = null;
     setCallStatus("idle");
+    setCallTimeLeft(300);
   }
 
   return (
     <div className="app-container min-h-screen relative text-[var(--ink)] overflow-hidden">
 
       {/* Ambient Background */}
-      <div className="ambient-background">
-        <div className="absolute inset-0 bg-gradient-to-br from-[#0a0a12] via-[#0d0f18] to-[#0a0a12]" />
-      </div>
+      <div className="ambient-background" />
 
       {/* Top Header */}
       <header className="raycast-header flex items-center justify-between px-8 z-10">
@@ -518,9 +539,9 @@ function App() {
                 <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center mb-5 shadow-lg shadow-emerald-500/20">
                   <Search size={20} className="text-black" />
                 </div>
-                <h2 className="text-xl font-extrabold text-white mb-1">Find Local Leads</h2>
+                <h2 className="text-xl font-extrabold text-white mb-1">EasyLead</h2>
                 <p className="text-sm text-zinc-400 mb-8 max-w-[300px]">
-                  Search Google Maps for real businesses. We'll find their details instantly.
+                  Find real businesses from Google Maps instantly.
                 </p>
 
                 <div className="w-full max-w-[340px] space-y-3">
@@ -563,7 +584,7 @@ function App() {
                 {/* Header */}
                 <div className="flex items-center justify-between mb-4">
                   <div>
-                    <div className="stage-kicker mb-0"><Search size={13} /> 02. Choose a Lead</div>
+                    <div className="stage-kicker mb-0"><Search size={13} /> 02. EasyLead</div>
                     <p className="text-[11px] text-zinc-500 mt-1">{leads.length} businesses found</p>
                   </div>
                   <button className="btn-secondary text-[11px] py-1.5 px-3" onClick={() => goTo("search")}>
@@ -709,7 +730,7 @@ function App() {
 
             {step === "prompt" && (
               <div className="stage-view animate-fade-in">
-                <div className="stage-kicker"><Wand2 size={13} /> 03. Design Briefing</div>
+                <div className="stage-kicker"><Wand2 size={13} /> 03. EasyDev</div>
                 <BlurText text="Configure website blueprint brief." className="stage-title" />
                 <p className="stage-copy">
                   Review and customize coding directives. The brief models design hooks, layouts, booking mechanisms, and color schemes.
@@ -745,7 +766,7 @@ function App() {
 
             {step === "code" && (
               <div className="stage-view animate-fade-in">
-                <div className="stage-kicker"><Code2 size={13} /> 04. AI Coder Engine</div>
+                <div className="stage-kicker"><Code2 size={13} /> 04. EasyDev</div>
                 <BlurText text="Website code is being generated." className="stage-title" />
                 <p className="stage-copy">
                   {codeStatus === "coding" 
@@ -795,7 +816,7 @@ function App() {
 
             {step === "publish" && (
               <div className="stage-view animate-fade-in">
-                <div className="stage-kicker"><Globe2 size={13} /> 05. Deployed & Outreach</div>
+                <div className="stage-kicker"><Globe2 size={13} /> 05. EasyHost</div>
                 <BlurText text="All set — shipped your site." className="stage-title" />
 
                 <div className="bg-white/[0.04] border border-white/[0.08] rounded-xl p-3.5 mb-4">
@@ -822,10 +843,10 @@ function App() {
 
                 <div className="flex gap-2">
                   <button className="btn-primary flex-[2]" onClick={openWhatsApp}>
-                    <Send size={13} /> Send WhatsApp
+                    <Send size={13} /> EasyDM
                   </button>
                   <button className="btn-secondary flex-1" onClick={() => goTo("practice")}>
-                    <Mic size={12} /> Practice Call
+                    <Mic size={12} /> EasyCall
                   </button>
                 </div>
               </div>
@@ -833,7 +854,7 @@ function App() {
 
             {step === "practice" && (
               <div className="stage-view animate-fade-in">
-                <div className="stage-kicker"><Mic size={13} /> 06. Cold Call Practice</div>
+                <div className="stage-kicker"><Mic size={13} /> 06. EasyCall</div>
                 <BlurText text={callStatus === "live" ? "🔴 Live Call..." : "Ready to dial"} className="stage-title" />
 
                 {callStatus === "live" ? (
@@ -841,7 +862,19 @@ function App() {
                     <div className="w-16 h-16 rounded-full bg-green-500/20 border border-green-500/30 flex items-center justify-center mx-auto animate-pulse">
                       <Phone size={24} className="text-green-400" />
                     </div>
+                    {/* Countdown Timer */}
+                    <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-mono font-bold ${
+                      callTimeLeft <= 60 ? "bg-rose-500/15 border border-rose-500/30 text-rose-400 animate-pulse" :
+                      callTimeLeft <= 120 ? "bg-amber-500/15 border border-amber-500/30 text-amber-400" :
+                      "bg-white/5 border border-white/10 text-zinc-300"
+                    }`}>
+                      <span className={`w-2 h-2 rounded-full ${callTimeLeft <= 60 ? "bg-rose-400" : "bg-green-400"} animate-pulse`} />
+                      {String(Math.floor(callTimeLeft / 60)).padStart(2, "0")}:{String(callTimeLeft % 60).padStart(2, "0")}
+                    </div>
                     <p className="text-xs text-zinc-400">Call connected — speak naturally. AI is roleplaying as <span className="text-white font-semibold">{selectedLead?.name?.split(" ")[0]}</span>.</p>
+                    {callTimeLeft <= 60 && (
+                      <p className="text-[10px] text-rose-400 font-bold">Less than 1 minute left — close the deal!</p>
+                    )}
                     <button className="btn-primary w-full bg-rose-600 hover:bg-rose-500 text-white flex items-center justify-center gap-2" onClick={stopCall}>
                       <Square size={14} /> Hang Up
                     </button>
@@ -1062,8 +1095,9 @@ CRITICAL RULES:
    - Be skeptical about the offer. Ask: "Who are you?", "What do you mean free?", "How much will it cost later?", "I already have a website"
    - If the caller explains well, gradually warm up: "Hmm, okay", "Send me the link", "What's the catch?"
    - Keep replies SHORT — 1-2 sentences maximum. Real phone calls are brief.
-5. FLOW: Start skeptical → ask questions → if handled well → become interested → ask for link
-6. NEVER: Reveal you are AI, break character, give long speeches, or be overly friendly from the start.
+5. TIME LIMIT: This call has a strict 5-minute maximum. By the 4-minute mark, you should be moving toward a conclusion — either agree to check the website, or politely end the call. Do NOT drag the conversation past 5 minutes.
+6. FLOW: Start skeptical → ask questions → if handled well → become interested → ask for link → conclude within 4-5 minutes.
+7. NEVER: Reveal you are AI, break character, give long speeches, or be overly friendly from the start.
 
 The caller's phone number is: ${lead.phone}`;
 }

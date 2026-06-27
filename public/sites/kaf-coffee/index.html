@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KAF Coffee | Specialty Coffee & Boutique Lounge | F-6 Islamabad</title>
+  <style>
+    /* RESET & BASE */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-size: 16px;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      background-color: #FAF9F6;
+      color: #2D2D2D;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Montserrat", Roboto, Helvetica, Arial, sans-serif;
+      overflow-x: hidden;
+      line-height: 1.6;
+    }
+
+    /* TYPOGRAPHY FALLBACKS & WEIGHTS */
+    h1, h2, h3, h4 {
+      font-family: Georgia, "Playfair Display", "Didot", "Times New Roman", serif;
+      font-weight: 700;
+      color: #4A3728;
+      line-height: 1.2;
+    }
+
+    /* COLORS & VARIABLES */
+    :root {
+      --primary: #4A3728;
+      --accent: #C5A059;
+      --accent-secondary: #8B5E3C;
+      --bg-cream: #FAF9F6;
+      --bg-stone: #F2EFE9;
+      --text-dark: #2D2D2D;
+      --text-light: #FAF9F6;
+      --transition-smooth: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* UTILITIES */
+    .container {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    .section-padding {
+      padding: 100px 0;
+    }
+
+    @media (max-width: 768px) {
+      .section-padding {
+        padding: 60px 0;
+      }
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px 28px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      text-decoration: none;
+      border-radius: 4px;
+      transition: var(--transition-smooth);
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: var(--text-light);
+      border: 1px solid var(--primary);
+    }
+
+    .btn-primary:hover {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      transform: translateY(-3px);
+      box-shadow: 0 10px 20px rgba(197, 160, 89, 0.2);
+    }
+
+    .btn-outline {
+      background-color: transparent;
+      color: var(--primary);
+      border: 2px solid var(--primary);
+    }
+
+    .btn-outline:hover {
+      background-color: var(--primary);
+      color: var(--text-light);
+      transform: translateY(-3px);
+    }
+
+    /* STICKY HEADER */
+    header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      z-index: 1000;
+      transition: var(--transition-smooth);
+      background-color: transparent;
+      border-bottom: 1px solid rgba(74, 55, 40, 0.08);
+    }
+
+    header.scrolled {
+      background-color: rgba(250, 249, 246, 0.85);
+      backdrop-filter: blur(15px);
+      -webkit-backdrop-filter: blur(15px);
+      box-shadow: 0 4px 30px rgba(0, 0, 0, 0.03);
+    }
+
+    .nav-container {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      height: 90px;
+      transition: var(--transition-smooth);
+    }
+
+    header.scrolled .nav-container {
+      height: 70px;
+    }
+
+    .logo {
+      font-family: Georgia, serif;
+      font-size: 1.8rem;
+      font-weight: 900;
+      letter-spacing: 0.15em;
+      color: var(--primary);
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .logo span {
+      color: var(--accent);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 32px;
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      color: var(--primary);
+      font-weight: 500;
+      font-size: 0.95rem;
+      letter-spacing: 0.05em;
+      transition: var(--transition-smooth);
+      position: relative;
+    }
+
+    .nav-links a::after {
+      content: '';
+      position: absolute;
+      bottom: -6px;
+      left: 0;
+      width: 0;
+      height: 2px;
+      background-color: var(--accent);
+      transition: var(--transition-smooth);
+    }
+
+    .nav-links a:hover::after {
+      width: 100%;
+    }
+
+    .nav-links a:hover {
+      color: var(--accent-secondary);
+    }
+
+    .nav-cta {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .hamburger {
+      display: none;
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 8px;
+      z-index: 1001;
+    }
+
+    .hamburger span {
+      display: block;
+      width: 24px;
+      height: 2px;
+      background-color: var(--primary);
+      margin: 5px 0;
+      transition: var(--transition-smooth);
+    }
+
+    /* HERO SECTION */
+    .hero {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-top: 90px;
+      overflow: hidden;
+      background-color: #1a120b;
+    }
+
+    .hero-bg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-image: linear-gradient(rgba(10, 8, 6, 0.75), rgba(41, 30, 21, 0.85)), url('https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=1200');
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      background-attachment: fixed;
+      transform: scale(1.05);
+      animation: heroZoom 20s infinite alternate ease-in-out;
+      z-index: 1;
+    }
+
+    @keyframes heroZoom {
+      0% { transform: scale(1); }
+      100% { transform: scale(1.08); }
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      color: var(--text-light);
+      text-align: center;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .hero-tagline {
+      font-size: 0.9rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 20px;
+      font-weight: 600;
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeInUp 1s forwards 0.3s;
+    }
+
+    .hero h1 {
+      font-size: clamp(2.5rem, 5vw, 4.5rem);
+      font-weight: 900;
+      color: var(--text-light);
+      line-height: 1.15;
+      margin-bottom: 24px;
+      opacity: 0;
+      overflow: hidden;
+    }
+
+    .hero h1 span.word {
+      display: inline-block;
+      opacity: 0;
+      transform: translateY(50px);
+      animation: wordReveal 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .hero-desc {
+      font-size: clamp(1.05rem, 2vw, 1.25rem);
+      max-width: 680px;
+      margin: 0 auto 40px;
+      color: rgba(250, 249, 246, 0.85);
+      font-weight: 300;
+      line-height: 1.8;
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeInUp 1s forwards 1s;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 20px;
+      justify-content: center;
+      align-items: center;
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeInUp 1s forwards 1.2s;
+    }
+
+    .hero-actions .btn-primary {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #1a120b;
+    }
+
+    .hero-actions .btn-primary:hover {
+      background-color: var(--text-light);
+      border-color: var(--text-light);
+      box-shadow: 0 10px 30px rgba(255, 255, 255, 0.15);
+    }
+
+    .hero-actions .btn-outline {
+      border-color: var(--text-light);
+      color: var(--text-light);
+    }
+
+    .hero-actions .btn-outline:hover {
+      background-color: var(--text-light);
+      color: var(--primary);
+    }
+
+    @keyframes fadeInUp {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes wordReveal {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* SECTION BASICS & REVEAL */
+    .reveal {
+      opacity: 0;
+      transform: translateY(40px);
+      transition: opacity 1.2s cubic-bezier(0.16, 1, 0.3, 1), transform 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .reveal.active {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .section-title-wrap {
+      text-align: center;
+      margin-bottom: 60px;
+    }
+
+    .section-subtitle {
+      font-size: 0.85rem;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--accent-secondary);
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    .section-title {
+      font-size: clamp(2rem, 3.5vw, 2.75rem);
+      position: relative;
+      display: inline-block;
+      padding-bottom: 15px;
+    }
+
+    .section-title::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 60px;
+      height: 3px;
+      background-color: var(--accent);
+    }
+
+    /* SECTION 1: BENTO GRID */
+    .bento-section {
+      background-color: var(--bg-cream);
+    }
+
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 30px;
+      margin-top: 40px;
+    }
+
+    .bento-card {
+      background-color: #ffffff;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 4px 20px rgba(74, 55, 40, 0.03);
+      border: 1px solid rgba(74, 55, 40, 0.05);
+      transition: var(--transition-smooth);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .bento-card:hover {
+      transform: translateY(-8px);
+      box-shadow: 0 20px 40px rgba(74, 55, 40, 0.08);
+      border-bottom: 3px solid var(--accent);
+    }
+
+    .bento-card-img {
+      height: 240px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .bento-card-img img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: var(--transition-smooth);
+    }
+
+    .bento-card:hover .bento-card-img img {
+      transform: scale(1.06);
+    }
+
+    .bento-card-content {
+      padding: 30px;
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .bento-icon {
+      margin-bottom: 20px;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+    }
+
+    .bento-icon svg {
+      width: 32px;
+      height: 32px;
+    }
+
+    .bento-card h3 {
+      font-size: 1.4rem;
+      margin-bottom: 12px;
+      color: var(--primary);
+    }
+
+    .bento-card p {
+      font-size: 1rem;
+      color: #555555;
+      line-height: 1.7;
+    }
+
+    /* Grid Span Configurations */
+    .bento-1 { grid-column: span 4; }
+    .bento-2 { grid-column: span 4; }
+    .bento-3 { grid-column: span 4; }
+
+    @media (max-width: 991px) {
+      .bento-1 { grid-column: span 6; }
+      .bento-2 { grid-column: span 6; }
+      .bento-3 { grid-column: span 12; }
+    }
+
+    @media (max-width: 768px) {
+      .bento-1, .bento-2, .bento-3 { grid-column: span 12; }
+    }
+
+    /* SECTION 2: SPLIT FLEX (URBAN SANCTUARY) */
+    .sanctuary-section {
+      background-color: var(--bg-stone);
+      overflow: hidden;
+    }
+
+    .split-layout {
+      display: flex;
+      align-items: center;
+      gap: 80px;
+    }
+
+    .split-text {
+      flex: 1;
+    }
+
+    .split-image-container {
+      flex: 1;
+      position: relative;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+    }
+
+    .split-image-container img {
+      width: 100%;
+      height: auto;
+      display: block;
+      transition: var(--transition-smooth);
+    }
+
+    .split-image-container:hover img {
+      transform: scale(1.04);
+    }
+
+    .split-text h2 {
+      margin-bottom: 24px;
+    }
+
+    .split-text p {
+      font-size: 1.1rem;
+      color: #444;
+      line-height: 1.8;
+      margin-bottom: 30px;
+    }
+
+    .highlight-box {
+      border-left: 3px solid var(--accent);
+      padding-left: 20px;
+      margin-bottom: 30px;
+    }
+
+    .highlight-box p {
+      font-style: italic;
+      font-size: 1.15rem;
+      color: var(--primary);
+      margin: 0;
+    }
+
+    @media (max-width: 991px) {
+      .split-layout {
+        flex-direction: column;
+        gap: 50px;
+      }
+      .split-text, .split-image-container {
+        width: 100%;
+      }
+    }
+
+    /* SECTION 3: AMENITIES */
+    .amenities-section {
+      background-color: var(--bg-cream);
+    }
+
+    .amenities-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 30px;
+    }
+
+    .amenity-card {
+      background: #ffffff;
+      padding: 40px 30px;
+      border-radius: 8px;
+      text-align: center;
+      transition: var(--transition-smooth);
+      border: 1px solid rgba(74, 55, 40, 0.04);
+      box-shadow: 0 4px 15px rgba(0,0,0,0.01);
+    }
+
+    .amenity-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 15px 35px rgba(74, 55, 40, 0.06);
+    }
+
+    .amenity-icon {
+      color: var(--accent);
+      margin-bottom: 24px;
+      display: inline-block;
+    }
+
+    .amenity-icon svg {
+      width: 44px;
+      height: 44px;
+    }
+
+    .amenity-card h3 {
+      font-size: 1.25rem;
+      margin-bottom: 12px;
+      color: var(--primary);
+    }
+
+    .amenity-card p {
+      font-size: 0.95rem;
+      color: #666;
+      line-height: 1.6;
+    }
+
+    @media (max-width: 991px) {
+      .amenities-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 576px) {
+      .amenities-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* SOCIAL PROOF & RATING SECTION */
+    .social-proof-section {
+      background-color: var(--primary);
+      color: var(--text-light);
+      text-align: center;
+      position: relative;
+    }
+
+    .social-proof-section::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-image: linear-gradient(rgba(74, 55, 40, 0.9), rgba(74, 55, 40, 0.9)), url('https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?w=800');
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      z-index: 1;
+    }
+
+    .social-proof-content {
+      position: relative;
+      z-index: 2;
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    .stars-wrap {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 24px;
+    }
+
+    .star {
+      color: var(--accent);
+    }
+
+    .star svg {
+      width: 28px;
+      height: 28px;
+      fill: currentColor;
+    }
+
+    .review-headline {
+      font-size: clamp(1.8rem, 3vw, 2.5rem);
+      font-weight: 700;
+      color: var(--text-light);
+      margin-bottom: 20px;
+    }
+
+    .rating-meta {
+      font-size: 1.1rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-weight: 600;
+      margin-bottom: 30px;
+    }
+
+    .testimonial-carousel {
+      position: relative;
+      min-height: 120px;
+    }
+
+    .testimonial-text {
+      font-size: 1.25rem;
+      font-style: italic;
+      color: rgba(250, 249, 246, 0.9);
+      margin-bottom: 15px;
+      line-height: 1.8;
+    }
+
+    .testimonial-author {
+      font-size: 0.95rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    /* MAP & LOCATION SECTION */
+    .map-section {
+      background-color: var(--bg-stone);
+      padding: 100px 0 0 0;
+    }
+
+    .map-container {
+      width: 100%;
+      height: 450px;
+      border-radius: 8px 8px 0 0;
+      overflow: hidden;
+      box-shadow: 0 -10px 30px rgba(0,0,0,0.05);
+    }
+
+    .map-container iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+
+    /* FOOTER */
+    footer {
+      background-color: #1c1510;
+      color: #B3ABA4;
+      padding: 80px 0 40px;
+      border-top: 2px solid var(--accent);
+    }
+
+    .footer-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 40px;
+      margin-bottom: 60px;
+    }
+
+    .footer-col h4 {
+      color: var(--text-light);
+      font-size: 1.2rem;
+      margin-bottom: 24px;
+      font-family: Georgia, serif;
+      letter-spacing: 0.05em;
+    }
+
+    .footer-col p {
+      font-size: 0.95rem;
+      line-height: 1.7;
+      margin-bottom: 16px;
+    }
+
+    .footer-logo {
+      color: var(--text-light);
+      font-family: Georgia, serif;
+      font-size: 1.8rem;
+      font-weight: 900;
+      text-decoration: none;
+      margin-bottom: 20px;
+      display: inline-block;
+      letter-spacing: 0.1em;
+    }
+
+    .footer-logo span {
+      color: var(--accent);
+    }
+
+    .footer-links {
+      list-style: none;
+    }
+
+    .footer-links li {
+      margin-bottom: 12px;
+    }
+
+    .footer-links a {
+      color: #B3ABA4;
+      text-decoration: none;
+      font-size: 0.95rem;
+      transition: var(--transition-smooth);
+    }
+
+    .footer-links a:hover {
+      color: var(--accent);
+      padding-left: 5px;
+    }
+
+    .footer-contact-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .footer-contact-item svg {
+      width: 18px;
+      height: 18px;
+      color: var(--accent);
+      flex-shrink: 0;
+      margin-top: 4px;
+    }
+
+    .footer-contact-item a {
+      color: #B3ABA4;
+      text-decoration: none;
+      transition: var(--transition-smooth);
+    }
+
+    .footer-contact-item a:hover {
+      color: var(--accent);
+    }
+
+    .footer-bottom {
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+      padding-top: 30px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 20px;
+      font-size: 0.85rem;
+    }
+
+    @media (max-width: 991px) {
+      .footer-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 576px) {
+      .footer-grid {
+        grid-template-columns: 1fr;
+      }
+      .footer-bottom {
+        flex-direction: column;
+        text-align: center;
+      }
+    }
+
+    /* FLOATING WHATSAPP BUTTON */
+    .whatsapp-float {
+      position: fixed;
+      bottom: 30px;
+      right: 30px;
+      background-color: #25D366;
+      color: white;
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 24px rgba(37, 211, 102, 0.3);
+      z-index: 999;
+      transition: var(--transition-smooth);
+      animation: pulse 2s infinite;
+    }
+
+    .whatsapp-float:hover {
+      transform: scale(1.1);
+      box-shadow: 0 12px 28px rgba(37, 211, 102, 0.4);
+    }
+
+    .whatsapp-float svg {
+      width: 32px;
+      height: 32px;
+      fill: currentColor;
+    }
+
+    @keyframes pulse {
+      0% {
+        box-shadow: 0 0 0 0 rgba(37, 211, 102, 0.5);
+      }
+      70% {
+        box-shadow: 0 0 0 15px rgba(37, 211, 102, 0);
+      }
+      100% {
+        box-shadow: 0 0 0 0 rgba(37, 211, 102, 0);
+      }
+    }
+
+    /* MOBILE NAVIGATION */
+    .mobile-nav {
+      position: fixed;
+      top: 0;
+      right: -100%;
+      width: 80%;
+      max-width: 380px;
+      height: 100vh;
+      background-color: var(--bg-cream);
+      z-index: 1002;
+      transition: var(--transition-smooth);
+      box-shadow: -10px 0 40px rgba(0,0,0,0.1);
+      padding: 100px 40px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 40px;
+    }
+
+    .mobile-nav.active {
+      right: 0;
+    }
+
+    .mobile-nav-links {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .mobile-nav-links a {
+      text-decoration: none;
+      color: var(--primary);
+      font-size: 1.25rem;
+      font-weight: 600;
+      transition: var(--transition-smooth);
+    }
+
+    .mobile-nav-links a:hover {
+      color: var(--accent);
+    }
+
+    .overlay-backdrop {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0,0,0,0.5);
+      z-index: 1001;
+      opacity: 0;
+      pointer-events: none;
+      transition: var(--transition-smooth);
+      backdrop-filter: blur(5px);
+    }
+
+    .overlay-backdrop.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    @media (max-width: 991px) {
+      .nav-links, .nav-cta .btn-outline {
+        display: none;
+      }
+      .hamburger {
+        display: block;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- STICKY HEADER -->
+  <header id="site-header">
+    <div class="container nav-container">
+      <a href="#" class="logo">KAF<span>.</span></a>
+      <nav class="nav-links">
+        <a href="#experience">The Experience</a>
+        <a href="#sanctuary">Sanctuary</a>
+        <a href="#amenities">Amenities</a>
+        <a href="#location">Find Us</a>
+      </nav>
+      <div class="nav-cta">
+        <a href="https://wa.me/923100577770?text=Hello%20KAF%20Coffee%2C%20I%20would%20like%20to%20inquire%20about%20a%20reservation." class="btn btn-primary" style="padding: 10px 20px; font-size: 0.85rem;" target="_blank">Order Now</a>
+        <button class="hamburger" aria-label="Toggle Menu" id="menu-toggle">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MOBILE NAVIGATION -->
+  <div class="overlay-backdrop" id="menu-backdrop"></div>
+  <div class="mobile-nav" id="mobile-menu">
+    <nav class="mobile-nav-links">
+      <a href="#experience" class="mobile-link">The Experience</a>
+      <a href="#sanctuary" class="mobile-link">Sanctuary</a>
+      <a href="#amenities" class="mobile-link">Amenities</a>
+      <a href="#location" class="mobile-link">Find Us</a>
+    </nav>
+    <div style="margin-top: auto; display: flex; flex-direction: column; gap: 15px;">
+      <a href="tel:+923100577770" class="btn btn-outline" style="text-align: center;">Call Us</a>
+      <a href="https://wa.me/923100577770?text=Hello%20KAF%20Coffee%2C%20I%20would%20like%20to%20inquire%20about%20a%20reservation." class="btn btn-primary" style="text-align: center;" target="_blank">Book Table</a>
+    </div>
+  </div>
+
+  <!-- HERO SECTION -->
+  <section class="hero">
+    <div class="hero-bg"></div>
+    <div class="container">
+      <div class="hero-content">
+        <p class="hero-tagline">Specialty Coffee & Bistro</p>
+        <h1 id="hero-title">Elevate Your Coffee Ritual at KAF</h1>
+        <p class="hero-desc">Experience the fusion of specialty roasts and sophisticated ambiance in the heart of F-6, Islamabad. Your sanctuary for work, connection, and the perfect pour.</p>
+        <div class="hero-actions">
+          <a href="https://wa.me/923100577770?text=Hello%20KAF%20Coffee%2C%20I%20would%20like%20to%20inquire%20about%20a%20reservation." class="btn btn-primary" target="_blank">Reserve a Table</a>
+          <a href="#experience" class="btn btn-outline">Explore Menu</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 1: THE KAF EXPERIENCE (BENTO GRID) -->
+  <section class="section-padding bento-section reveal" id="experience">
+    <div class="container">
+      <div class="section-title-wrap">
+        <span class="section-subtitle">More Than Just a Cup</span>
+        <h2 class="section-title">The KAF Experience</h2>
+      </div>
+      <div class="bento-grid">
+        <div class="bento-card bento-1">
+          <div class="bento-card-img">
+            <img src="https://images.unsplash.com/photo-1541167760496-1628856ab772?w=800" alt="Specialty Espresso Extraction">
+          </div>
+          <div class="bento-card-content">
+            <div class="bento-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.362 5.214A8.252 8.252 0 0 1 12 21 8.25 8.25 0 0 1 6.038 7.047 8.287 8.287 0 0 0 9 9.601a8.983 8.983 0 0 1 3.361-6.867 8.21 8.21 0 0 0 3 2.48Z" />
+              </svg>
+            </div>
+            <h3>Great Coffee</h3>
+            <p>Sourced ethically from premium estates worldwide. Ground to absolute precision to highlight unique floral, fruity, and caramel nuances in every cup.</p>
+          </div>
+        </div>
+        <div class="bento-card bento-2">
+          <div class="bento-card-img">
+            <img src="https://images.unsplash.com/photo-1551024506-0bccd828d307?w=800" alt="Exquisite French Pastries">
+          </div>
+          <div class="bento-card-content">
+            <div class="bento-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-16.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-16.25v16.25" />
+              </svg>
+            </div>
+            <h3>Exquisite Desserts</h3>
+            <p>Our gourmet range of fresh, flaky pastries and decadent standard cakes curated perfectly to accompany your robust espresso shots.</p>
+          </div>
+        </div>
+        <div class="bento-card bento-3">
+          <div class="bento-card-img">
+            <img src="https://images.unsplash.com/photo-1527192491265-7e15c55b1ed2?w=800" alt="Minimalist Workspace Ambiance">
+          </div>
+          <div class="bento-card-content">
+            <div class="bento-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 17.25v1.007a3 3 0 0 1-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0 1 15 18.257V17.25m6-12V15a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 15V5.25m18 0A2.25 2.25 0 0 0 18.75 3H5.25A2.25 2.25 0 0 0 3 5.25m18 0V12a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 12V5.25" />
+              </svg>
+            </div>
+            <h3>Work-Friendly</h3>
+            <p>A quiet atmosphere tailored specifically for high-efficiency flow states. Ample charging nodes, high-speed connection, and comfortable ergonomic seating configurations.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 2: OUR URBAN SANCTUARY (SPLIT LAYOUT) -->
+  <section class="section-padding sanctuary-section reveal" id="sanctuary">
+    <div class="container">
+      <div class="split-layout">
+        <div class="split-text">
+          <span class="section-subtitle">Crafted Ambiance</span>
+          <h2>Our Urban Sanctuary</h2>
+          <div class="highlight-box">
+            <p>"Located in the Roomy Signature Hotel, KAF offers a curated environment for solo diners and groups alike. Enjoy outdoor seating or our upscale indoor lounge."</p>
+          </div>
+          <p>Every element in our architecture — from the ambient warm lighting to the brass finishes and soft acoustic profiles — is strategically placed to create a space that inspires creativity, intimacy, and profound coffee appreciation.</p>
+          <a href="https://wa.me/923100577770?text=Hello%20KAF%20Coffee%2C%20I%20would%20like%20to%20inquire%20about%20a%20reservation." class="btn btn-primary" target="_blank">Inquire Reservation</a>
+        </div>
+        <div class="split-image-container">
+          <img src="https://images.unsplash.com/photo-1554118811-1e0d58224f24?w=800" alt="KAF Coffee Shop interior lounge">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 3: AMENITIES & SERVICES -->
+  <section class="section-padding amenities-section reveal" id="amenities">
+    <div class="container">
+      <div class="section-title-wrap">
+        <span class="section-subtitle">Unmatched Standards</span>
+        <h2 class="section-title">Designed for Your Comfort</h2>
+      </div>
+      <div class="amenities-grid">
+        <div class="amenity-card">
+          <div class="amenity-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.2" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 18.75a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 0 1-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124l-.847-13.56A1.125 1.125 0 0 0 19.38 3.75H4.62a1.125 1.125 0 0 0-1.118 1.008l-.771 12.33M15 10.5h.008v.008H15V10.5Zm0 3h.008v.008H15V13Zm-3-3h.008v.008H12V10.5Zm0 3h.008v.008H12V13Zm-3-3h.008v.008H9V10.5Zm0 3h.008v.008H9V13Z" />
+            </svg>
+          </div>
+          <h3>Valet Parking</h3>
+          <p>Hassle-free parking managed securely at the main entrance of Roomy Signature Hotel.</p>
+        </div>
+        <div class="amenity-card">
+          <div class="amenity-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.2" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.288 15.038a5.25 5.25 0 0 1 7.424 0M5.106 11.856c3.807-3.808 9.98-3.808 13.788 0M1.924 8.674c5.565-5.565 14.587-5.565 20.152 0M12.53 18.22a.75.75 0 1 1-1.06 0 .75.75 0 0 1 1.06 0Z" />
+            </svg>
+          </div>
+          <h3>High-Speed Wi-Fi</h3>
+          <p>Unlimited high-performance fiber connection optimized for remote corporate workflows.</p>
+        </div>
+        <div class="amenity-card">
+          <div class="amenity-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.2" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.05 9A3.001 3.001 0 1 1 12 12a3 3 0 0 1-1.95-3ZM12 2.25V4.5m0 15v2.25m6.75-11.25h-2.25m-11.25 0H3m14.03-5.03-1.59 1.59M6.56 17.44l-1.59 1.59m12.47 0-1.59-1.59M6.56 6.56l-1.59-1.59" />
+            </svg>
+          </div>
+          <h3>Wheelchair Access</h3>
+          <p>Thoughtfully constructed entrances and seating areas to comfortably serve everyone.</p>
+        </div>
+        <div class="amenity-card">
+          <div class="amenity-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.2" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Z" />
+            </svg>
+          </div>
+          <h3>NFC & Card Payments</h3>
+          <p>Fully supportive of modern, contactless transactions via Credit cards, Debit, or Mobile pay.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SOCIAL PROOF / RATING SECTION -->
+  <section class="section-padding social-proof-section">
+    <div class="container social-proof-content">
+      <div class="stars-wrap">
+        <span class="star">
+          <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+        </span>
+        <span class="star">
+          <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+        </span>
+        <span class="star">
+          <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+        </span>
+        <span class="star">
+          <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+        </span>
+        <span class="star" style="opacity: 0.5;">
+          <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+        </span>
+      </div>
+      <h3 class="review-headline">"Exceptional ambiance, outstanding coffee, and an unbeatably serene study/work dynamic."</h3>
+      <p class="rating-meta">4.5 / 5 Stars based on 755 verified Google reviews</p>
+      
+      <div class="testimonial-carousel">
+        <p class="testimonial-text">"KAF has easily become my second home in Islamabad. The staff knows my order, the aesthetic is flawless, and the coffee is consistently world-class."</p>
+        <p class="testimonial-author">— Ayesha K., Islamabad Resident</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAPS & LOCATION -->
+  <section class="map-section" id="location">
+    <div class="container">
+      <div class="section-title-wrap" style="margin-bottom: 40px;">
+        <span class="section-subtitle">Visit KAF</span>
+        <h2 class="section-title">Block 7, F-6 Markaz</h2>
+      </div>
+    </div>
+    <div class="map-container">
+      <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3318.525547071725!2d73.0694508!3d33.7212003!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x38dfbf9df2000001%3A0x689b703e1e23f038!2sKAF%20Coffee!5e0!3m2!1sen!2spk!4v1700000000000!5m2!1sen!2spk" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col">
+          <a href="#" class="footer-logo">KAF<span>.</span></a>
+          <p>We combine masterfully roasted beans with state-of-the-art hospitality in our boutique cafe interior, delivering the premium coffee ritual Islamabad deserves.</p>
+        </div>
+        <div class="footer-col">
+          <h4>Quick Links</h4>
+          <ul class="footer-links">
+            <li><a href="#experience">The Experience</a></li>
+            <li><a href="#sanctuary">Our Sanctuary</a></li>
+            <li><a href="#amenities">Amenities</a></li>
+            <li><a href="https://wa.me/923100577770?text=Hello%20KAF%20Coffee%2C%20I%20would%20like%20to%20inquire%20about%20a%20reservation." target="_blank">Reservations</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>Find Our Lounge</h4>
+          <div class="footer-contact-item">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" />
+            </svg>
+            <p><a href="https://www.google.com/maps?cid=7539809254763551336" target="_blank">Block 7, Roomy Signature Hotel, Super Market, F-6 Markaz, Islamabad, 44000</a></p>
+          </div>
+          <div class="footer-contact-item">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 0 0 2.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.387a20.373 20.373 0 0 1-9.141-9.141c-.154-.441.012-.928.388-1.21l1.293-.97c.361-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 0 0-1.091-.852H4.5A2.25 2.25 0 0 0 2.25 4.5v2.25Z" />
+            </svg>
+            <p><a href="tel:+923100577770">+92 310 0577770</a></p>
+          </div>
+        </div>
+        <div class="footer-col">
+          <h4>Follow Our Journey</h4>
+          <p>Stay up to date with new coffee roasts, pastry collaborations, and boutique community meetups.</p>
+          <a href="https://instagram.com/kaf_pk?utm_medium=copy_link" class="btn btn-outline" style="border-color: rgba(255,255,255,0.15); color: var(--text-light); text-align: center; display: block;" target="_blank">Instagram Profile</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>&copy; 2024 KAF Coffee. All rights reserved.</p>
+        <p>Atmosphere & Specialty Roasts curated in Islamabad, Pakistan.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- FLOATING WHATSAPP BUTTON -->
+  <a href="https://wa.me/923100577770?text=Hello%20KAF%20Coffee%2C%20I%20would%20like%20to%20inquire%20about%20a%20reservation." class="whatsapp-float" target="_blank" aria-label="Book a table on WhatsApp">
+    <svg viewBox="0 0 24 24">
+      <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008.01c3.202.001 6.212 1.246 8.477 3.514 2.266 2.268 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.502-5.73-1.45L0 24zm6.59-4.846c1.6.95 3.188 1.449 4.625 1.451 5.436 0 9.86-4.37 9.864-9.799.002-2.63-1.023-5.101-2.885-6.965C16.388 1.974 13.921.953 12.01.953 6.574.953 2.15 5.324 2.146 10.75c-.001 1.547.424 3.055 1.229 4.382l-1.01 3.692 3.8-.97zM17.48 14.86c-.29-.145-1.72-.848-1.985-.945-.266-.097-.46-.145-.653.145-.193.291-.748.945-.918 1.139-.17.194-.34.218-.63.073-.29-.145-1.226-.452-2.336-1.44-.863-.77-1.446-1.72-1.616-2.011-.17-.291-.018-.448.127-.592.13-.13.29-.34.436-.51.145-.17.194-.291.291-.485.097-.194.048-.364-.024-.51-.073-.145-.653-1.575-.895-2.156-.236-.57-.496-.49-.653-.497h-.557c-.193 0-.508.073-.774.364-.266.291-1.016.993-1.016 2.422 0 1.43 1.041 2.81 1.187 3.004.145.194 2.05 3.129 4.963 4.385.693.3 1.235.479 1.657.613.696.221 1.33.19 1.83.115.558-.084 1.72-.702 1.962-1.38.242-.678.242-1.259.17-1.38-.072-.121-.266-.194-.556-.339z"/>
+    </svg>
+  </a>
+
+  <!-- INTERACTION SCRIPTS -->
+  <script>
+    // Reveal animation observer
+    const reveals = document.querySelectorAll('.reveal');
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('active');
+        }
+      });
+    }, {
+      threshold: 0.1,
+      rootMargin: "0px 0px -100px 0px"
+    });
+
+    reveals.forEach(reveal => observer.observe(reveal));
+
+    // Sticky header transform on scroll
+    const header = document.getElementById('site-header');
+    window.addEventListener('scroll', () => {
+      if (window.scrollY > 50) {
+        header.classList.add('scrolled');
+      } else {
+        header.classList.remove('scrolled');
+      }
+    });
+
+    // Mobile navigation controller
+    const menuToggle = document.getElementById('menu-toggle');
+    const mobileMenu = document.getElementById('mobile-menu');
+    const menuBackdrop = document.getElementById('menu-backdrop');
+    const mobileLinks = document.querySelectorAll('.mobile-link');
+
+    function toggleMenu() {
+      mobileMenu.classList.toggle('active');
+      menuBackdrop.classList.toggle('active');
+      document.body.classList.toggle('no-scroll');
+    }
+
+    menuToggle.addEventListener('click', toggleMenu);
+    menuBackdrop.addEventListener('click', toggleMenu);
+    mobileLinks.forEach(link => link.addEventListener('click', toggleMenu));
+
+    // Hero title staggered reveal animation
+    const heroTitle = document.getElementById('hero-title');
+    const textContent = heroTitle.textContent;
+    heroTitle.textContent = '';
+    
+    // Split into words for elegant transition
+    textContent.split(' ').forEach((word, index) => {
+      const span = document.createElement('span');
+      span.className = 'word';
+      span.textContent = word + ' ';
+      span.style.animationDelay = `${index * 0.1}s`;
+      heroTitle.appendChild(span);
+    });
+  </script>
+</body>
+</html>
