@@ -478,7 +478,7 @@ function App() {
               <div className="animate-fade-in">
                 <div className="stage-kicker mb-4"><Search size={14} /> Lead Finder</div>
                 <p className="text-[11px] text-zinc-500 mb-4 leading-relaxed">
-                  Search Google Maps for businesses that need a website. Pick one and we'll build it.
+                  Search Google Maps for local businesses. Pick one and we'll build a demo site for them.
                 </p>
 
                 <div className="space-y-2">
@@ -693,7 +693,7 @@ function App() {
                   <div className="flex-1 flex flex-col items-center justify-center text-center p-5">
                     <Loader2 className="spin text-emerald-400 mb-3" size={28} />
                     <h3 className="text-white text-sm font-bold mb-1">Scanning Google Maps...</h3>
-                    <p className="text-[11px] text-zinc-500">Finding businesses without websites</p>
+                    <p className="text-[11px] text-zinc-500">Pulling real businesses from Google Maps</p>
                   </div>
                 ) : leads.length > 0 ? (
                   <>

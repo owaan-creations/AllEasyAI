@@ -114,12 +114,37 @@ function localHtml(lead: any) {
 
 app.post("/api/leads", async (req, res) => {
   const { businessName = "Salon", location = "Pakistan" } = req.body || {};
+
+  // Map common locations to their lat/lng + country code for the API
+  const locationMap: Record<string, { ll: string; gl: string }> = {
+    "karachi":    { ll: "@24.8607,67.0011,12z", gl: "pk" },
+    "lahore":     { ll: "@31.5204,74.3587,12z", gl: "pk" },
+    "islamabad":  { ll: "@33.6844,73.0479,12z", gl: "pk" },
+    "rawalpindi": { ll: "@33.5651,73.0169,12z", gl: "pk" },
+    "faisalabad": { ll: "@31.4504,73.1350,12z", gl: "pk" },
+    "multan":     { ll: "@30.1575,71.5249,12z", gl: "pk" },
+    "peshawar":   { ll: "@34.0151,71.5249,12z", gl: "pk" },
+    "quetta":     { ll: "@30.1798,66.9750,12z", gl: "pk" },
+    "sialkot":    { ll: "@32.4945,74.5229,12z", gl: "pk" },
+    "gujranwala": { ll: "@32.1877,74.1945,12z", gl: "pk" },
+    "new york":   { ll: "@40.7128,-74.0060,12z", gl: "us" },
+    "los angeles":{ ll: "@34.0522,-118.2437,12z", gl: "us" },
+    "chicago":    { ll: "@41.8781,-87.6298,12z", gl: "us" },
+    "houston":    { ll: "@29.7604,-95.3698,12z", gl: "us" },
+    "london":     { ll: "@51.5074,-0.1278,12z", gl: "uk" },
+    "dubai":      { ll: "@25.2048,55.2708,12z", gl: "ae" },
+    "default":    { ll: "@30.3753,69.3451,6z", gl: "pk" },
+  };
+
+  const locKey = location.trim().toLowerCase();
+  const locData = locationMap[locKey] || locationMap["default"];
   const searchQuery = `${businessName} in ${location}`;
 
   try {
     console.log("\n" + "═".repeat(55));
     console.log("  🔍 Google Maps Extractor API");
     console.log(`  📍 Search: "${searchQuery}"`);
+    console.log(`  🌐 Coords: ${locData.ll} | Country: ${locData.gl}`);
     console.log("═".repeat(55));
 
     const apiKey = "0TVhWSTodWAMZSanqPTzsmqqPrDBChzMuLPF3h1J9FHQZrJ7";
@@ -132,19 +157,31 @@ app.post("/api/leads", async (req, res) => {
       body: JSON.stringify({
         q: searchQuery,
         page: 1,
+        ll: locData.ll,
         hl: "en",
-        gl: "us",
+        gl: locData.gl,
         extra: true,
       }),
     });
 
+    const rawBody = await response.text();
+    console.log(`  📦 Response status: ${response.status}`);
+    console.log(`  📦 Response body (first 500 chars): ${rawBody.slice(0, 500)}`);
+
     if (!response.ok) {
-      throw new Error(`Maps API returned ${response.status}`);
+      throw new Error(`Maps API returned ${response.status}: ${rawBody.slice(0, 200)}`);
     }
 
-    const data = await response.json();
-    const results = data.results || data.data || data.items || [];
-    console.log(`  📋 API returned ${results.length} raw results`);
+    let data: any;
+    try {
+      data = JSON.parse(rawBody);
+    } catch {
+      throw new Error("Invalid JSON from Maps API");
+    }
+
+    // The API may return results under different keys
+    const results = data.local_results || data.results || data.data || data.items || data.places || [];
+    console.log(`  📋 Parsed ${results.length} results (keys: ${Object.keys(data).join(", ")})`);
 
     const leads: any[] = [];
     const seen = new Set<string>();
@@ -152,7 +189,7 @@ app.post("/api/leads", async (req, res) => {
     for (const item of results) {
       if (leads.length >= 10) break;
 
-      const name = item.name || item.title || "";
+      const name = item.title || item.name || "";
       const phone = (item.phone || item.telephone || item.primary_phone || "").toString().trim();
       const address = item.address || item.vicinity || item.formatted_address || "";
       const category = item.category || item.type || item.primary_category || businessName;
@@ -181,10 +218,10 @@ app.post("/api/leads", async (req, res) => {
         website,
         socials: [],
         notes: [
-          website ? "Has website" : "No custom website",
+          website ? `Has site: ${website}` : "",
           "WhatsApp outreach ready",
           `Rating: ${rating || "N/A"}`,
-        ],
+        ].filter(Boolean),
         score: Math.floor(85 + Math.random() * 13),
       });
     }
@@ -197,8 +234,8 @@ app.post("/api/leads", async (req, res) => {
       return res.json({ leads, source: "gmaps-extractor" });
     }
 
-    console.log("\n  ❌ No leads found in API response\n");
-    res.status(404).json({ error: "No leads found. Try a different niche or location.", leads: [] });
+    console.log("\n  ❌ No leads with phone numbers found in response\n");
+    res.status(404).json({ error: "No leads found. The API returned results but none had phone numbers. Try a different niche or location.", leads: [] });
   } catch (err: any) {
     console.error("\n  ❌ Error:", err.message, "\n");
     res.status(500).json({ error: err.message, leads: [] });
