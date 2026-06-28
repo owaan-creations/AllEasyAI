@@ -196,10 +196,11 @@ export default function LandingPage({ onNavigate }: { onNavigate: (path: string)
 
   useEffect(() => { window.scrollTo(0, 0); }, []);
 
-  const handleNav = useCallback((path: string) => {
+  const scrollTo = useCallback((id: string) => {
     setMobileMenu(false);
-    onNavigate(path);
-  }, [onNavigate]);
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, []);
 
   return (
     <div className="lp-root">
@@ -209,19 +210,19 @@ export default function LandingPage({ onNavigate }: { onNavigate: (path: string)
       {/* ══════════ NAV ══════════ */}
       <nav className="lp-nav">
         <div className="lp-nav-inner">
-          <div className="lp-nav-brand" onClick={() => handleNav('/')}>
+          <div className="lp-nav-brand" style={{ cursor: 'pointer' }} onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
             <span className="lp-nav-logo">⚡</span>
             <span className="lp-nav-name">AllEasy<span className="lp-nav-dot">.ai</span></span>
           </div>
           <div className="lp-nav-links">
-            <a href="#features">Features</a>
-            <a href="#how-it-works">How It Works</a>
-            <a href="#pricing">Pricing</a>
-            <a href="#faq">FAQ</a>
+            <a href="#features" onClick={(e) => { e.preventDefault(); scrollTo('features'); }}>Features</a>
+            <a href="#how-it-works" onClick={(e) => { e.preventDefault(); scrollTo('how-it-works'); }}>How It Works</a>
+            <a href="#pricing" onClick={(e) => { e.preventDefault(); scrollTo('pricing'); }}>Pricing</a>
+            <a href="#faq" onClick={(e) => { e.preventDefault(); scrollTo('faq'); }}>FAQ</a>
           </div>
           <div className="lp-nav-actions">
-            <button className="lp-btn lp-btn-ghost" onClick={() => handleNav('/app')}>Log In</button>
-            <button className="lp-btn lp-btn-primary" onClick={() => handleNav('/app')}>Get Started Free</button>
+            <button className="lp-btn lp-btn-ghost" onClick={() => onNavigate('/app')}>Log In</button>
+            <button className="lp-btn lp-btn-primary" onClick={() => onNavigate('/app')}>Get Started Free</button>
           </div>
           <button className="lp-nav-hamburger" onClick={() => setMobileMenu(!mobileMenu)}>
             <span /><span /><span />
@@ -229,11 +230,11 @@ export default function LandingPage({ onNavigate }: { onNavigate: (path: string)
         </div>
         {mobileMenu && (
           <div className="lp-mobile-menu">
-            <a href="#features" onClick={() => setMobileMenu(false)}>Features</a>
-            <a href="#how-it-works" onClick={() => setMobileMenu(false)}>How It Works</a>
-            <a href="#pricing" onClick={() => setMobileMenu(false)}>Pricing</a>
-            <a href="#faq" onClick={() => setMobileMenu(false)}>FAQ</a>
-            <button className="lp-btn lp-btn-primary" onClick={() => handleNav('/app')}>Get Started Free</button>
+            <a href="#features" onClick={(e) => { e.preventDefault(); scrollTo('features'); }}>Features</a>
+            <a href="#how-it-works" onClick={(e) => { e.preventDefault(); scrollTo('how-it-works'); }}>How It Works</a>
+            <a href="#pricing" onClick={(e) => { e.preventDefault(); scrollTo('pricing'); }}>Pricing</a>
+            <a href="#faq" onClick={(e) => { e.preventDefault(); scrollTo('faq'); }}>FAQ</a>
+            <button className="lp-btn lp-btn-primary" onClick={() => onNavigate('/app')}>Get Started Free</button>
           </div>
         )}
       </nav>
@@ -265,7 +266,7 @@ export default function LandingPage({ onNavigate }: { onNavigate: (path: string)
           </TextReveal>
           <TextReveal delay={300}>
             <div className="lp-hero-ctas">
-              <button className="lp-btn lp-btn-primary lp-btn-lg" onClick={() => handleNav('/app')}>
+              <button className="lp-btn lp-btn-primary lp-btn-lg" onClick={() => onNavigate('/app')}>
                 Get Started Free
                 <span className="lp-btn-arrow">→</span>
               </button>
@@ -470,7 +471,7 @@ export default function LandingPage({ onNavigate }: { onNavigate: (path: string)
                       {p.features.map(f => <li key={f}>{f}</li>)}
                     </ul>
                     <button className={`lp-btn lp-btn-block ${p.popular ? 'lp-btn-primary' : 'lp-btn-outline'}`}
-                      onClick={() => handleNav('/app')}>
+                      onClick={() => onNavigate('/app')}>
                       {p.key === 'free' ? 'Get Started Free' : 'Coming Soon'}
                     </button>
                   </div>
@@ -525,7 +526,7 @@ export default function LandingPage({ onNavigate }: { onNavigate: (path: string)
           </TextReveal>
           <TextReveal delay={200}>
             <div className="lp-hero-ctas">
-              <button className="lp-btn lp-btn-primary lp-btn-lg" onClick={() => handleNav('/app')}>
+              <button className="lp-btn lp-btn-primary lp-btn-lg" onClick={() => onNavigate('/app')}>
                 Get Started Free
                 <span className="lp-btn-arrow">→</span>
               </button>
