@@ -66,7 +66,7 @@ export default function Iridescence({
   useEffect(() => {
     if (!ctnDom.current) return;
     const ctn = ctnDom.current;
-    const renderer = new Renderer();
+    const renderer = new Renderer({ preserveDrawingBuffer: true });
     const gl = renderer.gl;
     gl.clearColor(0.035, 0.035, 0.043, 1);
 

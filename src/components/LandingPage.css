@@ -221,6 +221,7 @@ section[id] { scroll-margin-top: 80px; }
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  background: #09090b;
 }
 .lp-hero-iridescence {
   position: absolute;

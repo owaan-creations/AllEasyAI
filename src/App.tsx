@@ -31,7 +31,7 @@ import {
 } from "lucide-react";
 import React, { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { auth, googleProvider } from "./lib/firebase";
-import { signInWithRedirect, onAuthStateChanged, signOut, User } from "firebase/auth";
+import { signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut, User } from "firebase/auth";
 import { PLANS, PLAN_ORDER, getPlanLimits, nextPlan, getLimitMessage, PlanKey } from "./lib/plans";
 import BlurText from "./components/reactbits/BlurText";
 import Ferrofluid from "./components/Ferrofluid";
@@ -199,6 +199,7 @@ function App() {
 
   // ── AUTH STATE ──
   useEffect(() => {
+    getRedirectResult(auth).catch(() => {});
     const unsub = onAuthStateChanged(auth, async (u) => {
       setUser(u);
       setAuthLoading(false);
@@ -387,7 +388,7 @@ function App() {
     if (googleSigningIn) return;
     setGoogleSigningIn(true);
     try {
-      await signInWithRedirect(auth, googleProvider);
+      await signInWithPopup(auth, googleProvider);
       setShowLoginModal(false);
       setToast("Signed in successfully!");
     } catch (e: any) {
@@ -397,6 +398,8 @@ function App() {
         ? "Domain not authorized. Check Firebase Console."
         : e.code === "auth/network-request-failed"
         ? "Network error. Check your connection."
+        : e.code === "auth/popup-blocked"
+        ? "Popup blocked. Allow popups for this site."
         : "Sign-in failed. Try again.";
       setToast(msg);
     } finally {
