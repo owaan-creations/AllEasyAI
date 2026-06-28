@@ -151,7 +151,7 @@ function FloatingParticle({ index }: { index: number; key?: React.Key }) {
 
 const FEATURES = [
   { icon: '🔍', title: 'AI Lead Generation', desc: 'Find local businesses instantly. Enter any niche + city, get phone numbers, addresses, and Google Maps data in seconds.' },
-  { icon: '🌐', title: 'AI Website Builder', desc: 'One-click professional websites for any business. Custom design, SEO-optimized, mobile-ready. No coding needed.' },
+  { icon: '🌐', title: 'AI Website Builder', desc: 'Generate professional websites for any business type with one click. Custom design, SEO-optimized, mobile-ready. No coding needed at all.' },
   { icon: '📞', title: 'AI Cold Call Practice', desc: 'Practice real sales conversations with AI. Get scored on tone, objection handling, and closing. English male voice, real-time feedback.' },
   { icon: '✏️', title: 'AI Site Editor', desc: 'Chat to edit your published sites. Change colors, text, layouts — just tell the AI what you want. Changes go live instantly.' },
   { icon: '📊', title: 'Dashboard & Analytics', desc: 'Track leads, sites, calls, and edits in one place. See your progress, limits, and usage at a glance.' },
