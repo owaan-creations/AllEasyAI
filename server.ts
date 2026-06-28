@@ -714,6 +714,9 @@ async function start() {
     // Static assets from dist (CSS, JS, images)
     app.use("/assets", express.static(path.join(dist, "assets")));
 
+    // Serve root static files (sw.js, favicon, etc.)
+    app.use(express.static(dist, { index: false }));
+
     // Serve uploaded site files
     app.use("/sites", express.static(path.join(process.cwd(), "public", "sites")));
 
