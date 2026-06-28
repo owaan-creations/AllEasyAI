@@ -37,7 +37,6 @@ import BlurText from "./components/reactbits/BlurText";
 import Ferrofluid from "./components/Ferrofluid";
 import LandingPage from "./components/LandingPage";
 import MonetagAd from "./components/MonetagAd";
-import StickyBanner from "./components/StickyBanner";
 
 type Lead = {
   id: string;
@@ -1010,14 +1009,11 @@ function App() {
                   </div>
                 </div>
 
-                {/* Free User Ads */}
+                {/* Free User Ads — In-Page Push notification only */}
                 {user && userPlan === "free" && (
-                  <>
-                    <div className="dashboard-section">
-                      <MonetagAd zoneId="254341" />
-                    </div>
-                    <StickyBanner />
-                  </>
+                  <div className="dashboard-section">
+                    <MonetagAd zoneId="11212939" />
+                  </div>
                 )}
 
                 {/* Your Sites */}

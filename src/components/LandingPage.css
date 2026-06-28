@@ -1034,3 +1034,56 @@ section[id] { scroll-margin-top: 80px; }
 @media (max-width: 480px) {
   .lp-footer-grid { grid-template-columns: 1fr; }
 }
+
+/* Ad Popup */
+.lp-ad-popup {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(4px);
+  animation: fadeIn 0.2s ease;
+}
+.lp-ad-popup-inner {
+  position: relative;
+  background: #18181b;
+  border: 1px solid #27272a;
+  border-radius: 12px;
+  padding: 16px;
+  max-width: 420px;
+  width: 90%;
+  text-align: center;
+}
+.lp-ad-popup-content {
+  min-height: 200px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.lp-ad-popup-content:empty::after {
+  content: 'Loading...';
+  color: #71717a;
+  font-size: 13px;
+}
+.lp-ad-popup-skip {
+  margin-top: 12px;
+  padding: 8px 20px;
+  background: transparent;
+  border: 1px solid #3f3f46;
+  border-radius: 8px;
+  color: #a1a1aa;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.lp-ad-popup-skip:hover {
+  border-color: #6366f1;
+  color: #fff;
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
