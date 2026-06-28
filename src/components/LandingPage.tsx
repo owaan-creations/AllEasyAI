@@ -253,7 +253,7 @@ export default function LandingPage({ onNavigate }: { onNavigate: (path: string)
       {/* ══════════ HERO ══════════ */}
       <section className="lp-hero">
         <div className="lp-hero-aurora">
-          <Aurora colorStops={['#6366f1', '#a855f7', '#ec4899']} speed={0.5} amplitude={1.0} blend={0.5} />
+          <Aurora colorStops={['#6366f1', '#a855f7', '#ec4899']} speed={1.5} amplitude={1.2} blend={0.6} />
         </div>
         <div className="lp-hero-overlay" />
         <div className="lp-hero-particles">
@@ -503,7 +503,7 @@ export default function LandingPage({ onNavigate }: { onNavigate: (path: string)
       {/* ══════════ CTA ══════════ */}
       <section className="lp-section lp-cta-section">
         <div className="lp-cta-aurora">
-          <Aurora colorStops={['#6366f1', '#a855f7', '#ec4899']} speed={0.4} amplitude={0.8} blend={0.5} />
+          <Aurora colorStops={['#6366f1', '#a855f7', '#ec4899']} speed={1.2} amplitude={1.0} blend={0.6} />
         </div>
         <div className="lp-cta-overlay" />
         <div className="lp-container lp-cta-content">
