@@ -6,10 +6,12 @@ export interface PlanLimits {
   sitesLive: number;
   callMinutesPerDay: number;
   editsPerSite: number;
+  maxLeadsPerSearch: number;
   siteModel: string;
   editModel: string;
   promptModel: string;
   voiceModel: string;
+  leadModel: string;
   codeDownload: boolean;
   prioritySupport: boolean;
   featureRequests: boolean;
@@ -26,10 +28,12 @@ export const PLANS: Record<PlanKey, { name: string; price: string; priceNum: num
       sitesLive: 1,
       callMinutesPerDay: 3,
       editsPerSite: 0,
-      siteModel: "gemini-3.1-flash-lite",
-      editModel: "gemini-3.1-flash-lite",
-      promptModel: "gemini-3.1-flash-lite",
+      maxLeadsPerSearch: 3,
+      siteModel: "gemini-2.5-flash-lite",
+      editModel: "gemini-2.5-flash-lite",
+      promptModel: "gemini-2.5-flash-lite",
       voiceModel: "gemini-3-flash-live",
+      leadModel: "gemini-2-flash",
       codeDownload: false,
       prioritySupport: false,
       featureRequests: false,
@@ -45,10 +49,12 @@ export const PLANS: Record<PlanKey, { name: string; price: string; priceNum: num
       sitesLive: 11,
       callMinutesPerDay: 40,
       editsPerSite: 3,
-      siteModel: "gemini-3-flash",
-      editModel: "gemini-3.1-flash-lite",
-      promptModel: "gemini-3.5-flash",
+      maxLeadsPerSearch: 20,
+      siteModel: "gemini-2.5-flash",
+      editModel: "gemini-2.5-flash-lite",
+      promptModel: "gemini-2.5-flash",
       voiceModel: "gemini-3-flash-live",
+      leadModel: "gemini-2.5-flash-lite",
       codeDownload: true,
       prioritySupport: true,
       featureRequests: true,
@@ -64,10 +70,12 @@ export const PLANS: Record<PlanKey, { name: string; price: string; priceNum: num
       sitesLive: 25,
       callMinutesPerDay: 90,
       editsPerSite: 10,
-      siteModel: "gemini-3.5-flash",
-      editModel: "gemini-3.1-flash-lite",
-      promptModel: "gemini-3.5-flash",
+      maxLeadsPerSearch: 20,
+      siteModel: "gemini-2.5-flash",
+      editModel: "gemini-2.5-flash-lite",
+      promptModel: "gemini-2.5-flash",
       voiceModel: "gemini-3-flash-live",
+      leadModel: "gemini-2.5-flash",
       codeDownload: true,
       prioritySupport: true,
       featureRequests: true,
@@ -83,10 +91,12 @@ export const PLANS: Record<PlanKey, { name: string; price: string; priceNum: num
       sitesLive: 999999,
       callMinutesPerDay: 999999,
       editsPerSite: 999999,
-      siteModel: "gemini-3.5-flash",
+      maxLeadsPerSearch: 20,
+      siteModel: "gemini-3.1-flash-lite",
       editModel: "gemini-3.1-flash-lite",
       promptModel: "gemini-3.5-flash",
       voiceModel: "gemini-3-flash-live",
+      leadModel: "gemini-3.1-flash-lite",
       codeDownload: true,
       prioritySupport: true,
       featureRequests: true,

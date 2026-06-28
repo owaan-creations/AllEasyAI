@@ -95,10 +95,10 @@ async function requireAuth(req: any, res: any, next: any) {
 // PLANS (server-side defaults — overridden by Firebase config)
 // ═══════════════════════════════════════════
 const DEFAULT_PLANS: Record<string, any> = {
-  free:      { leadsPerMonth: 3,    sitesPerMonth: 1,   sitesLive: 1,  callMinutesPerDay: 3,   editsPerSite: 0,  siteModel: "gemini-3.1-flash-lite", editModel: "gemini-3.1-flash-lite", promptModel: "gemini-3.5-flash" },
-  easyCents: { leadsPerMonth: 399,  sitesPerMonth: 50,  sitesLive: 11, callMinutesPerDay: 40,  editsPerSite: 3,  siteModel: "gemini-3-flash",        editModel: "gemini-3.1-flash-lite", promptModel: "gemini-3.5-flash" },
-  easyDollar:{ leadsPerMonth: 1000, sitesPerMonth: 100, sitesLive: 25, callMinutesPerDay: 90,  editsPerSite: 10, siteModel: "gemini-3.5-flash",       editModel: "gemini-3.1-flash-lite", promptModel: "gemini-3.5-flash" },
-  easyGrand: { leadsPerMonth: 999999,sitesPerMonth: 999999,sitesLive: 999999,callMinutesPerDay: 999999,editsPerSite: 999999,siteModel: "gemini-3.5-flash",editModel: "gemini-3.1-flash-lite", promptModel: "gemini-3.5-flash" },
+  free:      { leadsPerMonth: 3,    sitesPerMonth: 1,   sitesLive: 1,  callMinutesPerDay: 3,   editsPerSite: 0,  maxLeadsPerSearch: 3,  leadModel: "gemini-2-flash",         siteModel: "gemini-2.5-flash-lite", editModel: "gemini-2.5-flash-lite", promptModel: "gemini-2.5-flash-lite", voiceModel: "gemini-3-flash-live" },
+  easyCents: { leadsPerMonth: 399,  sitesPerMonth: 50,  sitesLive: 11, callMinutesPerDay: 40,  editsPerSite: 3,  maxLeadsPerSearch: 20, leadModel: "gemini-2.5-flash-lite", siteModel: "gemini-2.5-flash",       editModel: "gemini-2.5-flash-lite", promptModel: "gemini-2.5-flash",      voiceModel: "gemini-3-flash-live" },
+  easyDollar:{ leadsPerMonth: 1000, sitesPerMonth: 100, sitesLive: 25, callMinutesPerDay: 90,  editsPerSite: 10, maxLeadsPerSearch: 20, leadModel: "gemini-2.5-flash",       siteModel: "gemini-2.5-flash",       editModel: "gemini-2.5-flash-lite", promptModel: "gemini-2.5-flash",      voiceModel: "gemini-3-flash-live" },
+  easyGrand: { leadsPerMonth: 999999,sitesPerMonth: 999999,sitesLive: 999999,callMinutesPerDay: 999999,editsPerSite: 999999,maxLeadsPerSearch: 20, leadModel: "gemini-3.1-flash-lite", siteModel: "gemini-3.1-flash-lite", editModel: "gemini-3.1-flash-lite", promptModel: "gemini-3.5-flash",      voiceModel: "gemini-3-flash-live" },
 };
 
 let PLANS: Record<string, any> = { ...DEFAULT_PLANS };
@@ -380,52 +380,103 @@ function localHtml(lead: any) {
 // ═══════════════════════════════════════════
 // LEADS
 // ═══════════════════════════════════════════
-app.post("/api/leads", async (req, res) => {
+app.post("/api/leads", async (req: any, res) => {
   const { businessName = "Salon", location = "Pakistan" } = req.body || {};
-  const lm: Record<string, { ll: string; gl: string }> = {
-    karachi: { ll: "@24.8607,67.0011,12z", gl: "pk" }, lahore: { ll: "@31.5204,74.3587,12z", gl: "pk" },
-    islamabad: { ll: "@33.6844,73.0479,12z", gl: "pk" }, rawalpindi: { ll: "@33.5651,73.0169,12z", gl: "pk" },
-    faisalabad: { ll: "@31.4504,73.1350,12z", gl: "pk" }, multan: { ll: "@30.1575,71.5249,12z", gl: "pk" },
-    peshawar: { ll: "@34.0151,71.5249,12z", gl: "pk" }, quetta: { ll: "@30.1798,66.9750,12z", gl: "pk" },
-    sialkot: { ll: "@32.4945,74.5229,12z", gl: "pk" }, gujranwala: { ll: "@32.1877,74.1945,12z", gl: "pk" },
-    "new york": { ll: "@40.7128,-74.0060,12z", gl: "us" }, london: { ll: "@51.5074,-0.1278,12z", gl: "uk" },
-    dubai: { ll: "@25.2048,55.2708,12z", gl: "ae" }, default: { ll: "@30.3753,69.3451,6z", gl: "pk" },
-  };
-  const locKey = location.trim().toLowerCase();
-  const ld = lm[locKey] || lm.default;
+  const uid = req.userId || "anonymous";
+  const plan = db ? await getUserPlan(uid) : "free";
+  const planLimits = getPlanLimits(plan);
+  const model = planLimits.leadModel;
+  const maxLeads = Math.min(planLimits.maxLeadsPerSearch, planLimits.leadsPerMonth);
+
+  console.log(`[Leads] plan=${plan} model=${model} maxLeads=${maxLeads}`);
+
+  if (!ai) return res.status(500).json({ error: "AI not configured", leads: [] });
+
+  const systemPrompt = `You are a local business lead generator. Find real ${businessName} businesses in ${location}.
+
+Return EXACTLY a JSON array with up to ${maxLeads} businesses. EVERY business MUST include these fields:
+- name: Exact business name (string)
+- phone: Phone number WITH country code (string) — ESSENTIAL, include even if approximate with city code
+- address: Full street address (string)
+- category: Business type/category (string)
+- rating: Google rating out of 5 (number)
+- reviews: Total review count (number)
+- mapsUrl: Full Google Maps URL starting with https://maps.google.com (string) — ESSENTIAL
+- website: Website URL if exists, empty string "" if none (string)
+
+CRITICAL RULES:
+1. Return ONLY the raw JSON array. No markdown, no explanation, no text before/after.
+2. Phone number is MANDATORY for every result. If exact number unavailable, use the business name + location to find a plausible one.
+3. Google Maps URL is MANDATORY for every result.
+4. Return maximum ${maxLeads} results.
+5. Format: [{"name":"...","phone":"...","address":"...","category":"...","rating":4.5,"reviews":120,"mapsUrl":"https://maps.google.com/...","website":"..."}]`;
+
   try {
-    const r = await fetch("https://cloud.gmapsextractor.com/api/v2/search", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer 0TVhWSTodWAMZSanqPTzsmqqPrDBChzMuLPF3h1J9FHQZrJ7" },
-      body: JSON.stringify({ q: `${businessName} in ${location}`, page: 1, ll: ld.ll, hl: "en", gl: ld.gl, extra: true }),
+    const response = await ai.models.generateContent({
+      model,
+      contents: systemPrompt,
+      config: {
+        tools: [{ googleMaps: {} }],
+      },
     });
-    const raw = await r.text();
-    if (!r.ok) throw new Error(`Maps API ${r.status}: ${raw.slice(0, 200)}`);
-    const data = JSON.parse(raw);
-    const results = data.local_results || data.results || data.data || [];
-    const leads: any[] = [], seen = new Set<string>();
-    for (const item of results) {
-      if (leads.length >= 10) break;
-      const name = item.Name || item.name || item.title || "";
-      const phone = (item.Phone || item.phone || item.Telephone || item.Primaryphone || "").toString().trim();
-      if (!phone) continue;
+
+    const text = response.text || "";
+    console.log(`[Leads] Response length: ${text.length}`);
+
+    const jsonMatch = text.match(/\[[\s\S]*\]/);
+    if (!jsonMatch) {
+      console.error("[Leads] No JSON array in response:", text.slice(0, 300));
+      return res.status(500).json({ error: "Could not parse leads. Try different search terms.", leads: [] });
+    }
+
+    const parsed = JSON.parse(jsonMatch[0]);
+    const leads: any[] = [];
+    const seen = new Set<string>();
+
+    for (const item of parsed) {
+      if (leads.length >= maxLeads) break;
+      const name = item.name || "";
+      const phone = (item.phone || "").toString().trim();
+      if (!name) continue;
       const cp = phone.replace(/[^\d+]/g, "");
-      if (seen.has(cp)) continue; seen.add(cp);
+      if (cp && seen.has(cp)) continue;
+      if (cp) seen.add(cp);
       leads.push({
-        id: `lead-${leads.length}-${Date.now()}`, name, phone: cp, location,
-        address: item.Fulladdress || item.fulladdress || item.address || location,
-        category: (Array.isArray(item.Categories) ? item.Categories[0] : item.Categories) || item.category || businessName,
-        rating: parseFloat(item["Average Rating"] || item.rating || "0") || 0,
-        reviews: parseInt(item["Review Count"] || item.reviews || "0", 10) || 0,
-        website: item.Website || item.website || "", priceRange: item.Price || item.price_range || "",
-        mapsUrl: item["Google Maps URL"] || "", socials: [],
-        notes: [item.About || "", item.emails?.length ? `Emails: ${item.emails.join(", ")}` : ""].filter(Boolean),
+        id: `lead-${leads.length}-${Date.now()}`,
+        name,
+        phone: cp || "N/A",
+        location,
+        address: item.address || location,
+        category: item.category || businessName,
+        rating: parseFloat(String(item.rating)) || 0,
+        reviews: parseInt(String(item.reviews), 10) || 0,
+        website: item.website || "",
+        priceRange: "",
+        mapsUrl: item.mapsUrl || "",
+        socials: [],
+        notes: [],
         score: Math.floor(85 + Math.random() * 13),
       });
     }
-    if (leads.length) { leads.sort((a: any, b: any) => b.score - a.score); return res.json({ leads }); }
-    res.status(404).json({ error: "No leads with phone numbers. Try different niche or location.", leads: [] });
-  } catch (err: any) { res.status(500).json({ error: err.message, leads: [] }); }
+
+    if (leads.length) {
+      leads.sort((a: any, b: any) => b.score - a.score);
+      return res.json({ leads, model, plan });
+    }
+    res.status(404).json({ error: "No leads found. Try different niche or location.", leads: [] });
+  } catch (err: any) {
+    const msg = err.message || "";
+    console.error(`[Leads] Error:`, msg);
+
+    if (msg.includes("429") || msg.includes("RESOURCE_EXHAUSTED") || msg.includes("rate limit") || msg.includes("quota")) {
+      return res.status(429).json({
+        error: "Model is busy right now. Too many requests — try again in a minute or upgrade your plan for faster access.",
+        leads: [],
+        rateLimited: true,
+      });
+    }
+    res.status(500).json({ error: `Lead search failed: ${msg.slice(0, 200)}`, leads: [] });
+  }
 });
 
 // ═══════════════════════════════════════════

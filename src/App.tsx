@@ -424,6 +424,13 @@ function App() {
     try {
       const response = await fetch("/api/leads", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ businessName: searchQuery.trim(), location: searchLocation.trim() || "Pakistan" }) });
       const data = await response.json();
+
+      if (data.rateLimited) {
+        setToast("Too many requests right now. Models are busy — try again in a minute.");
+        setSearchStatus("error");
+        return;
+      }
+
       if (data.leads && data.leads.length > 0) {
         const limited = data.leads.slice(0, maxLeads);
         setLeads(limited);
@@ -1177,7 +1184,7 @@ function App() {
                   <div className="minimal-field">
                     <label>How many leads? <span className="text-[var(--ink-muted)]">(max {limits.leadsPerMonth >= 999999 ? "∞" : limits.leadsPerMonth - usage.leadsUsed} left)</span></label>
                     <div className="flex items-center gap-2">
-                      {[1, 3, 5, 10].filter(n => n <= limits.leadsPerMonth).map(n => (
+                      {[1, 3, 5, 10, 20].filter(n => n <= Math.min(limits.maxLeadsPerSearch, limits.leadsPerMonth - usage.leadsUsed)).map(n => (
                         <button key={n} className={`flex-1 py-2 rounded-lg text-xs font-semibold border transition-all ${searchCount === n ? "bg-[var(--accent)] text-white border-[var(--accent)]" : "bg-[var(--surface)] text-[var(--ink-secondary)] border-[var(--border)] hover:border-[var(--accent-border)]"}`} onClick={() => setSearchCount(n)}>{n}</button>
                       ))}
                     </div>
