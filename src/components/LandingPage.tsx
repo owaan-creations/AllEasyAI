@@ -62,7 +62,8 @@ function MouseGlow() {
       if (!rafRef.current) {
         rafRef.current = requestAnimationFrame(() => {
           if (glowRef.current) {
-            glowRef.current.style.transform = `translate(${posRef.current.x}px, ${posRef.current.y}px)`;
+            glowRef.current.style.left = `${posRef.current.x}px`;
+            glowRef.current.style.top = `${posRef.current.y}px`;
           }
           rafRef.current = 0;
         });

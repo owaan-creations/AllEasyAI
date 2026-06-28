@@ -593,16 +593,15 @@ section[id] { scroll-margin-top: 80px; }
 .lp-showcase-preview {
   padding: 0;
   display: block;
-  min-height: 260px;
+  min-height: 380px;
   overflow: hidden;
   background: #09090b;
   position: relative;
 }
 .lp-showcase-iframe {
   width: 100%;
-  height: 260px;
+  height: 380px;
   border: none;
-  pointer-events: none;
   display: block;
 }
 .lp-showcase-img {
