@@ -607,7 +607,7 @@ app.post("/api/summarize", async (req, res) => {
 });
 
 // ═══════════════════════════════════════════
-// WEBSOCKET — Voice (always gemini-3.1-flash-live-preview)
+// WEBSOCKET — Voice (always gemini-3-flash-live)
 // ═══════════════════════════════════════════
 wss.on("connection", (clientWs: WebSocket) => {
   let session: any = null, connecting = false;
@@ -620,7 +620,7 @@ wss.on("connection", (clientWs: WebSocket) => {
         connecting = true;
         try {
           session = await ai.live.connect({
-            model: "gemini-3.1-flash-live-preview",
+            model: "gemini-3-flash-live",
             config: {
               responseModalities: [Modality.AUDIO],
               speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: data.config?.voiceName || "Puck" } } },
