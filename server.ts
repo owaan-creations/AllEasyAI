@@ -95,10 +95,10 @@ async function requireAuth(req: any, res: any, next: any) {
 // PLANS (server-side defaults — overridden by Firebase config)
 // ═══════════════════════════════════════════
 const DEFAULT_PLANS: Record<string, any> = {
-  free:      { leadsPerMonth: 3,    sitesPerMonth: 1,   sitesLive: 1,  callMinutesPerDay: 3,   editsPerSite: 0,  maxLeadsPerSearch: 3,  leadModel: "gemini-2-flash",         siteModel: "gemini-2.5-flash-lite", editModel: "gemini-2.5-flash-lite", promptModel: "gemini-2.5-flash-lite", voiceModel: "gemini-3-flash-live" },
-  easyCents: { leadsPerMonth: 399,  sitesPerMonth: 50,  sitesLive: 11, callMinutesPerDay: 40,  editsPerSite: 3,  maxLeadsPerSearch: 20, leadModel: "gemini-2.5-flash-lite", siteModel: "gemini-2.5-flash",       editModel: "gemini-2.5-flash-lite", promptModel: "gemini-2.5-flash",      voiceModel: "gemini-3-flash-live" },
-  easyDollar:{ leadsPerMonth: 1000, sitesPerMonth: 100, sitesLive: 25, callMinutesPerDay: 90,  editsPerSite: 10, maxLeadsPerSearch: 20, leadModel: "gemini-2.5-flash",       siteModel: "gemini-2.5-flash",       editModel: "gemini-2.5-flash-lite", promptModel: "gemini-2.5-flash",      voiceModel: "gemini-3-flash-live" },
-  easyGrand: { leadsPerMonth: 999999,sitesPerMonth: 999999,sitesLive: 999999,callMinutesPerDay: 999999,editsPerSite: 999999,maxLeadsPerSearch: 20, leadModel: "gemini-3.1-flash-lite", siteModel: "gemini-3.1-flash-lite", editModel: "gemini-3.1-flash-lite", promptModel: "gemini-3.5-flash",      voiceModel: "gemini-3-flash-live" },
+  free:      { leadsPerMonth: 3,    sitesPerMonth: 1,   sitesLive: 1,  callMinutesPerDay: 3,   editsPerSite: 0,  maxLeadsPerSearch: 3,  leadModel: "gemini-3.1-flash-lite", siteModel: "gemini-3.1-flash-lite", editModel: "gemini-3.1-flash-lite", promptModel: "gemini-3.1-flash-lite", voiceModel: "gemini-3-flash-live", fallbackLeadModel: "gemini-3-flash-preview" },
+  easyCents: { leadsPerMonth: 399,  sitesPerMonth: 50,  sitesLive: 11, callMinutesPerDay: 40,  editsPerSite: 3,  maxLeadsPerSearch: 20, leadModel: "gemini-3.1-flash-lite", siteModel: "gemini-3-flash-preview", editModel: "gemini-3.1-flash-lite", promptModel: "gemini-3-flash-preview", voiceModel: "gemini-3-flash-live", fallbackLeadModel: "gemini-3-flash-preview" },
+  easyDollar:{ leadsPerMonth: 1000, sitesPerMonth: 100, sitesLive: 25, callMinutesPerDay: 90,  editsPerSite: 10, maxLeadsPerSearch: 20, leadModel: "gemini-3-flash-preview", siteModel: "gemini-3-flash-preview", editModel: "gemini-3.1-flash-lite", promptModel: "gemini-3-flash-preview", voiceModel: "gemini-3-flash-live", fallbackLeadModel: "gemini-3.5-flash" },
+  easyGrand: { leadsPerMonth: 999999,sitesPerMonth: 999999,sitesLive: 999999,callMinutesPerDay: 999999,editsPerSite: 999999,maxLeadsPerSearch: 20, leadModel: "gemini-3.5-flash", siteModel: "gemini-3.5-flash", editModel: "gemini-3-flash-preview", promptModel: "gemini-3.5-flash", voiceModel: "gemini-3-flash-live", fallbackLeadModel: "gemini-3-flash-preview" },
 };
 
 let PLANS: Record<string, any> = { ...DEFAULT_PLANS };
@@ -131,6 +131,66 @@ async function loadPlanConfig() {
 // ═══════════════════════════════════════════
 function getMonthKey() { return new Date().toISOString().slice(0, 7); }
 function getDayKey() { return new Date().toISOString().slice(0, 10); }
+
+// Fallback model chain: try primary → fallback → error
+const FALLBACK_CHAIN: Record<string, string[]> = {
+  "gemini-3.1-flash-lite": ["gemini-3-flash-preview", "gemini-3.5-flash"],
+  "gemini-3-flash-preview": ["gemini-3.5-flash", "gemini-3.1-flash-lite"],
+  "gemini-3.5-flash": ["gemini-3-flash-preview", "gemini-3.1-flash-lite"],
+  "gemini-3-flash-live": ["gemini-3-flash-preview"],
+};
+
+async function generateWithFallback(opts: { model: string;[k: string]: any }) {
+  const chain = [opts.model, ...(FALLBACK_CHAIN[opts.model] || [])];
+  const tried = new Set<string>();
+  let lastErr: any = null;
+
+  for (const m of chain) {
+    if (tried.has(m)) continue;
+    tried.add(m);
+    try {
+      const result = await ai!.models.generateContent({ ...opts, model: m });
+      return { result, modelUsed: m };
+    } catch (err: any) {
+      lastErr = err;
+      const msg = String(err.message || "").toLowerCase();
+      if (msg.includes("429") || msg.includes("quota") || msg.includes("resource_exhausted")) {
+        continue; // rate limited → try next
+      }
+      if (msg.includes("404") || msg.includes("not found")) {
+        console.warn(`[Fallback] Model ${m} not found, trying next...`);
+        continue;
+      }
+      throw err; // other errors = stop
+    }
+  }
+  throw lastErr;
+}
+
+async function generateStreamWithFallback(opts: { model: string;[k: string]: any }) {
+  const chain = [opts.model, ...(FALLBACK_CHAIN[opts.model] || [])];
+  const tried = new Set<string>();
+  let lastErr: any = null;
+
+  for (const m of chain) {
+    if (tried.has(m)) continue;
+    tried.add(m);
+    try {
+      const stream = await ai!.models.generateContentStream({ ...opts, model: m });
+      return { stream, modelUsed: m };
+    } catch (err: any) {
+      lastErr = err;
+      const msg = String(err.message || "").toLowerCase();
+      if (msg.includes("429") || msg.includes("quota") || msg.includes("resource_exhausted")) continue;
+      if (msg.includes("404") || msg.includes("not found")) {
+        console.warn(`[Fallback] Model ${m} not found, trying next...`);
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw lastErr;
+}
 
 async function getUserPlan(uid: string): Promise<string> {
   if (!db) return "free";
@@ -412,7 +472,7 @@ CRITICAL RULES:
 5. Format: [{"name":"...","phone":"...","address":"...","category":"...","rating":4.5,"reviews":120,"mapsUrl":"https://maps.google.com/...","website":"..."}]`;
 
   try {
-    const response = await ai.models.generateContent({
+    const { result: response, modelUsed } = await generateWithFallback({
       model,
       contents: systemPrompt,
       config: {
@@ -421,7 +481,7 @@ CRITICAL RULES:
     });
 
     const text = response.text || "";
-    console.log(`[Leads] Response length: ${text.length}`);
+    console.log(`[Leads] Response length: ${text.length} (model used: ${modelUsed})`);
 
     const jsonMatch = text.match(/\[[\s\S]*\]/);
     if (!jsonMatch) {
@@ -461,7 +521,7 @@ CRITICAL RULES:
 
     if (leads.length) {
       leads.sort((a: any, b: any) => b.score - a.score);
-      return res.json({ leads, model, plan });
+      return res.json({ leads, model: modelUsed, plan });
     }
     res.status(404).json({ error: "No leads found. Try different niche or location.", leads: [] });
   } catch (err: any) {
@@ -470,12 +530,15 @@ CRITICAL RULES:
 
     if (msg.includes("429") || msg.includes("RESOURCE_EXHAUSTED") || msg.includes("rate limit") || msg.includes("quota")) {
       return res.status(429).json({
-        error: "Model is busy right now. Too many requests — try again in a minute or upgrade your plan for faster access.",
+        error: "AI is experiencing high demand right now. Please wait a minute and try again.",
         leads: [],
         rateLimited: true,
       });
     }
-    res.status(500).json({ error: `Lead search failed: ${msg.slice(0, 200)}`, leads: [] });
+    if (msg.includes("404") || msg.includes("not found")) {
+      return res.status(500).json({ error: "We're setting things up. Please try again in a moment.", leads: [] });
+    }
+    res.status(500).json({ error: "Something went wrong while searching. Please try again.", leads: [] });
   }
 });
 
@@ -490,11 +553,12 @@ app.post("/api/prompt", requireAuth, async (req: any, res) => {
     const plan = await getUserPlan(req.userId);
     const model = getPlanLimits(plan).promptModel;
     console.log(`Prompt model: ${model} (plan: ${plan})`);
-    const r = await ai.models.generateContent({
+    const { result: r, modelUsed } = await generateWithFallback({
       model,
       contents: `Write a detailed website design brief for "${lead.name}" (${lead.category}) in ${lead.location}. Phone: ${lead.phone}. Include colors, hero, 3+ sections, Unsplash images, animations, WhatsApp CTA. Return ONLY the brief.`,
     });
-    res.json({ prompt: (r.text || localPrompt(lead)).trim(), source: "ai" });
+    console.log(`Prompt generated with: ${modelUsed}`);
+    res.json({ prompt: (r.text || localPrompt(lead)).trim(), source: "ai", modelUsed });
   } catch { res.json({ prompt: localPrompt(lead), source: "fallback" }); }
 });
 
@@ -512,13 +576,14 @@ app.post("/api/generate", requireAuth, async (req: any, res) => {
     const plan = await getUserPlan(req.userId);
     const model = getPlanLimits(plan).siteModel;
     console.log(`Generate model: ${model} (plan: ${plan})`);
-    const stream = await ai.models.generateContentStream({
+    const { stream, modelUsed } = await generateStreamWithFallback({
       model,
       config: {
         systemInstruction: `Elite frontend dev. Output ONLY complete HTML (<!DOCTYPE> to </html>). NO markdown/backticks/explanations. CSS in <style>, JS in <script>. No external resources. System fonts. Dark theme #0a0a0f. Mobile-first. Animations. Full-viewport hero. 3+ card sections. Floating WhatsApp CTA.`,
       },
       contents: `${prompt || localPrompt(lead)}\n\nClient: ${JSON.stringify(lead || {})}`,
     });
+    console.log(`Generate streaming with: ${modelUsed}`);
     let full = "";
     for await (const chunk of stream as any) { const t = chunk.text || ""; if (t) { full += t; send({ chunk: t }); } }
     const clean = extractHtml(full);
@@ -526,8 +591,10 @@ app.post("/api/generate", requireAuth, async (req: any, res) => {
     send({ done: true }); res.end();
   } catch (err: any) {
     const msg = String(err.message || "").toLowerCase();
-    if (msg.includes("429") || msg.includes("quota")) send({ error: "high_demand", message: "AI is busy. Try again in a moment." });
-    else if (msg.includes("503")) send({ error: "service_unavailable", message: "AI is temporarily down." });
+    console.error(`[Generate] Error:`, msg);
+    if (msg.includes("429") || msg.includes("quota")) send({ error: "high_demand", message: "AI is busy right now. Please try again in a moment." });
+    else if (msg.includes("503")) send({ error: "service_unavailable", message: "AI is temporarily down for maintenance." });
+    else if (msg.includes("404") || msg.includes("not found")) send({ error: "model_not_found", message: "We're updating our systems. Please try again in a moment." });
     else send({ error: "generation_failed", message: "Something went wrong. Please try again." });
     send({ done: true }); res.end();
   }
@@ -564,13 +631,14 @@ app.post("/api/edit", requireAuth, async (req: any, res) => {
   try {
     const model = limits.editModel;
     console.log(`Edit model: ${model} (plan: ${plan})`);
-    const r = await ai.models.generateContent({
+    const { result: r, modelUsed } = await generateWithFallback({
       model,
       config: {
         systemInstruction: `Elite frontend dev. You receive full HTML code and a user request. Return the COMPLETE updated HTML file (<!DOCTYPE> to </html>). Make ONLY the requested changes. Output ONLY the HTML — no markdown, no backticks, no explanations.`,
       },
       contents: `Current HTML code:\n${currentCode}\n\nUser request: ${userMessage}\n\nReturn the complete updated HTML file.`,
     });
+    console.log(`Edit completed with: ${modelUsed}`);
 
     let newCode = r.text || "";
     const clean = extractHtml(newCode);
@@ -647,10 +715,11 @@ app.post("/api/summarize", async (req, res) => {
     const { transcript, clientName, niche, offer } = req.body;
     if (!ai) return res.status(500).json({ error: "AI not configured." });
     if (!transcript?.trim()) return res.json({ summary: "No conversation.", objections: "None.", nextSteps: [], outcome: "No Dialogue", rating: 0 });
-    const r = await ai.models.generateContent({
-      model: "gemini-3.0-flash",
+    const { result: r, modelUsed } = await generateWithFallback({
+      model: "gemini-3-flash-preview",
       contents: `Analyze cold call. CLIENT: ${clientName || "Unknown"} (${niche || "Unknown"}). OFFER: ${offer || "Website"}. Transcript:\n${transcript}\n\nReturn JSON: {"summary":"...","objections":"...","nextSteps":["..."],"outcome":"Google Meet Booked|Follow up Required|Not Interested|No Answer","rating":85}`,
     });
+    console.log(`Call analysis with: ${modelUsed}`);
     const t = (r.text || "{}").replace(/```json/gi, "").replace(/```/g, "").trim();
     let p; try { p = JSON.parse(t); } catch { const s = t.indexOf("{"), e = t.lastIndexOf("}"); p = s >= 0 ? JSON.parse(t.slice(s, e + 1)) : {}; }
     res.json(p);

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 
-export default function MonetagAd({ zoneId }: { zoneId: string }) {
+export default function MonetagAd({ zoneId, className }: { zoneId: string; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const loaded = useRef(false);
 
@@ -16,5 +16,5 @@ export default function MonetagAd({ zoneId }: { zoneId: string }) {
     ref.current.appendChild(s);
   }, [zoneId]);
 
-  return <div ref={ref} className="monetag-ad" />;
+  return <div ref={ref} className={className || "monetag-ad"} />;
 }
