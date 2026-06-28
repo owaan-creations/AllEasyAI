@@ -460,9 +460,9 @@ section[id] { scroll-margin-top: 80px; }
 .lp-features-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
+  grid-auto-rows: 1fr;
   gap: 20px;
 }
-.lp-features-grid > * { min-height: 220px; }
 .lp-feature-card {
   padding: 32px 28px;
   contain: layout style;
@@ -551,6 +551,7 @@ section[id] { scroll-margin-top: 80px; }
 .lp-showcase-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
+  grid-auto-rows: 1fr;
   gap: 24px;
 }
 .lp-showcase-card {
@@ -567,11 +568,23 @@ section[id] { scroll-margin-top: 80px; }
   box-shadow: 0 20px 60px rgba(0,0,0,0.4), 0 0 40px rgba(99, 102, 241, 0.1);
 }
 .lp-showcase-preview {
-  padding: 32px;
+  padding: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   min-height: 220px;
+  overflow: hidden;
+}
+.lp-showcase-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  min-height: 220px;
+  display: block;
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.lp-showcase-card:hover .lp-showcase-img {
+  transform: scale(1.05);
 }
 .lp-showcase-mockup {
   width: 100%;
@@ -685,11 +698,13 @@ section[id] { scroll-margin-top: 80px; }
 .lp-pricing-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
+  grid-auto-rows: 1fr;
   gap: 18px;
   align-items: stretch;
 }
 .lp-pricing-card {
   padding: 28px 24px;
+  padding-top: 36px;
   position: relative;
   contain: layout style;
   display: flex;
@@ -697,6 +712,7 @@ section[id] { scroll-margin-top: 80px; }
 }
 .lp-pricing-card--popular {
   padding: 32px 24px;
+  padding-top: 40px;
   contain: layout style;
   display: flex;
   flex-direction: column;
@@ -704,6 +720,7 @@ section[id] { scroll-margin-top: 80px; }
 .lp-pricing-card .lp-btn,
 .lp-pricing-card--popular .lp-btn {
   margin-top: auto;
+  min-height: 44px;
 }
 .lp-pricing-badge {
   position: absolute;

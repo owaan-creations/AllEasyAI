@@ -68,7 +68,7 @@ export default function Iridescence({
     const ctn = ctnDom.current;
     const renderer = new Renderer();
     const gl = renderer.gl;
-    gl.clearColor(1, 1, 1, 1);
+    gl.clearColor(0.035, 0.035, 0.043, 1);
 
     let program: Program;
 
