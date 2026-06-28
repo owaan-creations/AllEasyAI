@@ -36,6 +36,7 @@ import { PLANS, PLAN_ORDER, getPlanLimits, nextPlan, getLimitMessage, PlanKey } 
 import BlurText from "./components/reactbits/BlurText";
 import Ferrofluid from "./components/Ferrofluid";
 import LandingPage from "./components/LandingPage";
+import MonetagAd from "./components/MonetagAd";
 
 type Lead = {
   id: string;
@@ -1007,6 +1008,13 @@ function App() {
                     )}
                   </div>
                 </div>
+
+                {/* Free User Ads */}
+                {user && userPlan === "free" && (
+                  <div className="dashboard-section">
+                    <MonetagAd zoneId="254341" />
+                  </div>
+                )}
 
                 {/* Your Sites */}
                 <div className="dashboard-section">

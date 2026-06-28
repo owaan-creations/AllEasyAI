@@ -2218,3 +2218,14 @@ a, button {
     border-radius: var(--radius-sm);
   }
 }
+
+.monetag-ad {
+  width: 100%;
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.monetag-ad:empty {
+  display: none;
+}
