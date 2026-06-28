@@ -384,6 +384,7 @@ body {
   z-index: 0;
   pointer-events: none;
   opacity: 0.8;
+  background: #f8f9fc;
 }
 
 .ferrofluid-container {

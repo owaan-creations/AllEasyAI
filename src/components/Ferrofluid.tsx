@@ -237,7 +237,7 @@ const Ferrofluid: React.FC<FerrofluidProps> = ({
     canvas.style.width = '100%';
     canvas.style.height = '100%';
     canvas.style.display = 'block';
-    container.appendChild(canvas);
+    canvas.style.background = 'transparent';
 
     const { arr, count, avg } = prepColors(colors);
 
@@ -325,6 +325,8 @@ const Ferrofluid: React.FC<FerrofluidProps> = ({
         } catch {}
       }
     };
+    renderer.render({ scene: meshRef.current });
+    container.appendChild(canvas);
     rafRef.current = requestAnimationFrame(loop);
 
     return () => {

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Luxe Hair Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--pink:#d4a0b0;--dark:#1c1520;--cream:#faf5f0;--gold:#c9a96e;--mauve:#8b6f7e}
+body{font-family:'Inter',sans-serif;background:var(--cream);color:var(--dark);overflow-x:hidden}
+nav{position:fixed;top:0;width:100%;z-index:100;padding:18px 48px;display:flex;align-items:center;justify-content:space-between;background:rgba(250,245,240,0.95);backdrop-filter:blur(12px);border-bottom:1px solid rgba(28,21,32,0.06)}
+.logo{font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:600;color:var(--dark);letter-spacing:1px}
+.logo span{color:var(--pink)}
+.nav-links{display:flex;gap:36px}
+.nav-links a{text-decoration:none;color:var(--mauve);font-size:13px;font-weight:500;letter-spacing:0.04em;transition:color .3s}
+.nav-links a:hover{color:var(--dark)}
+.nav-cta{background:var(--dark);color:#fff;padding:10px 24px;border-radius:100px;border:none;font-size:13px;font-weight:600;cursor:pointer;transition:all .3s}
+.nav-cta:hover{background:var(--pink);transform:translateY(-1px)}
+.hero{min-height:100vh;display:flex;align-items:center;padding:120px 60px 80px;max-width:1200px;margin:0 auto;gap:80px}
+.hero-text{flex:1}
+.hero-badge{display:inline-block;padding:6px 18px;background:rgba(212,160,176,0.15);color:var(--pink);font-size:12px;font-weight:600;border-radius:100px;margin-bottom:24px;letter-spacing:0.06em;text-transform:uppercase}
+.hero h1{font-family:'Cormorant Garamond',serif;font-size:60px;line-height:1.05;color:var(--dark);margin-bottom:20px;font-weight:500}
+.hero h1 em{font-style:italic;color:var(--pink)}
+.hero p{font-size:17px;color:var(--mauve);line-height:1.8;margin-bottom:36px;max-width:440px}
+.hero-btns{display:flex;gap:16px;align-items:center}
+.btn-dark{background:var(--dark);color:#fff;padding:14px 32px;border-radius:100px;border:none;font-size:14px;font-weight:600;cursor:pointer;transition:all .3s}
+.btn-dark:hover{background:var(--pink);transform:translateY(-2px);box-shadow:0 8px 24px rgba(212,160,176,0.25)}
+.btn-text{background:none;border:none;color:var(--mauve);font-size:14px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:4px;transition:color .3s}
+.btn-text:hover{color:var(--dark)}
+.hero-visual{flex:1;display:flex;justify-content:center}
+.hero-img{width:420px;height:500px;border-radius:200px 200px 20px 20px;background:linear-gradient(160deg,var(--pink),var(--mauve));display:flex;align-items:center;justify-content:center;font-size:100px;box-shadow:0 24px 64px rgba(212,160,176,0.2)}
+.services{background:var(--dark);padding:80px 48px;color:#fff}
+.services .section-label{color:var(--pink)}
+.services .section-title{color:#fff}
+.services .section-desc{color:rgba(255,255,255,0.4)}
+section{padding:80px 48px;max-width:1100px;margin:0 auto}
+.section-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.12em;color:var(--pink);margin-bottom:12px}
+.section-title{font-family:'Cormorant Garamond',serif;font-size:40px;font-weight:500;margin-bottom:16px}
+.section-desc{font-size:16px;color:var(--mauve);line-height:1.7;max-width:500px;margin-bottom:48px}
+.services-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.service-card{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.06);border-radius:16px;padding:32px;transition:all .3s}
+.service-card:hover{border-color:var(--pink);transform:translateY(-4px)}
+.service-icon{font-size:32px;margin-bottom:16px}
+.service-card h3{font-size:17px;font-weight:600;margin-bottom:8px}
+.service-card p{font-size:14px;color:rgba(255,255,255,0.4);line-height:1.6}
+.service-price{display:inline-block;margin-top:16px;font-size:15px;font-weight:600;color:var(--pink)}
+.gallery-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.gallery-item{aspect-ratio:3/4;border-radius:16px;overflow:hidden;transition:transform .3s}
+.gallery-item:hover{transform:scale(1.03)}
+.gallery-item:nth-child(1){background:linear-gradient(135deg,#d4a0b0,#e8c4d0);display:flex;align-items:center;justify-content:center;font-size:48px}
+.gallery-item:nth-child(2){background:linear-gradient(135deg,#8b6f7e,#a88e9d);display:flex;align-items:center;justify-content:center;font-size:48px}
+.gallery-item:nth-child(3){background:linear-gradient(135deg,#c9a96e,#dfc898);display:flex;align-items:center;justify-content:center;font-size:48px}
+.gallery-item:nth-child(4){background:linear-gradient(135deg,#6b5b6e,#8a7a8d);display:flex;align-items:center;justify-content:center;font-size:48px}
+.cta{text-align:center;padding:80px 48px}
+.cta h2{font-family:'Cormorant Garamond',serif;font-size:44px;font-weight:500;margin-bottom:16px}
+.cta p{font-size:16px;color:var(--mauve);margin-bottom:32px}
+.cta .btn-dark{padding:16px 40px;font-size:15px}
+footer{background:var(--dark);color:rgba(255,255,255,0.3);padding:32px 48px;text-align:center;font-size:13px}
+</style>
+</head>
+<body>
+<nav>
+<div class="logo">LUXE<span>STUDIO</span></div>
+<div class="nav-links"><a href="#services">Services</a><a href="#gallery">Gallery</a><a href="#about">About</a></div>
+<button class="nav-cta">Book Now</button>
+</nav>
+<section class="hero">
+<div class="hero-text">
+<div class="hero-badge">Award-Winning Salon</div>
+<h1>Where Beauty Meets <em>Artistry</em></h1>
+<p>Transform your look with our team of expert stylists. Premium products, personalized consultations, and an unforgettable experience.</p>
+<div class="hero-btns">
+<button class="btn-dark">Book Appointment</button>
+<button class="btn-text">View Services →</button>
+</div>
+</div>
+<div class="hero-visual">
+<div class="hero-img">💇‍♀️</div>
+</div>
+</section>
+<div class="services" id="services">
+<div style="max-width:1100px;margin:0 auto">
+<div class="section-label">Services</div>
+<h2 class="section-title">Our Expertise</h2>
+<p class="section-desc">Every service includes a complimentary consultation, premium products, and a relaxing experience.</p>
+<div class="services-grid">
+<div class="service-card"><div class="service-icon">✂️</div><h3>Precision Cut</h3><p>Expert cuts tailored to your face shape, lifestyle, and personal style.</p><span class="service-price">From $65</span></div>
+<div class="service-card"><div class="service-icon">🎨</div><h3>Color & Highlights</h3><p>From subtle balayage to bold fashion colors. We do it all.</p><span class="service-price">From $120</span></div>
+<div class="service-card"><div class="service-icon">💆</div><h3>Keratin Treatment</h3><p>Smooth, frizz-free hair that lasts up to 3 months.</p><span class="service-price">From $200</span></div>
+<div class="service-card"><div class="service-icon">👰</div><h3>Bridal Styling</h3><p>Complete bridal hair and makeup for your special day.</p><span class="service-price">From $350</span></div>
+<div class="service-card"><div class="service-icon">🧴</div><h3>Deep Conditioning</h3><p>Intensive hair repair and hydration treatments.</p><span class="service-price">From $45</span></div>
+<div class="service-card"><div class="service-icon">💅</div><h3>Nail Art</h3><p>Custom nail designs, gel extensions, and classic manicures.</p><span class="service-price">From $35</span></div>
+</div>
+</div>
+</div>
+<section id="gallery">
+<div class="section-label">Gallery</div>
+<h2 class="section-title">Our Work Speaks</h2>
+<div class="gallery-grid">
+<div class="gallery-item">🌟</div>
+<div class="gallery-item">💫</div>
+<div class="gallery-item">✨</div>
+<div class="gallery-item">🎀</div>
+</div>
+</section>
+<div class="cta">
+<h2>Ready for Your Transformation?</h2>
+<p>Book your appointment today and experience the Luxe difference.</p>
+<button class="btn-dark">Book Now</button>
+</div>
+<footer>© 2026 Luxe Hair Studio. All rights reserved.</footer>
+</body>
+</html>

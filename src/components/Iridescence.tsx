@@ -120,9 +120,10 @@ export default function Iridescence({
         animateId = 0;
       }
     }
-    animateId = requestAnimationFrame(update);
+    renderer.render({ scene: mesh });
     observer.observe(ctn);
     ctn.appendChild(gl.canvas);
+    animateId = requestAnimationFrame(update);
 
     function handleMouseMove(e: MouseEvent) {
       const rect = ctn.getBoundingClientRect();

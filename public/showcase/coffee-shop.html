@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Brew & Bean Coffee</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--coffee:#4a2c2a;--cream:#f5f0eb;--accent:#c8956c;--dark:#1a1210;--gold:#d4a574}
+body{font-family:'Inter',sans-serif;background:var(--cream);color:var(--dark);overflow-x:hidden}
+nav{position:fixed;top:0;width:100%;z-index:100;padding:16px 40px;display:flex;align-items:center;justify-content:space-between;background:rgba(245,240,235,0.95);backdrop-filter:blur(12px);border-bottom:1px solid rgba(74,44,42,0.08)}
+.logo{font-family:'Playfair Display',serif;font-size:24px;font-weight:700;color:var(--coffee)}
+.logo span{color:var(--accent)}
+.nav-links{display:flex;gap:32px}
+.nav-links a{text-decoration:none;color:var(--coffee);font-size:14px;font-weight:500;transition:color .3s}
+.nav-links a:hover{color:var(--accent)}
+.nav-cta{background:var(--coffee);color:#fff;padding:10px 24px;border-radius:8px;border:none;font-size:14px;font-weight:600;cursor:pointer;transition:all .3s}
+.nav-cta:hover{background:var(--accent);transform:translateY(-1px)}
+.hero{min-height:100vh;display:flex;align-items:center;padding:120px 60px 80px;gap:60px;max-width:1200px;margin:0 auto}
+.hero-text{flex:1}
+.hero-badge{display:inline-block;padding:6px 16px;background:rgba(200,149,108,0.15);color:var(--accent);font-size:13px;font-weight:600;border-radius:20px;margin-bottom:20px;letter-spacing:0.05em}
+.hero h1{font-family:'Playfair Display',serif;font-size:56px;line-height:1.1;color:var(--coffee);margin-bottom:20px}
+.hero h1 span{color:var(--accent)}
+.hero p{font-size:18px;color:#6b5b56;line-height:1.7;margin-bottom:32px;max-width:480px}
+.hero-btns{display:flex;gap:16px}
+.btn-primary{background:var(--coffee);color:#fff;padding:14px 32px;border-radius:10px;border:none;font-size:15px;font-weight:600;cursor:pointer;transition:all .3s}
+.btn-primary:hover{background:var(--accent);transform:translateY(-2px);box-shadow:0 8px 24px rgba(74,44,42,0.2)}
+.btn-outline{background:transparent;color:var(--coffee);padding:14px 32px;border-radius:10px;border:2px solid rgba(74,44,42,0.2);font-size:15px;font-weight:600;cursor:pointer;transition:all .3s}
+.btn-outline:hover{border-color:var(--accent);color:var(--accent)}
+.hero-visual{flex:1;display:flex;justify-content:center}
+.hero-img{width:480px;height:480px;border-radius:24px;background:linear-gradient(135deg,var(--coffee),var(--accent));display:flex;align-items:center;justify-content:center;font-size:120px;box-shadow:0 24px 64px rgba(74,44,42,0.25)}
+section{padding:80px 40px;max-width:1100px;margin:0 auto}
+.section-label{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.1em;color:var(--accent);margin-bottom:12px}
+.section-title{font-family:'Playfair Display',serif;font-size:40px;color:var(--coffee);margin-bottom:16px}
+.section-desc{font-size:16px;color:#6b5b56;line-height:1.7;max-width:560px;margin-bottom:48px}
+.menu-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.menu-card{background:#fff;border-radius:16px;padding:32px;box-shadow:0 2px 12px rgba(0,0,0,0.04);transition:all .3s;border:1px solid rgba(74,44,42,0.06)}
+.menu-card:hover{transform:translateY(-4px);box-shadow:0 12px 32px rgba(0,0,0,0.08)}
+.menu-icon{font-size:40px;margin-bottom:16px}
+.menu-card h3{font-family:'Playfair Display',serif;font-size:20px;color:var(--coffee);margin-bottom:8px}
+.menu-card p{font-size:14px;color:#6b5b56;line-height:1.6}
+.menu-price{display:inline-block;margin-top:12px;font-size:18px;font-weight:700;color:var(--accent)}
+.hours{background:var(--coffee);color:#fff;border-radius:20px;padding:60px;text-align:center}
+.hours h2{font-family:'Playfair Display',serif;font-size:36px;margin-bottom:32px}
+.hours-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px 48px;max-width:500px;margin:0 auto}
+.hours-item{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid rgba(255,255,255,0.1)}
+.hours-item span:first-child{font-weight:500}
+.hours-item span:last-child{color:var(--gold)}
+footer{background:var(--dark);color:rgba(255,255,255,0.6);padding:40px;text-align:center;font-size:14px}
+</style>
+</head>
+<body>
+<nav>
+<div class="logo">Brew<span>&</span>Bean</div>
+<div class="nav-links"><a href="#menu">Menu</a><a href="#about">About</a><a href="#hours">Hours</a></div>
+<button class="nav-cta">Order Now</button>
+</nav>
+<section class="hero">
+<div class="hero-text">
+<div class="hero-badge">Freshly Roasted Daily</div>
+<h1>Life Begins After <span>Coffee</span></h1>
+<p>Handcrafted beverages made from ethically sourced beans. Every cup tells a story from farm to mug.</p>
+<div class="hero-btns">
+<button class="btn-primary">View Menu</button>
+<button class="btn-outline">Visit Us</button>
+</div>
+</div>
+<div class="hero-visual">
+<div class="hero-img">☕</div>
+</div>
+</section>
+<section id="menu">
+<div class="section-label">Our Menu</div>
+<h2 class="section-title">Crafted With Passion</h2>
+<p class="section-desc">From single-origin pour-overs to signature espresso drinks.</p>
+<div class="menu-grid">
+<div class="menu-card"><div class="menu-icon">🫘</div><h3>House Blend</h3><p>Rich, smooth, with notes of chocolate and hazelnut. Our signature roast.</p><span class="menu-price">$4.50</span></div>
+<div class="menu-card"><div class="menu-icon">🧊</div><h3>Cold Brew</h3><p>Steeped for 18 hours. Bold, refreshing, and naturally sweet.</p><span class="menu-price">$5.25</span></div>
+<div class="menu-card"><div class="menu-icon">🍯</div><h3>Honey Latte</h3><p>Espresso with steamed oat milk and raw wildflower honey.</p><span class="menu-price">$5.75</span></div>
+<div class="menu-card"><div class="menu-icon">🍵</div><h3>Matcha Latte</h3><p>Ceremonial grade matcha whisked with your choice of milk.</p><span class="menu-price">$5.50</span></div>
+<div class="menu-card"><div class="menu-icon">🥐</div><h3>Pastry Pairing</h3><p>Fresh croissant or muffin paired with any small drink.</p><span class="menu-price">$6.00</span></div>
+<div class="menu-card"><div class="menu-icon">🧁</div><h3>Seasonal Special</h3><p>Ask your barista about this week's rotating seasonal creation.</p><span class="menu-price">$6.25</span></div>
+</div>
+</section>
+<section id="hours" style="max-width:1100px;margin:0 auto;padding:0 40px 80px">
+<div class="hours">
+<h2>Visit Us Today</h2>
+<div class="hours-grid">
+<div class="hours-item"><span>Monday - Friday</span><span>6:00 AM - 8:00 PM</span></div>
+<div class="hours-item"><span>Saturday</span><span>7:00 AM - 9:00 PM</span></div>
+<div class="hours-item"><span>Sunday</span><span>8:00 AM - 6:00 PM</span></div>
+<div class="hours-item"><span>Holidays</span><span>9:00 AM - 4:00 PM</span></div>
+</div>
+</div>
+</section>
+<footer>© 2026 Brew & Bean Coffee. Crafted with love.</footer>
+</body>
+</html>

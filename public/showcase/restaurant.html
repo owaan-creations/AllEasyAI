@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>The Golden Fork</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--green:#2d6a4f;--dark:#1b1b1b;--cream:#f8f5f0;--gold:#c9a96e;--sage:#95d5b2}
+body{font-family:'Inter',sans-serif;background:var(--cream);color:var(--dark);overflow-x:hidden}
+nav{position:fixed;top:0;width:100%;z-index:100;padding:16px 48px;display:flex;align-items:center;justify-content:space-between;background:rgba(248,245,240,0.95);backdrop-filter:blur(12px);border-bottom:1px solid rgba(27,27,27,0.06)}
+.logo{font-family:'DM Serif Display',serif;font-size:22px;color:var(--green)}
+.logo span{color:var(--gold)}
+.nav-links{display:flex;gap:36px}
+.nav-links a{text-decoration:none;color:#6b6b6b;font-size:14px;font-weight:500;transition:color .3s}
+.nav-links a:hover{color:var(--green)}
+.nav-cta{background:var(--green);color:#fff;padding:10px 24px;border-radius:8px;border:none;font-size:14px;font-weight:600;cursor:pointer;transition:all .3s}
+.nav-cta:hover{background:#1b4332;transform:translateY(-1px)}
+.hero{min-height:100vh;display:flex;align-items:center;padding:120px 60px 80px;max-width:1200px;margin:0 auto;gap:60px}
+.hero-text{flex:1}
+.hero-badge{display:inline-block;padding:6px 16px;background:rgba(45,106,79,0.1);color:var(--green);font-size:12px;font-weight:600;border-radius:20px;margin-bottom:20px;letter-spacing:0.06em}
+.hero h1{font-family:'DM Serif Display',serif;font-size:58px;line-height:1.1;color:var(--dark);margin-bottom:20px}
+.hero h1 span{color:var(--green)}
+.hero p{font-size:18px;color:#6b6b6b;line-height:1.7;margin-bottom:32px;max-width:460px}
+.hero-btns{display:flex;gap:16px}
+.btn-green{background:var(--green);color:#fff;padding:14px 32px;border-radius:10px;border:none;font-size:15px;font-weight:600;cursor:pointer;transition:all .3s}
+.btn-green:hover{background:#1b4332;transform:translateY(-2px);box-shadow:0 8px 24px rgba(45,106,79,0.2)}
+.btn-outline{background:transparent;color:var(--green);padding:14px 32px;border-radius:10px;border:2px solid rgba(45,106,79,0.2);font-size:15px;font-weight:600;cursor:pointer;transition:all .3s}
+.btn-outline:hover{border-color:var(--green);background:rgba(45,106,79,0.04)}
+.hero-visual{flex:1;display:flex;justify-content:center}
+.hero-img{width:460px;height:460px;border-radius:50%;background:linear-gradient(135deg,var(--green),var(--sage));display:flex;align-items:center;justify-content:center;font-size:110px;box-shadow:0 24px 64px rgba(45,106,79,0.2)}
+.featured{background:var(--green);padding:80px 48px;color:#fff}
+.featured .section-label{color:var(--sage)}
+.featured .section-title{color:#fff}
+.featured .section-desc{color:rgba(255,255,255,0.5)}
+section{padding:80px 48px;max-width:1100px;margin:0 auto}
+.section-label{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.1em;color:var(--green);margin-bottom:12px}
+.section-title{font-family:'DM Serif Display',serif;font-size:40px;margin-bottom:16px}
+.section-desc{font-size:16px;color:#6b6b6b;line-height:1.7;max-width:520px;margin-bottom:48px}
+.menu-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
+.menu-item{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:28px;display:flex;gap:20px;align-items:flex-start;transition:all .3s}
+.menu-item:hover{border-color:var(--sage);transform:translateY(-2px)}
+.menu-emoji{font-size:40px;flex-shrink:0}
+.menu-info h3{font-size:17px;font-weight:600;margin-bottom:6px}
+.menu-info p{font-size:13px;color:rgba(255,255,255,0.4);line-height:1.5}
+.menu-info .price{display:inline-block;margin-top:10px;font-size:16px;font-weight:600;color:var(--sage)}
+.testimonials{background:rgba(45,106,79,0.03);border-top:1px solid rgba(45,106,79,0.08);border-bottom:1px solid rgba(45,106,79,0.08)}
+.test-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.test-card{background:#fff;border-radius:16px;padding:32px;box-shadow:0 2px 12px rgba(0,0,0,0.03);border:1px solid rgba(45,106,79,0.06)}
+.test-stars{color:var(--gold);font-size:16px;margin-bottom:12px;letter-spacing:2px}
+.test-card p{font-size:14px;color:#6b6b6b;line-height:1.7;margin-bottom:16px;font-style:italic}
+.test-author{font-size:13px;font-weight:600;color:var(--green)}
+.cta-section{text-align:center;padding:80px 48px}
+.cta-section h2{font-family:'DM Serif Display',serif;font-size:44px;margin-bottom:16px}
+.cta-section p{font-size:16px;color:#6b6b6b;margin-bottom:32px}
+footer{background:var(--dark);color:rgba(255,255,255,0.4);padding:40px 48px;display:flex;justify-content:space-between;font-size:13px}
+.footer-col h4{color:#fff;font-size:14px;margin-bottom:12px}
+.footer-col a{display:block;color:rgba(255,255,255,0.4);text-decoration:none;font-size:13px;padding:3px 0;transition:color .3s}
+.footer-col a:hover{color:var(--sage)}
+</style>
+</head>
+<body>
+<nav>
+<div class="logo">The Golden <span>Fork</span></div>
+<div class="nav-links"><a href="#menu">Menu</a><a href="#reviews">Reviews</a><a href="#reservations">Reservations</a></div>
+<button class="nav-cta">Reserve Table</button>
+</nav>
+<section class="hero">
+<div class="hero-text">
+<div class="hero-badge">Farm to Table Since 2018</div>
+<h1>Where Every Meal Becomes a <span>Memory</span></h1>
+<p>Seasonal ingredients, masterful techniques, and an atmosphere that makes every visit special. Join us for an unforgettable dining experience.</p>
+<div class="hero-btns">
+<button class="btn-green">Reserve a Table</button>
+<button class="btn-outline">View Menu</button>
+</div>
+</div>
+<div class="hero-visual">
+<div class="hero-img">🍽️</div>
+</div>
+</section>
+<div class="featured" id="menu">
+<div style="max-width:1100px;margin:0 auto">
+<div class="section-label">Seasonal Menu</div>
+<h2 class="section-title">Chef's Selection</h2>
+<p class="section-desc">Our menu changes with the seasons. Here are this week's highlights from Chef Marcus.</p>
+<div class="menu-grid">
+<div class="menu-item"><div class="menu-emoji">🥗</div><div class="menu-info"><h3>Heirloom Tomato Salad</h3><p>Local tomatoes, burrata, basil oil, aged balsamic</p><span class="price">$16</span></div></div>
+<div class="menu-item"><div class="menu-emoji">🥩</div><div class="menu-info"><h3>Dry-Aged Ribeye</h3><p>45-day aged, truffle butter, roasted bone marrow, seasonal vegetables</p><span class="price">$52</span></div></div>
+<div class="menu-item"><div class="menu-emoji">🐟</div><div class="menu-info"><h3>Pan-Seared Branzino</h3><p>Mediterranean sea bass, lemon beurre blanc, crispy capers</p><span class="price">$38</span></div></div>
+<div class="menu-item"><div class="menu-emoji">🍝</div><div class="menu-info"><h3>Wild Mushroom Pappardelle</h3><p>Forest mushrooms, truffle cream, parmigiano, fresh herbs</p><span class="price">$28</span></div></div>
+<div class="menu-item"><div class="menu-emoji">🍰</div><div class="menu-info"><h3>Crème Brûlée</h3><p>Madagascar vanilla bean, caramelized sugar, fresh berries</p><span class="price">$14</span></div></div>
+<div class="menu-item"><div class="menu-emoji">🍷</div><div class="menu-info"><h3>Sommelier's Wine Pairing</h3><p>Three curated wines to complement your meal</p><span class="price">$32</span></div></div>
+</div>
+</div>
+</div>
+<section id="reviews">
+<div class="section-label">Reviews</div>
+<h2 class="section-title">What Our Guests Say</h2>
+<p class="section-desc">Don't just take our word for it. Here's what our regulars have to say.</p>
+<div class="test-grid">
+<div class="test-card"><div class="test-stars">★★★★★</div><p>"An absolute gem. The ribeye was the best I've ever had. The ambiance is perfect for date night."</p><div class="test-author">— Sarah M.</div></div>
+<div class="test-card"><div class="test-stars">★★★★★</div><p>"We celebrated our anniversary here and it was magical. Every course was a masterpiece."</p><div class="test-author">— James & Lisa K.</div></div>
+<div class="test-card"><div class="test-stars">★★★★★</div><p>"The wine pairing was exceptional. Chef Marcus came to our table to explain the dishes."</p><div class="test-author">— David R.</div></div>
+</div>
+</section>
+<div class="cta-section">
+<h2>Join Us for Dinner</h2>
+<p>Reserve your table today. Open Tuesday through Sunday.</p>
+<button class="btn-green" style="padding:16px 40px;font-size:15px">Make a Reservation</button>
+</div>
+<footer>
+<div class="footer-col"><h4>The Golden Fork</h4><p style="margin-top:8px">Farm-to-table dining in the heart of downtown.</p></div>
+<div class="footer-col"><h4>Hours</h4><a>Tue–Thu: 5pm–10pm</a><a>Fri–Sat: 5pm–11pm</a><a>Sun: 10am–3pm</a></div>
+<div class="footer-col"><h4>Contact</h4><a>(555) 234-5678</a><a>hello@goldenfork.com</a><a>123 Main Street</a></div>
+</footer>
+</body>
+</html>
