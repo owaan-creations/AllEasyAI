@@ -66,15 +66,22 @@ export default function Iridescence({
   useEffect(() => {
     if (!ctnDom.current) return;
     const ctn = ctnDom.current;
-    const renderer = new Renderer({ preserveDrawingBuffer: true });
+
+    const canvas = document.createElement('canvas');
+    canvas.style.width = '100%';
+    canvas.style.height = '100%';
+    canvas.style.display = 'block';
+    canvas.style.opacity = '0';
+    canvas.style.transition = 'opacity 0.5s ease-in';
+
+    const renderer = new Renderer({ canvas, alpha: false, preserveDrawingBuffer: true });
     const gl = renderer.gl;
     gl.clearColor(0.035, 0.035, 0.043, 1);
 
     let program: Program;
 
     function resize() {
-      const scale = 1;
-      renderer.setSize(ctn.offsetWidth * scale, ctn.offsetHeight * scale);
+      renderer.setSize(ctn.offsetWidth, ctn.offsetHeight);
       if (program) {
         program.uniforms.uResolution.value = new Color(
           gl.canvas.width,
@@ -120,10 +127,14 @@ export default function Iridescence({
         animateId = 0;
       }
     }
+
     renderer.render({ scene: mesh });
-    observer.observe(ctn);
-    ctn.appendChild(gl.canvas);
+    ctn.appendChild(canvas);
+    requestAnimationFrame(() => {
+      canvas.style.opacity = '1';
+    });
     animateId = requestAnimationFrame(update);
+    observer.observe(ctn);
 
     function handleMouseMove(e: MouseEvent) {
       const rect = ctn.getBoundingClientRect();
@@ -144,7 +155,7 @@ export default function Iridescence({
       if (mouseReact) {
         ctn.removeEventListener('mousemove', handleMouseMove);
       }
-      ctn.removeChild(gl.canvas);
+      ctn.removeChild(canvas);
       gl.getExtension('WEBGL_lose_context')?.loseContext();
     };
   }, [color, speed, amplitude, mouseReact]);

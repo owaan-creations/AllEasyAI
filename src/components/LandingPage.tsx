@@ -434,47 +434,36 @@ export default function LandingPage({ onNavigate }: { onNavigate: (path: string)
               <span className="lp-section-tag">Pricing</span>
               <h2 className="lp-section-title">Start free. <span className="lp-gradient-text">Scale when ready.</span></h2>
               <p className="lp-section-desc">
-                Plans are launching soon. Start with the Free tier — no credit card needed.
+                Start with the Free tier — no credit card needed. Upgrade anytime.
               </p>
             </div>
           </TextReveal>
-          <div className="lp-coming-soon-banner">
-            <span className="lp-coming-soon-icon">🚀</span>
-            <div>
-              <strong>Plans Coming Soon</strong>
-              <p>We're making sure AllEasy.ai is perfect for you. Use the Free plan for now — Plans will be working soon!</p>
-            </div>
-          </div>
           <div className="lp-pricing-grid">
             {PLANS.map((p, i) => (
               <SlideReveal key={p.key} direction="up" delay={i * 80}>
-                <BorderGlow
-                  edgeSensitivity={20}
-                  glowColor={p.popular ? '250 80% 65%' : '250 60% 60%'}
-                  backgroundColor={p.popular ? '#13111f' : '#0c0c14'}
-                  borderRadius={20}
-                  glowRadius={p.popular ? 35 : 25}
-                  glowIntensity={p.popular ? 1.2 : 0.6}
-                  coneSpread={22}
-                  colors={p.popular ? ['#6366f1', '#a855f7', '#ec4899'] : ['#6366f1', '#818cf8', '#c7d2fe']}
-                >
-                  <div className={`lp-pricing-card ${p.popular ? 'lp-pricing-card--popular' : ''}`}>
-                    {p.badge && <div className="lp-pricing-badge">{p.badge}</div>}
-                    <div className="lp-pricing-coming-soon">Coming Soon</div>
+                <div className={`lp-pricing-card ${p.popular ? 'lp-pricing-card--popular' : ''}`}>
+                  {p.badge && <div className="lp-pricing-badge">{p.badge}</div>}
+                  <div className="lp-pricing-header">
                     <h3 className="lp-pricing-name">{p.name}</h3>
                     <div className="lp-pricing-price">
                       <span className="lp-pricing-amount">{p.price}</span>
                       <span className="lp-pricing-period">{p.period}</span>
                     </div>
-                    <ul className="lp-pricing-features">
-                      {p.features.map(f => <li key={f}>{f}</li>)}
-                    </ul>
-                    <button className={`lp-btn lp-btn-block ${p.popular ? 'lp-btn-primary' : 'lp-btn-outline'}`}
-                      onClick={() => onNavigate('/app')}>
-                      {p.key === 'free' ? 'Get Started Free' : 'Coming Soon'}
-                    </button>
                   </div>
-                </BorderGlow>
+                  <ul className="lp-pricing-features">
+                    {p.features.map(f => <li key={f}>{f}</li>)}
+                  </ul>
+                  <div className="lp-pricing-action">
+                    {p.key === 'free' ? (
+                      <button className="lp-btn lp-btn-block lp-btn-primary" onClick={() => onNavigate('/app')}>Get Started Free</button>
+                    ) : (
+                      <div className="lp-pricing-soon">
+                        <span className="lp-pricing-soon-dot" />
+                        Coming Soon
+                      </div>
+                    )}
+                  </div>
+                </div>
               </SlideReveal>
             ))}
           </div>
