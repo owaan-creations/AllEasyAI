@@ -37,6 +37,8 @@ import BlurText from "./components/reactbits/BlurText";
 import Ferrofluid from "./components/Ferrofluid";
 import LandingPage from "./components/LandingPage";
 import MonetagAd from "./components/MonetagAd";
+import RewardedAd from "./components/RewardedAd";
+import TextAd from "./components/TextAd";
 
 type Lead = {
   id: string;
@@ -165,6 +167,8 @@ function App() {
   const [toast, setToast] = useState("");
   const [deployStatus, setDeployStatus] = useState<"idle" | "deploying" | "done" | "error">("idle");
   const [showPreview, setShowPreview] = useState(false);
+  const [rewardedFor, setRewardedFor] = useState<"find" | "host" | null>(null);
+  const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
 
   // Voice
   const [callStatus, setCallStatus] = useState<"idle" | "connecting" | "live" | "error">("idle");
@@ -421,6 +425,11 @@ function App() {
     if (maxLeads <= 0) { setToast("No leads remaining. Upgrade your plan."); goTo("plans"); return; }
     const allowed = await checkLimit("leads");
     if (!allowed) return;
+    setRewardedFor("find");
+    setPendingAction(() => () => doSearch(maxLeads));
+  }
+
+  async function doSearch(maxLeads: number) {
     setSearchStatus("searching");
     setLeads([]);
     setSelectedLeadId("");
@@ -520,6 +529,11 @@ function App() {
     if (!selectedLead) { setToast("No lead to publish."); return; }
     const allowed = await checkLimit("live");
     if (!allowed) return;
+    setRewardedFor("host");
+    setPendingAction(() => () => doPublish());
+  }
+
+  async function doPublish() {
     setDeployStatus("deploying");
     try {
       const response = await fetch("/api/publish", {
@@ -852,6 +866,21 @@ function App() {
         <div className="ferrofluid-bg">
           <Ferrofluid colors={["#6366f1", "#818cf8", "#a5b4fc"]} speed={0.25} scale={1.8} turbulence={0.6} fluidity={0.12} rimWidth={0.12} sharpness={3} shimmer={0.8} glow={1.2} flowDirection="down" opacity={0.4} mouseInteraction={false} paused={false} dpr={1} />
         </div>
+
+        {rewardedFor && (
+          <RewardedAd
+            zoneId="11212939"
+            duration={8}
+            label={rewardedFor === "find" ? "Watch Ad to Find Leads" : "Watch Ad to Host Site"}
+            onComplete={() => {
+              const action = pendingAction;
+              setRewardedFor(null);
+              setPendingAction(null);
+              if (action) action();
+            }}
+            onCancel={() => { setRewardedFor(null); setPendingAction(null); }}
+          />
+        )}
 
         <div className={`content-panel ${(step === "search" || step === "leads") ? "single" : ""} ${(step === "dashboard" || step === "plans") ? "full" : ""}`}>
           <div className="panel-left">
@@ -1289,6 +1318,7 @@ function App() {
                 <div className="stage-kicker"><Code2 size={13} /> 03. Build</div>
                 <BlurText text="Building your website." className="stage-title" />
                 <p className="stage-copy">{codeStatus === "coding" ? "AI is writing the code right now. This takes 10-20 seconds..." : codeStatus === "error" ? "Generation failed. You can try again." : "Done. Your site is ready to go live."}</p>
+                {user && userPlan === "free" && <TextAd zoneId="11212939" />}
                 <div className="flex gap-3">
                   <button className="btn-secondary flex-1" onClick={goBack} disabled={codeStatus === "coding"}><ChevronLeft size={14} /> Back</button>
                   {userPlan !== "free" && <button className="btn-secondary flex-1" onClick={downloadHtml} disabled={!generatedCode}><Download size={14} /> Download</button>}
@@ -1330,6 +1360,7 @@ function App() {
               <div className="stage-view animate-fade-in">
                 <div className="stage-kicker"><Mic size={13} /> 05. Practice</div>
                 <BlurText text={callStatus === "live" ? "Live Call..." : "Practice your pitch"} className="stage-title" />
+                {user && userPlan === "free" && <MonetagAd zoneId="11212939" />}
                 {callStatus === "live" ? (
                   <div className="space-y-3 text-center">
                     <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-mono font-semibold ${callTimeLeft <= 60 ? "bg-[var(--rose-bg)] border border-[rgba(232,67,147,0.2)] text-[var(--rose)] animate-pulse" : callTimeLeft <= 120 ? "bg-[rgba(253,203,110,0.15)] border border-[rgba(253,203,110,0.3)] text-[#d4a017]" : "bg-[var(--surface-active)] border border-[var(--border)] text-[var(--ink-secondary)]"}`}>

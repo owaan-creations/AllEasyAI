@@ -95,10 +95,10 @@ async function requireAuth(req: any, res: any, next: any) {
 // PLANS (server-side defaults — overridden by Firebase config)
 // ═══════════════════════════════════════════
 const DEFAULT_PLANS: Record<string, any> = {
-  free:      { leadsPerMonth: 3,    sitesPerMonth: 1,   sitesLive: 1,  callMinutesPerDay: 3,   editsPerSite: 0,  maxLeadsPerSearch: 3,  leadModel: "gemini-3.1-flash-lite", siteModel: "gemini-3.1-flash-lite", editModel: "gemini-3.1-flash-lite", promptModel: "gemini-3.1-flash-lite", voiceModel: "gemini-3-flash-live", fallbackLeadModel: "gemini-3-flash-preview" },
-  easyCents: { leadsPerMonth: 399,  sitesPerMonth: 50,  sitesLive: 11, callMinutesPerDay: 40,  editsPerSite: 3,  maxLeadsPerSearch: 20, leadModel: "gemini-3.1-flash-lite", siteModel: "gemini-3-flash-preview", editModel: "gemini-3.1-flash-lite", promptModel: "gemini-3-flash-preview", voiceModel: "gemini-3-flash-live", fallbackLeadModel: "gemini-3-flash-preview" },
-  easyDollar:{ leadsPerMonth: 1000, sitesPerMonth: 100, sitesLive: 25, callMinutesPerDay: 90,  editsPerSite: 10, maxLeadsPerSearch: 20, leadModel: "gemini-3-flash-preview", siteModel: "gemini-3-flash-preview", editModel: "gemini-3.1-flash-lite", promptModel: "gemini-3-flash-preview", voiceModel: "gemini-3-flash-live", fallbackLeadModel: "gemini-3.5-flash" },
-  easyGrand: { leadsPerMonth: 999999,sitesPerMonth: 999999,sitesLive: 999999,callMinutesPerDay: 999999,editsPerSite: 999999,maxLeadsPerSearch: 20, leadModel: "gemini-3.5-flash", siteModel: "gemini-3.5-flash", editModel: "gemini-3-flash-preview", promptModel: "gemini-3.5-flash", voiceModel: "gemini-3-flash-live", fallbackLeadModel: "gemini-3-flash-preview" },
+  free:      { leadsPerMonth: 3,    sitesPerMonth: 1,   sitesLive: 1,  callMinutesPerDay: 3,   editsPerSite: 0,  maxLeadsPerSearch: 3,  leadModel: "gemini-3.1-flash-lite", siteModel: "gemini-3.5-flash", editModel: "gemini-3.1-flash-lite", promptModel: "gemini-3.1-flash-lite", voiceModel: "gemini-3-flash-live", fallbackSiteModel: "gemini-3-flash-preview" },
+  easyCents: { leadsPerMonth: 399,  sitesPerMonth: 50,  sitesLive: 11, callMinutesPerDay: 40,  editsPerSite: 3,  maxLeadsPerSearch: 20, leadModel: "gemini-3.1-flash-lite", siteModel: "gemini-3.5-flash", editModel: "gemini-3.1-flash-lite", promptModel: "gemini-3.1-flash-lite", voiceModel: "gemini-3-flash-live", fallbackSiteModel: "gemini-3-flash-preview" },
+  easyDollar:{ leadsPerMonth: 1000, sitesPerMonth: 100, sitesLive: 25, callMinutesPerDay: 90,  editsPerSite: 10, maxLeadsPerSearch: 20, leadModel: "gemini-3-flash-preview", siteModel: "gemini-3.5-flash", editModel: "gemini-3.1-flash-lite", promptModel: "gemini-3.1-flash-lite", voiceModel: "gemini-3-flash-live", fallbackSiteModel: "gemini-3-flash-preview" },
+  easyGrand: { leadsPerMonth: 999999,sitesPerMonth: 999999,sitesLive: 999999,callMinutesPerDay: 999999,editsPerSite: 999999,maxLeadsPerSearch: 20, leadModel: "gemini-3.5-flash", siteModel: "gemini-3.5-flash", editModel: "gemini-3-flash-preview", promptModel: "gemini-3.1-flash-lite", voiceModel: "gemini-3-flash-live", fallbackSiteModel: "gemini-3-flash-preview" },
 };
 
 let PLANS: Record<string, any> = { ...DEFAULT_PLANS };
@@ -303,7 +303,17 @@ app.post("/api/usage/check", requireAuth, async (req: any, res) => {
       const used = usage.sitesResetAt === monthKey ? (usage.sitesCreated || 0) : 0;
       res.json({ allowed: used < limits.sitesPerMonth, used, limit: limits.sitesPerMonth });
     } else if (type === "live") {
-      const liveCount = Object.keys(sites).length;
+      const siteKeys = Object.keys(sites);
+      let liveCount = 0;
+      for (const key of siteKeys) {
+        const site = sites[key];
+        if (site?.url && site?.slug) {
+          const urlParts = site.url.split("/");
+          const userSlug = urlParts[2] || uid;
+          const filePath = path.join(process.cwd(), "public", "sites", userSlug, site.slug, "index.html");
+          if (existsSync(filePath)) liveCount++;
+        }
+      }
       res.json({ allowed: liveCount < limits.sitesLive, used: liveCount, limit: limits.sitesLive });
     } else if (type === "calls") {
       const dayKey = getDayKey();
@@ -432,6 +442,90 @@ function localPrompt(lead: any) {
   return `Create a premium 2026 single-file landing page for ${lead.name}, a ${lead.category} in ${lead.location}. Return only complete index.html. Inline CSS + minimal JS. Elegant, mobile-first, conversion-focused. Hero, services, social proof, WhatsApp CTA using ${lead.phone}. Avoid markdown.`;
 }
 
+const PROMPTER_SYSTEM = `You are an elite website design strategist. Your job is to generate a COMPREHENSIVE, DETAILED website design brief that a senior frontend developer can use to build a stunning single-file HTML website.
+
+INPUT: Business name, category, location, phone number, and any other details.
+
+OUTPUT: A detailed design brief (NOT code) covering ALL of the following:
+
+## BUSINESS IDENTITY
+- Brand personality (3 adjectives)
+- Target audience (who they serve, age, income level)
+- Competitor analysis (what to do differently)
+
+## COLOR PALETTE
+- Primary color (hex code + why it fits the brand)
+- Secondary color (hex code)
+- Accent color (hex code for CTAs/highlights)
+- Background gradients (specific CSS values)
+- Text colors (headings, body, muted)
+
+## TYPOGRAPHY
+- Heading font family + weights
+- Body font family + weights
+- Font sizes for: h1 (hero), h2, h3, body, small
+- Line heights and letter spacing
+
+## HERO SECTION
+- Headline (punchy, 6-10 words, emotionally compelling)
+- Subheadline (1 sentence, explains value proposition)
+- CTA button text + color + hover effect
+- Background treatment (gradient, image suggestion, pattern)
+- Hero layout (centered, split, full-bleed)
+
+## SECTIONS (minimum 5)
+For EACH section provide:
+1. Section name
+2. Content (headlines, descriptions, bullet points)
+3. Layout (grid, flex, cards, timeline, etc.)
+4. Visual treatment (icons, images, backgrounds)
+
+## FEATURES/BENEFITS
+- 3-6 key selling points as card items
+- Each with: icon suggestion, title (2-4 words), description (1 sentence)
+
+## SOCIAL PROOF
+- Review/testimonial format
+- Trust badges or statistics to display
+- Rating display style
+
+## CALLS TO ACTION
+- Primary CTA (WhatsApp with phone ${lead.phone || 'TBD'})
+- Secondary CTA (call, directions, or website)
+- CTA placement in each section
+- Floating/sticky CTA on mobile
+
+## IMAGES
+- Specific Unsplash search queries for each image needed
+- Image placement (hero, section backgrounds, team photos)
+- Aspect ratios and overlay treatments
+
+## ANIMATIONS
+- Scroll-triggered fade-ins
+- Hover effects on cards and buttons
+- Counter animations for statistics
+- Subtle parallax or movement effects
+
+## FOOTER
+- Business info, hours, address
+- Social media links
+- Quick links
+- Copyright + "Built with AllEasy.ai"
+
+## MOBILE RESPONSIVE
+- Breakpoint strategy
+- Navigation treatment (hamburger menu)
+- Card stacking behavior
+- Touch-friendly button sizes
+
+## ACCESSIBILITY
+- Color contrast ratios
+- Alt text guidelines
+- Keyboard navigation
+- Screen reader considerations
+
+Return the COMPLETE brief. Be extremely specific — every color, every pixel, every word choice matters.`;
+
 function localHtml(lead: any) {
   const n = String(lead?.name || "Business"), p = String(lead?.phone || "").replace(/[^\d]/g, ""), c = String(lead?.category || "business"), l = String(lead?.location || "your area");
   return `<!doctype html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><title>${n}</title><style>*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui;background:#0f1115;color:#fff}.hero{min-height:92vh;display:grid;align-items:center;padding:7vw;background:radial-gradient(circle at 18% 20%,#ffd7e840,transparent 28%),radial-gradient(circle at 78% 18%,#9be7ff33,transparent 24%),#0f1115}h1{font-size:clamp(48px,10vw,120px);margin:12px 0;line-height:.9}.cta{display:inline-flex;margin-top:24px;padding:14px 22px;border-radius:999px;background:#ffd7e8;color:#120b12;text-decoration:none;font-weight:800}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:#2a2f3a}.card{min-height:240px;padding:32px;background:#151923}.card h2{margin:0 0 12px;font-size:24px}.card p{color:#aeb8c8;line-height:1.6}.footer{padding:32px 7vw;color:#aeb8c8;background:#0b0d10}@media(max-width:760px){.grid{grid-template-columns:1fr}.hero{padding:24px}}</style></head><body><main><section class="hero"><div><div style="color:#ffd7e8;text-transform:uppercase;font-size:12px;letter-spacing:.16em">${c} - ${l}</div><h1>${n}</h1><p style="color:#d6dbe5;font-size:18px;max-width:500px">Professional web presence for bookings and customer contact.</p><a class="cta" href="https://wa.me/${p}">Book on WhatsApp</a></div></section><section class="grid"><article class="card"><h2>Services</h2><p>Clear packages and quick contact.</p></article><article class="card"><h2>Trust</h2><p>Reviews and social proof.</p></article><article class="card"><h2>Visit</h2><p>${lead?.address || l}<br>WhatsApp: ${lead?.phone || ""}</p></article></section></main><footer class="footer">Website for ${n}</footer></body></html>`;
@@ -555,7 +649,8 @@ app.post("/api/prompt", requireAuth, async (req: any, res) => {
     console.log(`Prompt model: ${model} (plan: ${plan})`);
     const { result: r, modelUsed } = await generateWithFallback({
       model,
-      contents: `Write a detailed website design brief for "${lead.name}" (${lead.category}) in ${lead.location}. Phone: ${lead.phone}. Include colors, hero, 3+ sections, Unsplash images, animations, WhatsApp CTA. Return ONLY the brief.`,
+      contents: `Generate a detailed website design brief for "${lead.name}" (${lead.category}) in ${lead.location}. Phone: ${lead.phone}. Address: ${lead.address || 'N/A'}. Rating: ${lead.rating || 'N/A'}/5 with ${lead.reviews || 'N/A'} reviews. Website: ${lead.website || 'None'}.`,
+      config: { systemInstruction: PROMPTER_SYSTEM },
     });
     console.log(`Prompt generated with: ${modelUsed}`);
     res.json({ prompt: (r.text || localPrompt(lead)).trim(), source: "ai", modelUsed });
@@ -579,7 +674,32 @@ app.post("/api/generate", requireAuth, async (req: any, res) => {
     const { stream, modelUsed } = await generateStreamWithFallback({
       model,
       config: {
-        systemInstruction: `Elite frontend dev. Output ONLY complete HTML (<!DOCTYPE> to </html>). NO markdown/backticks/explanations. CSS in <style>, JS in <script>. No external resources. System fonts. Dark theme #0a0a0f. Mobile-first. Animations. Full-viewport hero. 3+ card sections. Floating WhatsApp CTA.`,
+        systemInstruction: `You are an elite frontend developer creating a PREMIUM single-file website. Output ONLY complete HTML (<!DOCTYPE> to </html>). NO markdown, NO backticks, NO explanations.
+
+DESIGN STANDARDS:
+- Dark luxury theme (#0a0a0f base, accent colors matching the business)
+- Professional typography (Google Fonts: Inter for body, Playfair Display for headings)
+- Glassmorphism cards with backdrop-filter: blur(12px)
+- Smooth scroll-triggered animations using IntersectionObserver
+- Mobile-first responsive design (works perfectly on all devices)
+- Micro-interactions on buttons and cards (scale, glow, color shifts)
+- Hero section: full viewport height, bold headline, animated gradient background
+- Each section: unique visual treatment, NOT repetitive cards
+- Floating WhatsApp CTA button (bottom-right, pulse animation)
+- Social proof section with star ratings and review cards
+- Footer with business info, quick links, and "Built with AllEasy.ai"
+- Inline all CSS in <style> tag
+- Minimal JS in <script> tag (animations, mobile menu, smooth scroll)
+- NO external resources except Google Fonts
+- Professional spacing, padding, and typography hierarchy
+- Use CSS Grid and Flexbox for layouts
+- Add subtle background patterns or gradients per section
+- Include a testimonial/review carousel if appropriate
+- Price list or service packages in card format
+- Map or location section with embedded Google Maps link
+- Contact form styled to match the theme
+
+BUSINESS DETAILS: Use the provided lead information to customize EVERYTHING — colors, content, imagery suggestions, CTAs with the actual phone number.`,
       },
       contents: `${prompt || localPrompt(lead)}\n\nClient: ${JSON.stringify(lead || {})}`,
     });

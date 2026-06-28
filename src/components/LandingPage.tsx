@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import BorderGlow from './BorderGlow';
 import Aurora from './Aurora';
+import RewardedAd from './RewardedAd';
 import './LandingPage.css';
 
 function useThrottledScroll() {
@@ -194,6 +195,7 @@ export default function LandingPage({ onNavigate }: { onNavigate: (path: string)
   const scrollProgress = useThrottledScroll();
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [mobileMenu, setMobileMenu] = useState(false);
+  const [showGetStartedAd, setShowGetStartedAd] = useState(false);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -215,6 +217,15 @@ export default function LandingPage({ onNavigate }: { onNavigate: (path: string)
 
   return (
     <div className="lp-root">
+      {showGetStartedAd && (
+        <RewardedAd
+          zoneId="254341"
+          duration={5}
+          label="Watch Ad to Get Started"
+          onComplete={() => { setShowGetStartedAd(false); onNavigate('/app'); }}
+          onCancel={() => setShowGetStartedAd(false)}
+        />
+      )}
       <MouseGlow />
       <ScrollProgressBar progress={scrollProgress} />
 
@@ -233,7 +244,7 @@ export default function LandingPage({ onNavigate }: { onNavigate: (path: string)
           </div>
           <div className="lp-nav-actions">
             <button className="lp-btn lp-btn-ghost" onClick={() => onNavigate('/app')}>Log In</button>
-            <button className="lp-btn lp-btn-primary" onClick={() => onNavigate('/app')}>Get Started Free</button>
+            <button className="lp-btn lp-btn-primary" onClick={() => setShowGetStartedAd(true)}>Get Started Free</button>
           </div>
           <button className="lp-nav-hamburger" onClick={() => setMobileMenu(!mobileMenu)}>
             <span /><span /><span />
@@ -245,7 +256,7 @@ export default function LandingPage({ onNavigate }: { onNavigate: (path: string)
             <a href="#how-it-works" onClick={(e) => { e.preventDefault(); scrollTo('how-it-works'); }}>How It Works</a>
             <a href="#pricing" onClick={(e) => { e.preventDefault(); scrollTo('pricing'); }}>Pricing</a>
             <a href="#faq" onClick={(e) => { e.preventDefault(); scrollTo('faq'); }}>FAQ</a>
-            <button className="lp-btn lp-btn-primary" onClick={() => onNavigate('/app')}>Get Started Free</button>
+            <button className="lp-btn lp-btn-primary" onClick={() => setShowGetStartedAd(true)}>Get Started Free</button>
           </div>
         )}
       </nav>
@@ -277,7 +288,7 @@ export default function LandingPage({ onNavigate }: { onNavigate: (path: string)
           </div>
           <div className="lp-hero-enter" style={{ animationDelay: '0.55s' }}>
             <div className="lp-hero-ctas">
-              <button className="lp-btn lp-btn-primary lp-btn-lg" onClick={() => onNavigate('/app')}>
+              <button className="lp-btn lp-btn-primary lp-btn-lg" onClick={() => setShowGetStartedAd(true)}>
                 Get Started Free
                 <span className="lp-btn-arrow">→</span>
               </button>
@@ -456,7 +467,7 @@ export default function LandingPage({ onNavigate }: { onNavigate: (path: string)
                   </ul>
                   <div className="lp-pricing-action">
                     {p.key === 'free' ? (
-                      <button className="lp-btn lp-btn-block lp-btn-primary" onClick={() => onNavigate('/app')}>Get Started Free</button>
+                      <button className="lp-btn lp-btn-block lp-btn-primary" onClick={() => setShowGetStartedAd(true)}>Get Started Free</button>
                     ) : (
                       <div className="lp-pricing-soon">
                         <span className="lp-pricing-soon-dot" />
@@ -515,7 +526,7 @@ export default function LandingPage({ onNavigate }: { onNavigate: (path: string)
           </TextReveal>
           <TextReveal delay={200}>
             <div className="lp-hero-ctas">
-              <button className="lp-btn lp-btn-primary lp-btn-lg" onClick={() => onNavigate('/app')}>
+              <button className="lp-btn lp-btn-primary lp-btn-lg" onClick={() => setShowGetStartedAd(true)}>
                 Get Started Free
                 <span className="lp-btn-arrow">→</span>
               </button>
