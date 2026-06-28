@@ -4,7 +4,7 @@
       "googleSignIn": {
         "oAuthBrandDisplayName": "AllEasy.ai",
         "supportEmail": "support@alleasy.ai",
-        "authorizedRedirectUris": ["http://localhost:5173", "http://localhost:3000"]
+        "authorizedRedirectUris": ["http://localhost:5173", "http://localhost:3000", "https://alleasy-ai.onrender.com"]
       }
     }
   },

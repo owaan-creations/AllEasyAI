@@ -708,8 +708,6 @@ async function start() {
     const { createServer: createVite } = await import("vite");
     const vite = await createVite({ server: { middlewareMode: true }, appType: "spa" });
     app.use(vite.middlewares);
-    // Dev: React SPA handles all routes (landing at /, app at /app)
-    app.use(vite.middlewares);
   } else {
     const dist = path.join(process.cwd(), "dist");
 
