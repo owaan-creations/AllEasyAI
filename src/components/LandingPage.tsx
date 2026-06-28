@@ -194,9 +194,6 @@ export default function LandingPage({ onNavigate }: { onNavigate: (path: string)
   const scrollProgress = useThrottledScroll();
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [mobileMenu, setMobileMenu] = useState(false);
-  const [showAdPopup, setShowAdPopup] = useState(false);
-  const adRef = useRef<HTMLDivElement>(null);
-  const adLoaded = useRef(false);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -210,26 +207,6 @@ export default function LandingPage({ onNavigate }: { onNavigate: (path: string)
     };
   }, []);
 
-  useEffect(() => {
-    if (!showAdPopup || !adRef.current || adLoaded.current) return;
-    adLoaded.current = true;
-    const s = document.createElement('script');
-    s.src = 'https://quge5.com/88/tag.min.js';
-    s.dataset.zone = '11212940';
-    s.async = true;
-    s.dataset.cfasync = 'false';
-    adRef.current.appendChild(s);
-  }, [showAdPopup]);
-
-  const handleGetStarted = useCallback(() => {
-    setShowAdPopup(true);
-    setTimeout(() => {
-      setShowAdPopup(false);
-      adLoaded.current = false;
-      onNavigate('/app');
-    }, 4000);
-  }, [onNavigate]);
-
   const scrollTo = useCallback((id: string) => {
     setMobileMenu(false);
     const el = document.getElementById(id);
@@ -238,14 +215,6 @@ export default function LandingPage({ onNavigate }: { onNavigate: (path: string)
 
   return (
     <div className="lp-root">
-      {showAdPopup && (
-        <div className="lp-ad-popup" onClick={() => { setShowAdPopup(false); adLoaded.current = false; onNavigate('/app'); }}>
-          <div className="lp-ad-popup-inner" onClick={(e) => e.stopPropagation()}>
-            <div ref={adRef} className="lp-ad-popup-content" />
-            <button className="lp-ad-popup-skip" onClick={() => { setShowAdPopup(false); adLoaded.current = false; onNavigate('/app'); }}>Skip →</button>
-          </div>
-        </div>
-      )}
       <MouseGlow />
       <ScrollProgressBar progress={scrollProgress} />
 
@@ -264,7 +233,7 @@ export default function LandingPage({ onNavigate }: { onNavigate: (path: string)
           </div>
           <div className="lp-nav-actions">
             <button className="lp-btn lp-btn-ghost" onClick={() => onNavigate('/app')}>Log In</button>
-            <button className="lp-btn lp-btn-primary" onClick={handleGetStarted}>Get Started Free</button>
+            <button className="lp-btn lp-btn-primary" onClick={() => onNavigate('/app')}>Get Started Free</button>
           </div>
           <button className="lp-nav-hamburger" onClick={() => setMobileMenu(!mobileMenu)}>
             <span /><span /><span />
@@ -276,7 +245,7 @@ export default function LandingPage({ onNavigate }: { onNavigate: (path: string)
             <a href="#how-it-works" onClick={(e) => { e.preventDefault(); scrollTo('how-it-works'); }}>How It Works</a>
             <a href="#pricing" onClick={(e) => { e.preventDefault(); scrollTo('pricing'); }}>Pricing</a>
             <a href="#faq" onClick={(e) => { e.preventDefault(); scrollTo('faq'); }}>FAQ</a>
-            <button className="lp-btn lp-btn-primary" onClick={handleGetStarted}>Get Started Free</button>
+            <button className="lp-btn lp-btn-primary" onClick={() => onNavigate('/app')}>Get Started Free</button>
           </div>
         )}
       </nav>
@@ -308,7 +277,7 @@ export default function LandingPage({ onNavigate }: { onNavigate: (path: string)
           </div>
           <div className="lp-hero-enter" style={{ animationDelay: '0.55s' }}>
             <div className="lp-hero-ctas">
-              <button className="lp-btn lp-btn-primary lp-btn-lg" onClick={handleGetStarted}>
+              <button className="lp-btn lp-btn-primary lp-btn-lg" onClick={() => onNavigate('/app')}>
                 Get Started Free
                 <span className="lp-btn-arrow">→</span>
               </button>
@@ -487,7 +456,7 @@ export default function LandingPage({ onNavigate }: { onNavigate: (path: string)
                   </ul>
                   <div className="lp-pricing-action">
                     {p.key === 'free' ? (
-                      <button className="lp-btn lp-btn-block lp-btn-primary" onClick={handleGetStarted}>Get Started Free</button>
+                      <button className="lp-btn lp-btn-block lp-btn-primary" onClick={() => onNavigate('/app')}>Get Started Free</button>
                     ) : (
                       <div className="lp-pricing-soon">
                         <span className="lp-pricing-soon-dot" />
@@ -546,7 +515,7 @@ export default function LandingPage({ onNavigate }: { onNavigate: (path: string)
           </TextReveal>
           <TextReveal delay={200}>
             <div className="lp-hero-ctas">
-              <button className="lp-btn lp-btn-primary lp-btn-lg" onClick={handleGetStarted}>
+              <button className="lp-btn lp-btn-primary lp-btn-lg" onClick={() => onNavigate('/app')}>
                 Get Started Free
                 <span className="lp-btn-arrow">→</span>
               </button>
