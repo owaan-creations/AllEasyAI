@@ -1038,7 +1038,7 @@ function App() {
                   </div>
                 </div>
 
-                {/* Free User Ads — In-Page Push notification only */}
+                {/* Free User Ads — In-Page Push notifications + MultiTag (auto banners/vignettes) */}
                 {user && userPlan === "free" && (
                   <div className="dashboard-section">
                     <MonetagAd zoneId="11212939" />

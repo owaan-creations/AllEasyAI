@@ -490,7 +490,7 @@ For EACH section provide:
 - Rating display style
 
 ## CALLS TO ACTION
-- Primary CTA (WhatsApp with phone ${lead.phone || 'TBD'})
+- Primary CTA (WhatsApp with business phone number)
 - Secondary CTA (call, directions, or website)
 - CTA placement in each section
 - Floating/sticky CTA on mobile
