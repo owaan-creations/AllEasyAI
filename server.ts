@@ -717,6 +717,9 @@ async function start() {
     // Serve uploaded site files
     app.use("/sites", express.static(path.join(process.cwd(), "public", "sites")));
 
+    // Serve showcase preview pages
+    app.use("/showcase", express.static(path.join(process.cwd(), "public", "showcase")));
+
     // React SPA handles all routes (landing at /, app at /app, dashboard, etc.)
     app.get("*", (_req, res) => res.sendFile(path.join(dist, "index.html")));
   }
