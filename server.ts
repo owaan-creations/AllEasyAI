@@ -1,6 +1,7 @@
 import express from "express";
 import { createServer } from "http";
 import fs from "fs/promises";
+import { existsSync } from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import { WebSocketServer, WebSocket } from "ws";
@@ -14,10 +15,18 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
-const promptModel = process.env.GEMINI_PROMPT_MODEL || "gemini-3-flash-preview";
-const codeModel = process.env.GEMINI_CODE_MODEL || "gemini-3.5-flash";
 
 app.use(express.json({ limit: "4mb" }));
+
+// Security headers
+app.use((_req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("X-XSS-Protection", "1; mode=block");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(self), geolocation=()");
+  next();
+});
 
 // Serve all site folders (user-based paths)
 app.use("/sites", express.static(path.join(process.cwd(), "public", "sites")));
@@ -43,23 +52,23 @@ let db: any = null;
 let auth: any = null;
 
 try {
-  const admin = await import("./lib/firebase-admin");
-  const app = admin.getFirebaseAdmin();
-  if (app) {
-    db = app.database();
-    auth = app.auth();
+  const adminMod = await import("./lib/firebase-admin");
+  const adminApp = adminMod.getFirebaseAdmin();
+  if (adminApp) {
+    const { getDatabase } = await import("firebase-admin/database");
+    const { getAuth } = await import("firebase-admin/auth");
+    db = getDatabase(adminApp);
+    auth = getAuth(adminApp);
     console.log("✅ Firebase RTDB + Auth ready.");
   }
 } catch {
   console.warn("⚠️ Firebase Admin not configured. Server-side auth disabled.");
-  console.warn("   Add FIREBASE_PRIVATE_KEY to .env to enable.");
 }
 
 // ═══════════════════════════════════════════
 // AUTH MIDDLEWARE
 // ═══════════════════════════════════════════
 async function requireAuth(req: any, res: any, next: any) {
-  // Try Firebase token first
   const token = req.headers.authorization?.replace("Bearer ", "");
   if (token && auth) {
     try {
@@ -67,10 +76,11 @@ async function requireAuth(req: any, res: any, next: any) {
       req.userId = decoded.uid;
       req.userEmail = decoded.email || "";
       return next();
-    } catch {}
+    } catch (e: any) {
+      console.warn("Token verify failed:", e.message);
+    }
   }
 
-  // Fallback: userId from header (for local mode without service account)
   const userId = req.headers["x-user-id"];
   if (userId) {
     req.userId = userId;
@@ -82,23 +92,85 @@ async function requireAuth(req: any, res: any, next: any) {
 }
 
 // ═══════════════════════════════════════════
-// PLANS
+// PLANS (server-side defaults — overridden by Firebase config)
 // ═══════════════════════════════════════════
-const PLANS: Record<string, any> = {
-  free: { leadsPerMonth: 5, sitesPerMonth: 2, sitesLive: 1, callMinutesPerDay: 5, editsPerSite: 0 },
-  easyCents: { leadsPerMonth: 399, sitesPerMonth: 50, sitesLive: 11, callMinutesPerDay: 40, editsPerSite: 3 },
-  easyDollar: { leadsPerMonth: 1000, sitesPerMonth: 100, sitesLive: 25, callMinutesPerDay: 90, editsPerSite: 10 },
-  easyGrand: { leadsPerMonth: 999999, sitesPerMonth: 999999, sitesLive: 999999, callMinutesPerDay: 999999, editsPerSite: 999999 },
+const DEFAULT_PLANS: Record<string, any> = {
+  free:      { leadsPerMonth: 3,    sitesPerMonth: 1,   sitesLive: 1,  callMinutesPerDay: 3,   editsPerSite: 0,  siteModel: "gemini-3.1-flash-lite", editModel: "gemini-3.1-flash-lite", promptModel: "gemini-3.5-flash" },
+  easyCents: { leadsPerMonth: 399,  sitesPerMonth: 50,  sitesLive: 11, callMinutesPerDay: 40,  editsPerSite: 3,  siteModel: "gemini-3-flash",        editModel: "gemini-3.1-flash-lite", promptModel: "gemini-3.5-flash" },
+  easyDollar:{ leadsPerMonth: 1000, sitesPerMonth: 100, sitesLive: 25, callMinutesPerDay: 90,  editsPerSite: 10, siteModel: "gemini-3.5-flash",       editModel: "gemini-3.1-flash-lite", promptModel: "gemini-3.5-flash" },
+  easyGrand: { leadsPerMonth: 999999,sitesPerMonth: 999999,sitesLive: 999999,callMinutesPerDay: 999999,editsPerSite: 999999,siteModel: "gemini-3.5-flash",editModel: "gemini-3.1-flash-lite", promptModel: "gemini-3.5-flash" },
 };
 
+let PLANS: Record<string, any> = { ...DEFAULT_PLANS };
+
+// Load plan limits from Firebase config node
+async function loadPlanConfig() {
+  if (!db) return;
+  try {
+    const snap = await db.ref("allEasy/config/plans").once("value");
+    const remote = snap.val();
+    if (remote) {
+      for (const [key, val] of Object.entries(remote)) {
+        if (DEFAULT_PLANS[key]) {
+          PLANS[key] = { ...DEFAULT_PLANS[key], ...(val as any) };
+        }
+      }
+      console.log("✅ Plan config loaded from Firebase:", Object.keys(remote).join(", "));
+    } else {
+      // First run: seed Firebase with defaults
+      await db.ref("allEasy/config/plans").set(DEFAULT_PLANS);
+      console.log("✅ Default plan config seeded to Firebase.");
+    }
+  } catch (e: any) {
+    console.warn("⚠️ Could not load plan config from Firebase:", e.message);
+  }
+}
+
+// ═══════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════
 function getMonthKey() { return new Date().toISOString().slice(0, 7); }
 function getDayKey() { return new Date().toISOString().slice(0, 10); }
+
+async function getUserPlan(uid: string): Promise<string> {
+  if (!db) return "free";
+  try {
+    const snap = await db.ref(`allEasy/users/${uid}/profile/plan`).once("value");
+    return snap.val() || "free";
+  } catch { return "free"; }
+}
+
+function getPlanLimits(plan: string) {
+  return PLANS[plan] || PLANS.free;
+}
 
 // ═══════════════════════════════════════════
 // HEALTH
 // ═══════════════════════════════════════════
 app.get("/api/health", (_req, res) => {
   res.json({ status: "ok", apiKey: !!apiKey, firebase: !!db });
+});
+
+// ═══════════════════════════════════════════
+// CONFIG — get/set plan limits globally
+// ═══════════════════════════════════════════
+app.get("/api/config/plans", (_req, res) => {
+  res.json({ plans: PLANS });
+});
+
+app.post("/api/config/plans", async (req: any, res) => {
+  const { planKey, limits } = req.body || {};
+  if (!planKey || !limits) return res.status(400).json({ error: "planKey and limits required" });
+  if (!DEFAULT_PLANS[planKey]) return res.status(400).json({ error: "Invalid plan key" });
+  if (!db) return res.status(500).json({ error: "No database" });
+  try {
+    await db.ref(`allEasy/config/plans/${planKey}`).update(limits);
+    PLANS[planKey] = { ...DEFAULT_PLANS[planKey], ...limits };
+    console.log(`Plan config updated: ${planKey}`, limits);
+    res.json({ ok: true, plan: PLANS[planKey] });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 // ═══════════════════════════════════════════
@@ -117,6 +189,8 @@ app.post("/api/auth/sync", requireAuth, async (req: any, res) => {
       await userRef.child("profile").set({
         name: name || "User", email: email || "", plan: "free", createdAt: Date.now(),
       });
+    } else if (name) {
+      await userRef.child("profile/name").set(name);
     }
     const profile = (await userRef.child("profile").once("value")).val();
     const usage = (await userRef.child("usage").once("value")).val() || {};
@@ -130,10 +204,26 @@ app.post("/api/auth/sync", requireAuth, async (req: any, res) => {
 });
 
 // ═══════════════════════════════════════════
+// PROFILE UPDATE — change display name
+// ═══════════════════════════════════════════
+app.post("/api/profile/update", requireAuth, async (req: any, res) => {
+  const { name } = req.body || {};
+  const uid = req.userId;
+  if (!name || typeof name !== "string" || name.trim().length < 1) return res.status(400).json({ error: "Name required" });
+  if (!db) return res.json({ ok: true, name: name.trim() });
+  try {
+    await db.ref(`allEasy/users/${uid}/profile/name`).set(name.trim());
+    res.json({ ok: true, name: name.trim() });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ═══════════════════════════════════════════
 // USAGE CHECK — server-side enforcement
 // ═══════════════════════════════════════════
 app.post("/api/usage/check", requireAuth, async (req: any, res) => {
-  const { type } = req.body || {};
+  const { type, siteId } = req.body || {};
   const uid = req.userId;
 
   if (!db) return res.json({ allowed: true, used: 0, limit: 999999 });
@@ -142,7 +232,7 @@ app.post("/api/usage/check", requireAuth, async (req: any, res) => {
     const profile = (await db.ref(`allEasy/users/${uid}/profile`).once("value")).val() || {};
     const usage = (await db.ref(`allEasy/users/${uid}/usage`).once("value")).val() || {};
     const sites = (await db.ref(`allEasy/users/${uid}/sites`).once("value")).val() || {};
-    const limits = PLANS[profile.plan || "free"];
+    const limits = getPlanLimits(profile.plan || "free");
 
     if (type === "leads") {
       const monthKey = getMonthKey();
@@ -159,6 +249,11 @@ app.post("/api/usage/check", requireAuth, async (req: any, res) => {
       const dayKey = getDayKey();
       const used = usage.callsResetAt === dayKey ? (usage.callMinutesToday || 0) : 0;
       res.json({ allowed: used < limits.callMinutesPerDay, used, limit: limits.callMinutesPerDay });
+    } else if (type === "edits") {
+      if (!siteId) return res.json({ allowed: false, used: 0, limit: 0 });
+      const siteSnap = (await db.ref(`allEasy/users/${uid}/sites/${siteId}`).once("value")).val();
+      const used = siteSnap?.editsUsed || 0;
+      res.json({ allowed: used < limits.editsPerSite, used, limit: limits.editsPerSite });
     } else {
       res.json({ allowed: true });
     }
@@ -169,7 +264,7 @@ app.post("/api/usage/check", requireAuth, async (req: any, res) => {
 // USAGE INCREMENT
 // ═══════════════════════════════════════════
 app.post("/api/usage/increment", requireAuth, async (req: any, res) => {
-  const { type, minutes } = req.body || {};
+  const { type, minutes, count, siteId } = req.body || {};
   const uid = req.userId;
 
   if (!db) return res.json({ ok: true });
@@ -181,8 +276,9 @@ app.post("/api/usage/increment", requireAuth, async (req: any, res) => {
 
     if (type === "leads") {
       const monthKey = getMonthKey();
-      if (usage.leadsResetAt !== monthKey) { updates["usage/leadsSearched"] = 1; updates["usage/leadsResetAt"] = monthKey; }
-      else updates["usage/leadsSearched"] = (usage.leadsSearched || 0) + 1;
+      const inc = Number(count || 1);
+      if (usage.leadsResetAt !== monthKey) { updates["usage/leadsSearched"] = inc; updates["usage/leadsResetAt"] = monthKey; }
+      else updates["usage/leadsSearched"] = (usage.leadsSearched || 0) + inc;
     } else if (type === "sites") {
       const monthKey = getMonthKey();
       if (usage.sitesResetAt !== monthKey) { updates["usage/sitesCreated"] = 1; updates["usage/sitesResetAt"] = monthKey; }
@@ -192,11 +288,23 @@ app.post("/api/usage/increment", requireAuth, async (req: any, res) => {
       const mins = Number(minutes || 1);
       if (usage.callsResetAt !== dayKey) { updates["usage/callMinutesToday"] = mins; updates["usage/callsResetAt"] = dayKey; }
       else updates["usage/callMinutesToday"] = (usage.callMinutesToday || 0) + mins;
+    } else if (type === "edits" && siteId) {
+      const siteSnap = (await db.ref(`allEasy/users/${uid}/sites/${siteId}`).once("value")).val();
+      const newCount = (siteSnap?.editsUsed || 0) + 1;
+      updates[`sites/${siteId}/editsUsed`] = newCount;
+      // Also append to edit history
+      const history = siteSnap?.editHistory || [];
+      history.push({ message: req.body.message || "", timestamp: Date.now() });
+      updates[`sites/${siteId}/editHistory`] = history;
     }
 
     await userRef.update(updates);
+    console.log(`Usage incremented: ${type} for ${uid}`);
     res.json({ ok: true });
-  } catch { res.json({ ok: true }); }
+  } catch (err: any) {
+    console.error("Usage increment error:", err.message);
+    res.json({ ok: false, error: err.message });
+  }
 });
 
 // ═══════════════════════════════════════════
@@ -219,17 +327,33 @@ app.get("/api/sites", requireAuth, async (req: any, res) => {
 app.delete("/api/sites/:id", requireAuth, async (req: any, res) => {
   const uid = req.userId;
   const { id } = req.params;
-  if (!db) return res.json({ ok: true });
+  if (!db) return res.json({ ok: true, error: "no database" });
   try {
     const snap = await db.ref(`allEasy/users/${uid}/sites/${id}`).once("value");
     const site = snap.val();
     if (site?.slug) {
-      const dir = path.join(process.cwd(), "public", "sites", uid, site.slug);
-      await fs.rm(dir, { recursive: true, force: true }).catch(() => {});
+      const urlParts = (site.url || "").split("/");
+      const userSlug = urlParts[2] || uid;
+      const paths = [
+        path.join(process.cwd(), "public", "sites", userSlug, site.slug),
+        path.join(process.cwd(), "public", "sites", uid, site.slug),
+        path.join(process.cwd(), "public", "sites", site.slug),
+      ];
+      for (const dir of paths) {
+        if (existsSync(dir)) {
+          console.log(`Deleting site files: ${dir}`);
+          await fs.rm(dir, { recursive: true, force: true });
+          console.log(`Deleted: ${dir}`);
+        }
+      }
     }
     await db.ref(`allEasy/users/${uid}/sites/${id}`).remove();
+    console.log(`Deleted site from RTDB: ${id}`);
     res.json({ ok: true });
-  } catch { res.json({ ok: true }); }
+  } catch (err: any) {
+    console.error("Delete site error:", err.message);
+    res.json({ ok: false, error: err.message });
+  }
 });
 
 // ═══════════════════════════════════════════
@@ -305,15 +429,18 @@ app.post("/api/leads", async (req, res) => {
 });
 
 // ═══════════════════════════════════════════
-// PROMPT
+// PROMPT — model from user plan
 // ═══════════════════════════════════════════
-app.post("/api/prompt", async (req, res) => {
+app.post("/api/prompt", requireAuth, async (req: any, res) => {
   const { lead } = req.body || {};
   if (!lead) return res.status(400).json({ error: "lead required" });
   if (!ai) return res.json({ prompt: localPrompt(lead), source: "fallback" });
   try {
+    const plan = await getUserPlan(req.userId);
+    const model = getPlanLimits(plan).promptModel;
+    console.log(`Prompt model: ${model} (plan: ${plan})`);
     const r = await ai.models.generateContent({
-      model: promptModel,
+      model,
       contents: `Write a detailed website design brief for "${lead.name}" (${lead.category}) in ${lead.location}. Phone: ${lead.phone}. Include colors, hero, 3+ sections, Unsplash images, animations, WhatsApp CTA. Return ONLY the brief.`,
     });
     res.json({ prompt: (r.text || localPrompt(lead)).trim(), source: "ai" });
@@ -321,9 +448,9 @@ app.post("/api/prompt", async (req, res) => {
 });
 
 // ═══════════════════════════════════════════
-// GENERATE
+// GENERATE — model from user plan
 // ═══════════════════════════════════════════
-app.post("/api/generate", async (req, res) => {
+app.post("/api/generate", requireAuth, async (req: any, res) => {
   const { prompt, lead } = req.body || {};
   res.setHeader("Content-Type", "text/event-stream");
   res.setHeader("Cache-Control", "no-cache, no-transform");
@@ -331,8 +458,11 @@ app.post("/api/generate", async (req, res) => {
   const send = (p: any) => res.write(`data: ${JSON.stringify(p)}\n\n`);
   if (!ai) { send({ chunk: localHtml(lead) }); send({ done: true }); return res.end(); }
   try {
+    const plan = await getUserPlan(req.userId);
+    const model = getPlanLimits(plan).siteModel;
+    console.log(`Generate model: ${model} (plan: ${plan})`);
     const stream = await ai.models.generateContentStream({
-      model: codeModel,
+      model,
       config: {
         systemInstruction: `Elite frontend dev. Output ONLY complete HTML (<!DOCTYPE> to </html>). NO markdown/backticks/explanations. CSS in <style>, JS in <script>. No external resources. System fonts. Dark theme #0a0a0f. Mobile-first. Animations. Full-viewport hero. 3+ card sections. Floating WhatsApp CTA.`,
       },
@@ -353,21 +483,95 @@ app.post("/api/generate", async (req, res) => {
 });
 
 // ═══════════════════════════════════════════
+// EDIT — chatbot code editor (full code replacement)
+// ═══════════════════════════════════════════
+app.post("/api/edit", requireAuth, async (req: any, res) => {
+  const { siteId, currentCode, userMessage } = req.body || {};
+  if (!siteId || !currentCode || !userMessage) {
+    return res.status(400).json({ error: "siteId, currentCode, and userMessage required" });
+  }
+  if (!ai) return res.status(500).json({ error: "AI not configured." });
+
+  const uid = req.userId;
+
+  // Check edit limit
+  const plan = await getUserPlan(uid);
+  const limits = getPlanLimits(plan);
+  if (limits.editsPerSite <= 0) {
+    return res.status(403).json({ error: "edits_locked", message: "Upgrade your plan to edit sites." });
+  }
+
+  let siteSnap: any = null;
+  try {
+    siteSnap = (await db.ref(`allEasy/users/${uid}/sites/${siteId}`).once("value")).val();
+    const editsUsed = siteSnap?.editsUsed || 0;
+    if (editsUsed >= limits.editsPerSite) {
+      return res.status(403).json({ error: "edits_exhausted", message: `You've used all ${limits.editsPerSite} edits for this site. Upgrade your plan.` });
+    }
+  } catch {}
+
+  try {
+    const model = limits.editModel;
+    console.log(`Edit model: ${model} (plan: ${plan})`);
+    const r = await ai.models.generateContent({
+      model,
+      config: {
+        systemInstruction: `Elite frontend dev. You receive full HTML code and a user request. Return the COMPLETE updated HTML file (<!DOCTYPE> to </html>). Make ONLY the requested changes. Output ONLY the HTML — no markdown, no backticks, no explanations.`,
+      },
+      contents: `Current HTML code:\n${currentCode}\n\nUser request: ${userMessage}\n\nReturn the complete updated HTML file.`,
+    });
+
+    let newCode = r.text || "";
+    const clean = extractHtml(newCode);
+    if (clean) newCode = clean;
+
+    // Save to file
+    if (siteSnap?.url) {
+      const urlParts = siteSnap.url.split("/");
+      const userSlug = urlParts[2] || uid;
+      const slug = urlParts[3] || siteSnap.slug;
+      const filePath = path.join(process.cwd(), "public", "sites", userSlug, slug, "index.html");
+      if (existsSync(filePath)) {
+        await fs.writeFile(filePath, newCode, "utf8");
+        console.log(`Site edited: ${filePath}`);
+      }
+    }
+
+    // Increment edit count
+    if (db) {
+      const siteRef = db.ref(`allEasy/users/${uid}/sites/${siteId}`);
+      const snap = await siteRef.once("value");
+      const site = snap.val() || {};
+      const newEditsUsed = (site.editsUsed || 0) + 1;
+      const history = site.editHistory || [];
+      history.push({ message: userMessage, timestamp: Date.now() });
+      await siteRef.update({ editsUsed: newEditsUsed, editHistory: history });
+    }
+
+    res.json({ newCode, editsRemaining: limits.editsPerSite - 1 });
+  } catch (err: any) {
+    console.error("Edit error:", err.message);
+    res.status(500).json({ error: "Edit failed. Please try again." });
+  }
+});
+
+// ═══════════════════════════════════════════
 // PUBLISH — public/sites/{userId}/{slug}/index.html
 // ═══════════════════════════════════════════
 app.post("/api/publish", requireAuth, async (req: any, res) => {
   try {
-    const { html, slug, leadName, leadPhone, leadCategory, leadLocation } = req.body || {};
+    const { html, slug, leadName, leadPhone, leadCategory, leadLocation, userName } = req.body || {};
     if (!html || typeof html !== "string") return res.status(400).json({ error: "html required" });
     const uid = req.userId;
     const safeSlug = slugify(slug);
+    const userSlug = slugify(userName || "user");
 
-    // Save file: public/sites/{userId}/{slug}/index.html
-    const dir = path.join(process.cwd(), "public", "sites", uid, safeSlug);
+    // Save file: public/sites/{userSlug}/{slug}/index.html
+    const dir = path.join(process.cwd(), "public", "sites", userSlug, safeSlug);
     await fs.mkdir(dir, { recursive: true });
     await fs.writeFile(path.join(dir, "index.html"), html, "utf8");
 
-    const url = `/sites/${uid}/${safeSlug}/`;
+    const url = `/sites/${userSlug}/${safeSlug}/`;
 
     // Save to RTDB
     if (db) {
@@ -375,11 +579,12 @@ app.post("/api/publish", requireAuth, async (req: any, res) => {
       await db.ref(`allEasy/users/${uid}/sites/${siteId}`).set({
         id: siteId, name: leadName || safeSlug, slug: safeSlug,
         phone: leadPhone || "", category: leadCategory || "", location: leadLocation || "",
-        url, createdAt: Date.now(),
+        url, createdAt: Date.now(), editsUsed: 0, editHistory: [],
       });
+      res.json({ url, siteId });
+    } else {
+      res.json({ url });
     }
-
-    res.json({ url });
   } catch (err: any) { res.status(500).json({ error: err.message || "Publish failed" }); }
 });
 
@@ -402,7 +607,7 @@ app.post("/api/summarize", async (req, res) => {
 });
 
 // ═══════════════════════════════════════════
-// WEBSOCKET
+// WEBSOCKET — Voice (always gemini-3.1-flash-live-preview)
 // ═══════════════════════════════════════════
 wss.on("connection", (clientWs: WebSocket) => {
   let session: any = null, connecting = false;
@@ -446,13 +651,24 @@ wss.on("connection", (clientWs: WebSocket) => {
 // START
 // ═══════════════════════════════════════════
 async function start() {
+  await loadPlanConfig();
+
   if (process.env.NODE_ENV !== "production") {
     const { createServer: createVite } = await import("vite");
     const vite = await createVite({ server: { middlewareMode: true }, appType: "spa" });
     app.use(vite.middlewares);
+    // Dev: React SPA handles all routes (landing at /, app at /app)
+    app.use(vite.middlewares);
   } else {
     const dist = path.join(process.cwd(), "dist");
-    app.use(express.static(dist));
+
+    // Static assets from dist (CSS, JS, images)
+    app.use("/assets", express.static(path.join(dist, "assets")));
+
+    // Serve uploaded site files
+    app.use("/sites", express.static(path.join(process.cwd(), "public", "sites")));
+
+    // React SPA handles all routes (landing at /, app at /app, dashboard, etc.)
     app.get("*", (_req, res) => res.sendFile(path.join(dist, "index.html")));
   }
   server.listen(PORT, "0.0.0.0", () => console.log(`🌐 http://localhost:${PORT}`));

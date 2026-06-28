@@ -6,7 +6,10 @@ export interface PlanLimits {
   sitesLive: number;
   callMinutesPerDay: number;
   editsPerSite: number;
-  aiModel: "basic" | "standard" | "premium";
+  siteModel: string;
+  editModel: string;
+  promptModel: string;
+  voiceModel: string;
   codeDownload: boolean;
   prioritySupport: boolean;
   featureRequests: boolean;
@@ -18,12 +21,15 @@ export const PLANS: Record<PlanKey, { name: string; price: string; priceNum: num
     price: "$0",
     priceNum: 0,
     limits: {
-      leadsPerMonth: 5,
-      sitesPerMonth: 2,
+      leadsPerMonth: 3,
+      sitesPerMonth: 1,
       sitesLive: 1,
-      callMinutesPerDay: 5,
+      callMinutesPerDay: 3,
       editsPerSite: 0,
-      aiModel: "basic",
+      siteModel: "gemini-3.1-flash-lite",
+      editModel: "gemini-3.1-flash-lite",
+      promptModel: "gemini-3.5-flash",
+      voiceModel: "gemini-3.1-flash-live-preview",
       codeDownload: false,
       prioritySupport: false,
       featureRequests: false,
@@ -39,7 +45,10 @@ export const PLANS: Record<PlanKey, { name: string; price: string; priceNum: num
       sitesLive: 11,
       callMinutesPerDay: 40,
       editsPerSite: 3,
-      aiModel: "standard",
+      siteModel: "gemini-3-flash",
+      editModel: "gemini-3.1-flash-lite",
+      promptModel: "gemini-3.5-flash",
+      voiceModel: "gemini-3.1-flash-live-preview",
       codeDownload: true,
       prioritySupport: true,
       featureRequests: true,
@@ -55,7 +64,10 @@ export const PLANS: Record<PlanKey, { name: string; price: string; priceNum: num
       sitesLive: 25,
       callMinutesPerDay: 90,
       editsPerSite: 10,
-      aiModel: "premium",
+      siteModel: "gemini-3.5-flash",
+      editModel: "gemini-3.1-flash-lite",
+      promptModel: "gemini-3.5-flash",
+      voiceModel: "gemini-3.1-flash-live-preview",
       codeDownload: true,
       prioritySupport: true,
       featureRequests: true,
@@ -71,7 +83,10 @@ export const PLANS: Record<PlanKey, { name: string; price: string; priceNum: num
       sitesLive: 999999,
       callMinutesPerDay: 999999,
       editsPerSite: 999999,
-      aiModel: "premium",
+      siteModel: "gemini-3.5-flash",
+      editModel: "gemini-3.1-flash-lite",
+      promptModel: "gemini-3.5-flash",
+      voiceModel: "gemini-3.1-flash-live-preview",
       codeDownload: true,
       prioritySupport: true,
       featureRequests: true,

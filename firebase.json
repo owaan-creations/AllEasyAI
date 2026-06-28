@@ -1,4 +1,25 @@
 {
+  "auth": {
+    "providers": {
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "AllEasy.ai",
+        "supportEmail": "support@alleasy.ai",
+        "authorizedRedirectUris": ["http://localhost:5173", "http://localhost:3000"]
+      }
+    }
+  },
+  "database": {
+    "rules": {
+      "allEasy": {
+        "users": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && auth.uid === $uid"
+          }
+        }
+      }
+    }
+  },
   "hosting": {
     "public": "dist",
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
