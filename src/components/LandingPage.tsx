@@ -3,12 +3,19 @@ import Iridescence from './Iridescence';
 import BorderGlow from './BorderGlow';
 import './LandingPage.css';
 
-function useScrollProgress() {
+function useThrottledScroll() {
   const [progress, setProgress] = useState(0);
   useEffect(() => {
+    let ticking = false;
     const onScroll = () => {
-      const h = document.documentElement.scrollHeight - window.innerHeight;
-      setProgress(h > 0 ? window.scrollY / h : 0);
+      if (!ticking) {
+        requestAnimationFrame(() => {
+          const h = document.documentElement.scrollHeight - window.innerHeight;
+          setProgress(h > 0 ? window.scrollY / h : 0);
+          ticking = false;
+        });
+        ticking = true;
+      }
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -48,14 +55,22 @@ function AnimatedCounter({ target, suffix = '', duration = 2000 }: { target: num
 
 function MouseGlow() {
   const glowRef = useRef<HTMLDivElement>(null);
+  const rafRef = useRef(0);
+  const posRef = useRef({ x: 0, y: 0 });
   useEffect(() => {
     const onMove = (e: MouseEvent) => {
-      if (!glowRef.current) return;
-      glowRef.current.style.left = `${e.clientX}px`;
-      glowRef.current.style.top = `${e.clientY}px`;
+      posRef.current = { x: e.clientX, y: e.clientY };
+      if (!rafRef.current) {
+        rafRef.current = requestAnimationFrame(() => {
+          if (glowRef.current) {
+            glowRef.current.style.transform = `translate(${posRef.current.x}px, ${posRef.current.y}px)`;
+          }
+          rafRef.current = 0;
+        });
+      }
     };
     window.addEventListener('mousemove', onMove, { passive: true });
-    return () => window.removeEventListener('mousemove', onMove);
+    return () => { window.removeEventListener('mousemove', onMove); cancelAnimationFrame(rafRef.current); };
   }, []);
   return <div ref={glowRef} className="lp-mouse-glow" />;
 }
@@ -96,19 +111,26 @@ function ParallaxSection({ children, speed = 0.3, className = '' }: { children: 
   const ref = useRef<HTMLDivElement>(null);
   const [offset, setOffset] = useState(0);
   useEffect(() => {
+    let ticking = false;
     const onScroll = () => {
-      if (!ref.current) return;
-      const rect = ref.current.getBoundingClientRect();
-      const center = rect.top + rect.height / 2;
-      const viewCenter = window.innerHeight / 2;
-      setOffset((center - viewCenter) * speed);
+      if (!ticking) {
+        requestAnimationFrame(() => {
+          if (!ref.current) { ticking = false; return; }
+          const rect = ref.current.getBoundingClientRect();
+          const center = rect.top + rect.height / 2;
+          const viewCenter = window.innerHeight / 2;
+          setOffset((center - viewCenter) * speed);
+          ticking = false;
+        });
+        ticking = true;
+      }
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
     return () => window.removeEventListener('scroll', onScroll);
   }, [speed]);
   return (
-    <div ref={ref} className={className} style={{ transform: `translateY(${offset}px)` }}>
+    <div ref={ref} className={className} style={{ transform: `translateY(${offset}px)`, willChange: 'transform' }}>
       {children}
     </div>
   );
@@ -168,7 +190,7 @@ const FAQS = [
 ];
 
 export default function LandingPage({ onNavigate }: { onNavigate: (path: string) => void }) {
-  const scrollProgress = useScrollProgress();
+  const scrollProgress = useThrottledScroll();
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [mobileMenu, setMobileMenu] = useState(false);
 
