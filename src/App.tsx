@@ -36,9 +36,7 @@ import { PLANS, PLAN_ORDER, getPlanLimits, nextPlan, getLimitMessage, PlanKey } 
 import BlurText from "./components/reactbits/BlurText";
 import Ferrofluid from "./components/Ferrofluid";
 import LandingPage from "./components/LandingPage";
-import MonetagAd from "./components/MonetagAd";
 import RewardedAd from "./components/RewardedAd";
-import TextAd from "./components/TextAd";
 
 type Lead = {
   id: string;
@@ -1038,12 +1036,7 @@ function App() {
                   </div>
                 </div>
 
-                {/* Free User Ads — In-Page Push notifications + MultiTag (auto banners/vignettes) */}
-                {user && userPlan === "free" && (
-                  <div className="dashboard-section">
-                    <MonetagAd zoneId="11212939" />
-                  </div>
-                )}
+                {/* Free User Ads — dashboard notifications removed, popunder issue */}
 
                 {/* Your Sites */}
                 <div className="dashboard-section">
@@ -1318,7 +1311,6 @@ function App() {
                 <div className="stage-kicker"><Code2 size={13} /> 03. Build</div>
                 <BlurText text="Building your website." className="stage-title" />
                 <p className="stage-copy">{codeStatus === "coding" ? "AI is writing the code right now. This takes 10-20 seconds..." : codeStatus === "error" ? "Generation failed. You can try again." : "Done. Your site is ready to go live."}</p>
-                {user && userPlan === "free" && <TextAd zoneId="11212939" />}
                 <div className="flex gap-3">
                   <button className="btn-secondary flex-1" onClick={goBack} disabled={codeStatus === "coding"}><ChevronLeft size={14} /> Back</button>
                   {userPlan !== "free" && <button className="btn-secondary flex-1" onClick={downloadHtml} disabled={!generatedCode}><Download size={14} /> Download</button>}
@@ -1360,7 +1352,6 @@ function App() {
               <div className="stage-view animate-fade-in">
                 <div className="stage-kicker"><Mic size={13} /> 05. Practice</div>
                 <BlurText text={callStatus === "live" ? "Live Call..." : "Practice your pitch"} className="stage-title" />
-                {user && userPlan === "free" && <MonetagAd zoneId="11212939" />}
                 {callStatus === "live" ? (
                   <div className="space-y-3 text-center">
                     <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-mono font-semibold ${callTimeLeft <= 60 ? "bg-[var(--rose-bg)] border border-[rgba(232,67,147,0.2)] text-[var(--rose)] animate-pulse" : callTimeLeft <= 120 ? "bg-[rgba(253,203,110,0.15)] border border-[rgba(253,203,110,0.3)] text-[#d4a017]" : "bg-[var(--surface-active)] border border-[var(--border)] text-[var(--ink-secondary)]"}`}>
