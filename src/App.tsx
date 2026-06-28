@@ -126,6 +126,12 @@ function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [plansComingSoon, setPlansComingSoon] = useState(false);
 
+  useEffect(() => {
+    if (view === "landing") document.body.classList.add("lp-mode");
+    else document.body.classList.remove("lp-mode");
+    return () => document.body.classList.remove("lp-mode");
+  }, [view]);
+
   // Auth
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
