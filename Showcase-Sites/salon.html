@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bella Vita | Haute Coiffure & Beauty</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .serif { font-family: 'Cormorant Garamond', serif; }
+    </style>
+</head>
+<body class="bg-[#FCFAF7] text-[#3A322C] overflow-x-hidden min-h-screen">
+
+    <div class="w-full max-w-full overflow-x-hidden">
+
+        <!-- Navigation -->
+        <nav class="sticky top-0 z-50 backdrop-blur-md bg-[#FCFAF7]/90 border-b border-[#F0EBE4]">
+            <div class="max-w-6xl mx-auto px-6 py-5 flex items-center justify-between">
+                <a href="#" class="text-2xl font-light uppercase tracking-[0.25em] serif text-[#4A3B32]">
+                    BELLA<span class="font-normal italic text-[#8F745B]">VITA</span>
+                </a>
+                <div class="hidden md:flex items-center space-x-10 text-[11px] uppercase tracking-[0.2em] font-medium text-[#7A6D63]">
+                    <a href="#about" class="hover:text-[#4A3B32] transition-colors">Our Ethos</a>
+                    <a href="#services" class="hover:text-[#4A3B32] transition-colors">Directory</a>
+                    <a href="#book" class="hover:text-[#4A3B32] transition-colors">Appointments</a>
+                </div>
+                <button class="border border-[#7A6D63] text-[#4A3B32] text-[10px] uppercase tracking-widest px-5 py-2.5 hover:bg-[#4A3B32] hover:text-white transition-colors duration-300">
+                    Reserve
+                </button>
+            </div>
+        </nav>
+
+        <!-- Hero Section -->
+        <header class="max-w-6xl mx-auto px-6 py-12 md:py-24 grid grid-cols-1 md:grid-cols-12 gap-12 items-center">
+            <div class="md:col-span-6 space-y-6 text-center md:text-left relative z-10">
+                <span class="text-[11px] uppercase tracking-[0.25em] text-[#8F745B] font-semibold">Precision Hair Design</span>
+                <h1 class="text-5xl sm:text-6xl font-light leading-[1.1] serif text-[#4A3B32]">
+                    Designed with <span class="italic">artful intent</span>.
+                </h1>
+                <p class="text-[#7A6D63] text-xs sm:text-sm leading-relaxed max-w-md mx-auto md:mx-0">
+                    Bella Vita views beauty as personal art. Our styling process matches classical architectural geometry with clean, organic botanical hair products.
+                </p>
+                <div class="pt-2 flex flex-col sm:flex-row gap-4 justify-center md:justify-start">
+                    <a href="#book" class="bg-[#4A3B32] text-white px-8 py-4 text-[10px] uppercase tracking-[0.2em] font-medium hover:bg-[#685346] transition-colors text-center">
+                        Secure Appointment
+                    </a>
+                    <a href="#services" class="border border-[#D1C6BD] text-[#4A3B32] px-8 py-4 text-[10px] uppercase tracking-[0.2em] font-medium hover:bg-[#F3EBE3] transition-colors text-center">
+                        Our Services
+                    </a>
+                </div>
+            </div>
+
+            <!-- Overlapping Editorial Photography -->
+            <div class="md:col-span-6 relative flex justify-center">
+                <div class="relative w-full max-w-xs sm:max-w-sm">
+                    <!-- Elegant background outline panel -->
+                    <div class="absolute inset-0 border border-[#8F745B]/20 rounded-t-[10rem] translate-x-4 translate-y-4"></div>
+                    <div class="overflow-hidden rounded-t-[10rem] shadow-2xl relative border border-[#F0EBE4]">
+                        <img src="https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&q=80&w=800" alt="Precision hair trim" class="w-full h-80 sm:h-[450px] object-cover scale-102 hover:scale-100 transition-transform duration-700">
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Our Ethos -->
+        <section id="about" class="bg-[#F6F2EC] py-20 px-6 border-t border-b border-[#EADFCF]">
+            <div class="max-w-4xl mx-auto text-center space-y-4">
+                <span class="text-[10px] uppercase tracking-[0.3em] text-[#8F745B] font-bold block">Our Ethos</span>
+                <h2 class="text-3xl sm:text-4xl serif font-light text-[#4A3B32]">Classic methods executed for modern profiles.</h2>
+                <div class="w-16 h-[1px] bg-[#8F745B] mx-auto my-6"></div>
+                <p class="text-[#7A6D63] text-xs sm:text-sm leading-relaxed max-w-2xl mx-auto">
+                    We select dynamic formulas that lack chemical weight. Each blowout, highlight layer, and structured design is built to frame, define, and honor your natural movement.
+                </p>
+            </div>
+        </section>
+
+        <!-- Luxury Service Directory -->
+        <section id="services" class="max-w-4xl mx-auto px-6 py-20">
+            <div class="text-center mb-16">
+                <span class="text-[11px] uppercase tracking-[0.25em] text-[#8F745B] font-semibold">The Directory</span>
+                <h2 class="text-3xl serif font-light text-[#4A3B32] mt-1">Our Featured Treatments</h2>
+            </div>
+
+            <div class="space-y-8">
+                <!-- Service 1 -->
+                <div class="group flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-[#EADFCF] pb-6">
+                    <div class="max-w-md space-y-1">
+                        <h3 class="font-medium text-base text-[#4A3B32] group-hover:text-[#8F745B] transition-colors">Vidal Sassoon Precision Cut & Blowout</h3>
+                        <p class="text-xs text-[#7A6D63] italic">Structured shaping tailored to facial bone symmetry. Includes an botanical scalp wash.</p>
+                    </div>
+                    <div class="flex items-center space-x-6 mt-4 sm:mt-0">
+                        <span class="serif text-xl font-light text-[#4A3B32]">$130+</span>
+                        <a href="#book" class="text-[10px] uppercase tracking-[0.2em] font-semibold text-[#8F745B] hover:text-[#4A3B32] transition-colors">Book</a>
+                    </div>
+                </div>
+                <!-- Service 2 -->
+                <div class="group flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-[#EADFCF] pb-6">
+                    <div class="max-w-md space-y-1">
+                        <h3 class="font-medium text-base text-[#4A3B32] group-hover:text-[#8F745B] transition-colors">Organic French Balayage</h3>
+                        <p class="text-xs text-[#7A6D63] italic">Hand-painted dynamic color gradients that grow out elegantly over months.</p>
+                    </div>
+                    <div class="flex items-center space-x-6 mt-4 sm:mt-0">
+                        <span class="serif text-xl font-light text-[#4A3B32]">$260+</span>
+                        <a href="#book" class="text-[10px] uppercase tracking-[0.2em] font-semibold text-[#8F745B] hover:text-[#4A3B32] transition-colors">Book</a>
+                    </div>
+                </div>
+                <!-- Service 3 -->
+                <div class="group flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-[#EADFCF] pb-6">
+                    <div class="max-w-md space-y-1">
+                        <h3 class="font-medium text-base text-[#4A3B32] group-hover:text-[#8F745B] transition-colors">Thermal Silk Straightening Therapy</h3>
+                        <p class="text-xs text-[#7A6D63] italic">Amino-acid silk protein infusion to tame natural frizz and enhance continuous shine.</p>
+                    </div>
+                    <div class="flex items-center space-x-6 mt-4 sm:mt-0">
+                        <span class="serif text-xl font-light text-[#4A3B32]">$190+</span>
+                        <a href="#book" class="text-[10px] uppercase tracking-[0.2em] font-semibold text-[#8F745B] hover:text-[#4A3B32] transition-colors">Book</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Dynamic Appointment CTA -->
+        <section id="book" class="bg-[#4A3B32] text-[#FCFAF7] py-20 px-6 relative overflow-hidden text-center">
+            <div class="absolute inset-0 bg-[#3A2F27] opacity-60"></div>
+            <div class="relative z-10 max-w-xl mx-auto space-y-6">
+                <span class="text-[10px] uppercase tracking-[0.3em] text-[#D1C5B7] font-semibold">Reserve Your Luxury Session</span>
+                <h2 class="text-4xl serif font-light">Experience luxury care.</h2>
+                <p class="text-[#D1C5B7] text-xs sm:text-sm leading-relaxed max-w-md mx-auto">Our slots fill ahead early. Please book in advance to secure your favorite stylist.</p>
+                <div class="pt-4">
+                    <button class="bg-[#FCFAF7] text-[#4A3B32] text-[10px] uppercase tracking-[0.25em] font-bold px-10 py-4 hover:bg-[#8F745B] hover:text-white transition-all">
+                        Reserve Your Session
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="bg-[#1C1714] text-[#A69B90] py-12 px-6 text-center text-[10px] uppercase tracking-[0.25em] border-t border-[#3A322C]">
+            <p class="mb-2 text-[#D1C5B7]">BELLA VITA INC. — ATELIER AT FIFTH AVE</p>
+            <p class="opacity-40">© 2026 Bella Vita. All rights reserved.</p>
+        </footer>
+
+    </div>
+</body>
+</html>

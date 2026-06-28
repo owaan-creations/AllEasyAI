@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>APEX Athletics | Premium Performance Gym</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .display-font { font-family: 'Oswald', sans-serif; }
+        .bg-grid {
+            background-color: #0b0b0d;
+            background-image: linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+                              linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+    </style>
+</head>
+<body class="bg-grid text-[#E4E4E7] overflow-x-hidden min-h-screen">
+
+    <div class="w-full max-w-full overflow-x-hidden">
+
+        <!-- Navigation -->
+        <nav class="sticky top-0 z-50 backdrop-blur-xl bg-[#0b0b0d]/90 border-b border-zinc-800">
+            <div class="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
+                <a href="#" class="text-2xl font-bold tracking-wider text-[#D1FF1A] display-font uppercase">
+                    APEX<span class="text-white">ATHLETICS</span>
+                </a>
+                <div class="hidden md:flex items-center space-x-8 text-xs font-bold uppercase tracking-widest text-zinc-400">
+                    <a href="#training" class="hover:text-white transition-colors relative">Programs</a>
+                    <a href="#trainers" class="hover:text-white transition-colors relative">Coaches</a>
+                    <a href="#pricing" class="hover:text-[#D1FF1A] transition-colors relative">Memberships</a>
+                </div>
+                <button class="bg-[#D1FF1A] text-black text-xs font-bold uppercase tracking-widest px-5 py-2.5 rounded hover:bg-lime-300 active:scale-95 transition-all shadow-[0_0_20px_rgba(209,255,26,0.15)]">
+                    Access Passes
+                </button>
+            </div>
+        </nav>
+
+        <!-- Hero Section -->
+        <header class="max-w-6xl mx-auto px-6 py-12 md:py-24 grid grid-cols-1 md:grid-cols-12 gap-12 items-center">
+            <div class="md:col-span-6 space-y-6 text-center md:text-left relative z-10">
+                <div class="inline-flex items-center space-x-2 bg-zinc-900 border border-zinc-800 px-3 py-1.5 rounded-full">
+                    <span class="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-300">New Recovery Suite Open</span>
+                </div>
+                <h1 class="text-5xl sm:text-7xl font-extrabold tracking-tight leading-[1] display-font text-white uppercase">
+                    PULL THE <span class="text-[#D1FF1A]">ABSOLUTE</span> LIMIT.
+                </h1>
+                <p class="text-zinc-400 text-sm sm:text-base max-w-md mx-auto md:mx-0 leading-relaxed">
+                    Elevate your baseline conditioning. Our modern facility provides olympic platforms, custom biometric feedback setups, and customized training structures.
+                </p>
+                <div class="flex flex-col sm:flex-row gap-3 justify-center md:justify-start">
+                    <a href="#pricing" class="bg-[#D1FF1A] text-black px-8 py-4 text-xs font-bold uppercase tracking-widest rounded hover:bg-lime-300 transition-colors shadow-lg shadow-lime-400/20 text-center">
+                        Claim Free Day Pass
+                    </a>
+                    <a href="#training" class="border border-zinc-700 hover:border-zinc-500 text-white px-8 py-4 text-xs font-bold uppercase tracking-widest rounded transition-all text-center">
+                        Explore Gym
+                    </a>
+                </div>
+            </div>
+
+            <!-- Hero Video/Image Layer with angled overlay -->
+            <div class="md:col-span-6 relative flex justify-center">
+                <div class="absolute -top-10 -right-10 w-48 h-48 bg-[#D1FF1A]/10 rounded-full filter blur-3xl"></div>
+                <div class="relative w-full max-w-md">
+                    <div class="overflow-hidden rounded-2xl border border-zinc-800 shadow-2xl relative">
+                        <img src="https://images.unsplash.com/photo-1517838277536-f5f99be501cd?auto=format&fit=crop&q=80&w=800" alt="Training" class="w-full h-80 sm:h-[420px] object-cover filter brightness-75 hover:scale-105 transition-transform duration-700">
+                        <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent"></div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Dynamic Training Specialties -->
+        <section id="training" class="bg-zinc-950 py-20 px-6 border-t border-b border-zinc-900">
+            <div class="max-w-6xl mx-auto">
+                <div class="text-center max-w-xl mx-auto mb-16">
+                    <span class="text-xs uppercase tracking-widest text-[#D1FF1A] font-bold">Elite Conditioning</span>
+                    <h2 class="text-3.5xl font-bold uppercase tracking-wide display-font text-white mt-1">Core Training Domains</h2>
+                    <div class="w-12 h-1 bg-[#D1FF1A] mx-auto mt-3"></div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <!-- Domain 1 -->
+                    <div class="group bg-zinc-900/50 border border-zinc-800 rounded-xl overflow-hidden hover:border-[#D1FF1A]/40 hover:shadow-[0_0_30px_rgba(209,255,26,0.05)] transition-all duration-300">
+                        <div class="relative h-48 overflow-hidden">
+                            <img src="https://images.unsplash.com/photo-1541534741688-6078c6bfb5c5?auto=format&fit=crop&q=80&w=600" alt="Athletic Strength" class="w-full h-full object-cover filter grayscale group-hover:grayscale-0 group-hover:scale-105 transition-all duration-500">
+                            <div class="absolute inset-0 bg-gradient-to-t from-zinc-900 to-transparent"></div>
+                        </div>
+                        <div class="p-6">
+                            <h3 class="text-xl font-bold uppercase display-font text-white group-hover:text-[#D1FF1A] transition-colors">Strength Systems</h3>
+                            <p class="text-xs text-zinc-400 mt-2 leading-relaxed">Dedicated barbells, olympic bumpers, customized heavy-lifting racks, and structural safety support systems.</p>
+                        </div>
+                    </div>
+                    <!-- Domain 2 -->
+                    <div class="group bg-zinc-900/50 border border-zinc-800 rounded-xl overflow-hidden hover:border-[#D1FF1A]/40 hover:shadow-[0_0_30px_rgba(209,255,26,0.05)] transition-all duration-300">
+                        <div class="relative h-48 overflow-hidden">
+                            <img src="https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&q=80&w=600" alt="HIIT Workouts" class="w-full h-full object-cover filter grayscale group-hover:grayscale-0 group-hover:scale-105 transition-all duration-500">
+                            <div class="absolute inset-0 bg-gradient-to-t from-zinc-900 to-transparent"></div>
+                        </div>
+                        <div class="p-6">
+                            <h3 class="text-xl font-bold uppercase display-font text-white group-hover:text-[#D1FF1A] transition-colors">HIIT Dynamics</h3>
+                            <p class="text-xs text-zinc-400 mt-2 leading-relaxed">Cardio-intensive functional programs, utilizing rowers, air bikes, slamballs, and visual progression dashboards.</p>
+                        </div>
+                    </div>
+                    <!-- Domain 3 -->
+                    <div class="group bg-zinc-900/50 border border-zinc-800 rounded-xl overflow-hidden hover:border-[#D1FF1A]/40 hover:shadow-[0_0_30px_rgba(209,255,26,0.05)] transition-all duration-300">
+                        <div class="relative h-48 overflow-hidden">
+                            <img src="https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&q=80&w=600" alt="Athletic Recovery" class="w-full h-full object-cover filter grayscale group-hover:grayscale-0 group-hover:scale-105 transition-all duration-500">
+                            <div class="absolute inset-0 bg-gradient-to-t from-zinc-900 to-transparent"></div>
+                        </div>
+                        <div class="p-6">
+                            <h3 class="text-xl font-bold uppercase display-font text-white group-hover:text-[#D1FF1A] transition-colors">Biometric Recovery</h3>
+                            <p class="text-xs text-zinc-400 mt-2 leading-relaxed">Regulate muscle inflammation with infrared sauna systems, contrast dynamic cold plunges, and compression tools.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Pricing Tier Matrix -->
+        <section id="pricing" class="max-w-6xl mx-auto px-6 py-20">
+            <div class="text-center max-w-xl mx-auto mb-16">
+                <span class="text-xs uppercase tracking-widest text-[#D1FF1A] font-bold font-semibold">Flexible Membership Options</span>
+                <h2 class="text-3.5xl font-bold uppercase tracking-wide display-font text-white mt-1">Structure Your Dedication</h2>
+                <div class="w-12 h-1 bg-[#D1FF1A] mx-auto mt-3"></div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <!-- Tier 1 -->
+                <div class="bg-zinc-900/30 border border-zinc-800 rounded-2xl p-8 relative flex flex-col justify-between hover:border-zinc-700 transition-all">
+                    <div>
+                        <h3 class="text-lg font-bold text-white uppercase display-font">Baseline Pass</h3>
+                        <p class="text-xs text-zinc-500 mt-1">Gym floor access and amenities</p>
+                        <div class="my-6">
+                            <span class="text-4xl font-extrabold display-font text-white">$49</span>
+                            <span class="text-xs text-zinc-400">/ month</span>
+                        </div>
+                        <ul class="space-y-3.5 text-xs text-zinc-300">
+                            <li class="flex items-center space-x-2">
+                                <span class="text-[#D1FF1A]">✔</span> <span>All Access To Platforms & Free Weights</span>
+                            </li>
+                            <li class="flex items-center space-x-2">
+                                <span class="text-[#D1FF1A]">✔</span> <span>Full Locker & Luxury Shower Access</span>
+                            </li>
+                            <li class="flex items-center space-x-2 text-zinc-600">
+                                <span>✗</span> <span>Coached Classes & Virtual Metrics</span>
+                            </li>
+                        </ul>
+                    </div>
+                    <button class="w-full bg-zinc-800 text-white hover:bg-zinc-700 text-xs font-bold uppercase tracking-widest py-3.5 rounded mt-8 transition-colors">
+                        Select Tier
+                    </button>
+                </div>
+
+                <!-- Tier 2 - Featured -->
+                <div class="bg-zinc-900 border-2 border-[#D1FF1A] rounded-2xl p-8 relative flex flex-col justify-between shadow-[0_0_30px_rgba(209,255,26,0.1)]">
+                    <span class="absolute top-0 right-6 translate-y-[-50%] bg-[#D1FF1A] text-black text-[9px] font-extrabold uppercase tracking-widest px-3 py-1 rounded">Recommended</span>
+                    <div>
+                        <h3 class="text-lg font-bold text-white uppercase display-font">Performance Pass</h3>
+                        <p class="text-xs text-zinc-400 mt-1">All programs & metabolic tracking</p>
+                        <div class="my-6">
+                            <span class="text-4xl font-extrabold display-font text-[#D1FF1A]">$79</span>
+                            <span class="text-xs text-zinc-400">/ month</span>
+                        </div>
+                        <ul class="space-y-3.5 text-xs text-zinc-200">
+                            <li class="flex items-center space-x-2">
+                                <span class="text-[#D1FF1A]">✔</span> <span>All Access To Platforms & Free Weights</span>
+                            </li>
+                            <li class="flex items-center space-x-2">
+                                <span class="text-[#D1FF1A]">✔</span> <span>Unlimited Group Performance Classes</span>
+                            </li>
+                            <li class="flex items-center space-x-2">
+                                <span class="text-[#D1FF1A]">✔</span> <span>Custom Monthly Bio-Metric Analysis</span>
+                            </li>
+                        </ul>
+                    </div>
+                    <button class="w-full bg-[#D1FF1A] text-black hover:bg-lime-300 text-xs font-bold uppercase tracking-widest py-3.5 rounded mt-8 transition-colors shadow-lg shadow-lime-400/20">
+                        Claim Membership
+                    </button>
+                </div>
+
+                <!-- Tier 3 -->
+                <div class="bg-zinc-900/30 border border-zinc-800 rounded-2xl p-8 relative flex flex-col justify-between hover:border-zinc-700 transition-all">
+                    <div>
+                        <h3 class="text-lg font-bold text-white uppercase display-font">Pro Athlete Pass</h3>
+                        <p class="text-xs text-zinc-500 mt-1">1-on-1 coaching & custom recovery</p>
+                        <div class="my-6">
+                            <span class="text-4xl font-extrabold display-font text-white">$149</span>
+                            <span class="text-xs text-zinc-400">/ month</span>
+                        </div>
+                        <ul class="space-y-3.5 text-xs text-zinc-300">
+                            <li class="flex items-center space-x-2">
+                                <span class="text-[#D1FF1A]">✔</span> <span>All Access To Platforms & Free Weights</span>
+                            </li>
+                            <li class="flex items-center space-x-2">
+                                <span class="text-[#D1FF1A]">✔</span> <span>Unlimited Group Classes & Performance Suite</span>
+                            </li>
+                            <li class="flex items-center space-x-2">
+                                <span class="text-[#D1FF1A]">✔</span> <span>Weekly Dedicated 1-on-1 Personal Coaching</span>
+                            </li>
+                        </ul>
+                    </div>
+                    <button class="w-full bg-zinc-800 text-white hover:bg-zinc-700 text-xs font-bold uppercase tracking-widest py-3.5 rounded mt-8 transition-colors">
+                        Select Tier
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="bg-zinc-950 py-12 px-6 border-t border-zinc-900 text-center text-xs text-zinc-600">
+            <div class="max-w-6xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-4">
+                <p class="uppercase tracking-widest font-bold display-font text-zinc-400">APEX ATHLETICS CORP.</p>
+                <p>© 2026 Apex Athletics Gym. Elevate your baseline.</p>
+            </div>
+        </footer>
+
+    </div>
+</body>
+</html>
