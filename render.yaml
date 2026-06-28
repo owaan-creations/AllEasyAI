@@ -3,7 +3,7 @@ services:
     name: alleasy-ai
     runtime: node
     plan: free
-    buildCommand: npm install --legacy-peer-deps && npm run build
+    buildCommand: npm ci --include=dev && npm run build
     startCommand: node dist/server.js
     envVars:
       - key: NODE_VERSION
