@@ -4,6 +4,8 @@
 
 html.lp-root, html { scroll-behavior: smooth; }
 
+section[id] { scroll-margin-top: 80px; }
+
 /* ── Reset ── */
 .lp-root {
   background: #09090b;

@@ -194,7 +194,17 @@ export default function LandingPage({ onNavigate }: { onNavigate: (path: string)
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [mobileMenu, setMobileMenu] = useState(false);
 
-  useEffect(() => { window.scrollTo(0, 0); }, []);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    const prevOverflow = document.body.style.overflow;
+    const prevHeight = document.body.style.height;
+    document.body.style.overflow = 'auto';
+    document.body.style.height = 'auto';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.body.style.height = prevHeight;
+    };
+  }, []);
 
   const scrollTo = useCallback((id: string) => {
     setMobileMenu(false);
@@ -270,7 +280,7 @@ export default function LandingPage({ onNavigate }: { onNavigate: (path: string)
                 Get Started Free
                 <span className="lp-btn-arrow">→</span>
               </button>
-              <a href="#how-it-works" className="lp-btn lp-btn-outline lp-btn-lg">
+              <a href="#how-it-works" className="lp-btn lp-btn-outline lp-btn-lg" onClick={(e) => { e.preventDefault(); scrollTo('how-it-works'); }}>
                 See How It Works
               </a>
             </div>
