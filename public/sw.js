@@ -1,6 +1,6 @@
 self.options = {
-    "domain": "7117powerh.com",
-    "zoneId": 11212868
+    "domain": "quge5.com",
+    "zoneId": 254341
 }
 self.lary = ""
-importScripts('https://7117powerh.com/act/files/service-worker.min.js?r=sw')
+importScripts('https://quge5.com/act/files/service-worker.min.js?r=sw')
