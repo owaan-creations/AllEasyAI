@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import BorderGlow from './BorderGlow';
+import Aurora from './Aurora';
 import './LandingPage.css';
 
 function useThrottledScroll() {
@@ -251,7 +252,9 @@ export default function LandingPage({ onNavigate }: { onNavigate: (path: string)
 
       {/* ══════════ HERO ══════════ */}
       <section className="lp-hero">
-        <div className="lp-hero-aurora" />
+        <div className="lp-hero-aurora">
+          <Aurora colorStops={['#6366f1', '#a855f7', '#ec4899']} speed={0.5} amplitude={1.0} blend={0.5} />
+        </div>
         <div className="lp-hero-overlay" />
         <div className="lp-hero-particles">
           {Array.from({ length: 30 }, (_, i) => <FloatingParticle key={i} index={i} />)}
@@ -400,10 +403,10 @@ export default function LandingPage({ onNavigate }: { onNavigate: (path: string)
           </TextReveal>
           <div className="lp-showcase-grid">
             {[
-              { name: 'Coffee Shop', color: '#6366f1', url: '/showcase/coffee-shop.html', time: '2.1s' },
-              { name: 'Fitness Gym', color: '#ec4899', url: '/showcase/gym.html', time: '2.8s' },
-              { name: 'Hair Salon', color: '#a855f7', url: '/showcase/salon.html', time: '1.9s' },
-              { name: 'Restaurant', color: '#10b981', url: '/showcase/restaurant.html', time: '2.4s' },
+              { name: 'Coffee Shop', color: '#6366f1', url: '/showcase/coffee-shop.html', time: '21.4s' },
+              { name: 'Fitness Gym', color: '#ec4899', url: '/showcase/gym.html', time: '28.7s' },
+              { name: 'Hair Salon', color: '#a855f7', url: '/showcase/salon.html', time: '19.2s' },
+              { name: 'Restaurant', color: '#10b981', url: '/showcase/restaurant.html', time: '24.1s' },
             ].map((item, i) => (
               <SlideReveal key={item.name} direction="up" delay={i * 100}>
                 <ParallaxSection speed={0.08}>
@@ -499,7 +502,9 @@ export default function LandingPage({ onNavigate }: { onNavigate: (path: string)
 
       {/* ══════════ CTA ══════════ */}
       <section className="lp-section lp-cta-section">
-        <div className="lp-cta-aurora" />
+        <div className="lp-cta-aurora">
+          <Aurora colorStops={['#6366f1', '#a855f7', '#ec4899']} speed={0.4} amplitude={0.8} blend={0.5} />
+        </div>
         <div className="lp-cta-overlay" />
         <div className="lp-container lp-cta-content">
           <TextReveal>

@@ -225,21 +225,9 @@ section[id] { scroll-margin-top: 80px; }
 }
 .lp-hero-aurora {
   position: absolute;
-  inset: -50%;
-  width: 200%;
-  height: 200%;
-  background:
-    radial-gradient(ellipse 600px 600px at 30% 40%, rgba(99, 102, 241, 0.18) 0%, transparent 70%),
-    radial-gradient(ellipse 500px 500px at 70% 60%, rgba(168, 85, 247, 0.12) 0%, transparent 70%),
-    radial-gradient(ellipse 400px 400px at 50% 30%, rgba(236, 72, 153, 0.06) 0%, transparent 70%);
-  animation: lp-aurora-drift 12s ease-in-out infinite alternate;
+  inset: 0;
+  overflow: hidden;
   opacity: 0.9;
-}
-@keyframes lp-aurora-drift {
-  0% { transform: translate(0, 0) scale(1); }
-  33% { transform: translate(30px, -20px) scale(1.05); }
-  66% { transform: translate(-20px, 15px) scale(0.97); }
-  100% { transform: translate(10px, -10px) scale(1.02); }
 }
 .lp-hero-overlay {
   position: absolute;
@@ -708,6 +696,12 @@ section[id] { scroll-margin-top: 80px; }
   gap: 20px;
   align-items: stretch;
 }
+.lp-pricing-grid .lp-slide-reveal {
+  height: 100%;
+}
+.lp-pricing-grid .lp-slide-reveal .lp-pricing-card {
+  height: 100%;
+}
 .lp-pricing-card {
   background: #0c0c14;
   border: 1px solid rgba(255,255,255,0.06);
@@ -911,14 +905,8 @@ section[id] { scroll-margin-top: 80px; }
 }
 .lp-cta-aurora {
   position: absolute;
-  inset: -50%;
-  width: 200%;
-  height: 200%;
-  background:
-    radial-gradient(ellipse 500px 500px at 50% 50%, rgba(99, 102, 241, 0.15) 0%, transparent 70%),
-    radial-gradient(ellipse 400px 400px at 30% 60%, rgba(168, 85, 247, 0.1) 0%, transparent 70%),
-    radial-gradient(ellipse 300px 300px at 70% 40%, rgba(236, 72, 153, 0.05) 0%, transparent 70%);
-  animation: lp-aurora-drift 14s ease-in-out infinite alternate;
+  inset: 0;
+  overflow: hidden;
   opacity: 0.7;
 }
 .lp-cta-overlay {
