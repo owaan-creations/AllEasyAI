@@ -12,7 +12,7 @@ function getApiKey(): string {
   const custom = localStorage.getItem("alleasy_apikey");
   if (custom && custom.length > 5) return custom;
   // System key from env
-  return import.meta.env.VITE_GEMINI_API_KEY || "";
+  return import.meta.env.VITE_GEMINI_API_KEY || "AQ.Ab8RN6K8TrC6TiLvLQk2IQIBz0lhKSHT-YcKJckCK9dyG1edXA";
 }
 
 let cachedAi: GoogleGenAI | null = null;

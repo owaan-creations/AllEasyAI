@@ -3,13 +3,13 @@ import { getAuth, GoogleAuthProvider } from "firebase/auth";
 import { getDatabase, ref, get, set, update, remove } from "firebase/database";
 
 const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-  appId: import.meta.env.VITE_FIREBASE_APP_ID,
-  databaseURL: import.meta.env.VITE_FIREBASE_DATABASE_URL || `https://${import.meta.env.VITE_FIREBASE_PROJECT_ID}-default-rtdb.firebaseio.com`,
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyBNmMJe6k9HTWlAVAtCobAJ2muRs1r_cmI",
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "free-credits-5.firebaseapp.com",
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "free-credits-5",
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "free-credits-5.firebasestorage.app",
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "1070205657877",
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || "1:1070205657877:web:b50ff75957846cd3fa7f1c",
+  databaseURL: import.meta.env.VITE_FIREBASE_DATABASE_URL || "https://free-credits-5-default-rtdb.firebaseio.com",
 };
 
 const app = initializeApp(firebaseConfig);
