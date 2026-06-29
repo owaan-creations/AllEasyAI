@@ -5,6 +5,7 @@ const BANNER_320x50_CODE = `<script>atOptions={'key':'5e7329d96f1d717892e0033323
 export default function StickyBanner() {
   const ref = useRef<HTMLDivElement>(null);
   const [isMobile, setIsMobile] = useState(false);
+  const loadedRef = useRef(false);
 
   useEffect(() => {
     const check = () => setIsMobile(window.innerWidth < 768);
@@ -14,11 +15,20 @@ export default function StickyBanner() {
   }, []);
 
   useEffect(() => {
-    if (!ref.current || !isMobile) return;
+    if (!ref.current || !isMobile || loadedRef.current) return;
+    loadedRef.current = true;
     ref.current.innerHTML = "";
     const wrapper = document.createElement("div");
     wrapper.innerHTML = BANNER_320x50_CODE;
     ref.current.appendChild(wrapper);
+    const scripts = ref.current.querySelectorAll("script");
+    scripts.forEach((old) => {
+      const s = document.createElement("script");
+      if (old.src) s.src = old.src;
+      if (old.textContent) s.textContent = old.textContent;
+      if (old.async) s.async = true;
+      old.replaceWith(s);
+    });
   }, [isMobile]);
 
   if (!isMobile) return null;
