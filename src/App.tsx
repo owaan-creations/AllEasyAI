@@ -171,6 +171,16 @@ export default function App() {
     };
   }, []);
 
+  // Toggle body overflow for landing page scroll vs app lock
+  useEffect(() => {
+    if (user) {
+      document.body.classList.add('app-mode');
+    } else {
+      document.body.classList.remove('app-mode');
+    }
+    return () => document.body.classList.remove('app-mode');
+  }, [user]);
+
   // Handle standard auth listener
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
@@ -795,6 +805,7 @@ Be realistic, keep the call under 5 minutes.`,
             {/* Dashboard Workspace / Sites Overview */}
             {currentStep === 'dashboard' && (
               <div className="space-y-8 animate-fade-in">
+                <AdBanner unitType="leaderboard" className="w-full" />
                 {/* Welcome Card */}
                 <div className="p-6 rounded-2xl bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-lg relative overflow-hidden">
                   <div className="relative z-10 space-y-2 text-left">
@@ -898,6 +909,7 @@ Be realistic, keep the call under 5 minutes.`,
             {/* Step 1: Lead Sourcing Console */}
             {currentStep === 'leads' && (
               <div className="space-y-6 text-left animate-fade-in max-w-xl">
+                <AdBanner unitType="leaderboard" className="w-full" />
                 <div>
                   <h2 className="text-2xl font-black text-slate-900 tracking-tight">Sourcing Local Lead Prospects</h2>
                   <p className="text-xs text-slate-500 mt-1">Ground directly on Google Maps and extract real business coordinates instantly.</p>
@@ -979,6 +991,7 @@ Be realistic, keep the call under 5 minutes.`,
             {/* Step 2: Pick Lead Carousel */}
             {currentStep === 'pick' && (
               <div className="space-y-6 text-left animate-fade-in max-w-xl">
+                <AdBanner unitType="medium" className="w-full" />
                 <div>
                   <h2 className="text-2xl font-black text-slate-900 tracking-tight">Select Target Business</h2>
                   <p className="text-xs text-slate-500 mt-1">Review maps reviews, rating metrics, and lock in your website builder target.</p>
@@ -1072,6 +1085,7 @@ Be realistic, keep the call under 5 minutes.`,
             {/* Step 3: Content Blueprint */}
             {currentStep === 'brief' && (
               <div className="space-y-6 text-left animate-fade-in max-w-xl">
+                <AdBanner unitType="leaderboard" className="w-full" />
                 <div>
                   <h2 className="text-2xl font-black text-slate-900 tracking-tight">Website Design Brief Blueprint</h2>
                   <p className="text-xs text-slate-500 mt-1">Review the AI-generated page specifications, copywriting rules, and color palettes below.</p>
@@ -1118,6 +1132,7 @@ Be realistic, keep the call under 5 minutes.`,
             {/* Step 4: Generation Terminal Code Builder */}
             {currentStep === 'build' && (
               <div className="space-y-6 text-left animate-fade-in">
+                <AdBanner unitType="medium" className="w-full" />
                 <div>
                   <h2 className="text-2xl font-black text-slate-900 tracking-tight">Compiling Website Source Code</h2>
                   <p className="text-xs text-slate-500 mt-1">Watch live streaming HTML code lines structure, reference Unsplash image blocks, and inject styles.</p>
@@ -1184,6 +1199,7 @@ Be realistic, keep the call under 5 minutes.`,
             {/* Step 5: Live Host Deployments Panel */}
             {currentStep === 'host' && (
               <div className="space-y-6 text-left animate-fade-in max-w-xl">
+                <AdBanner unitType="leaderboard" className="w-full" />
                 <div className="text-center space-y-3">
                   <div className="h-12 w-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-xl mx-auto">🎉</div>
                   <h2 className="text-2xl font-black text-slate-900 tracking-tight">Your Website is Published & Live!</h2>
@@ -1248,6 +1264,7 @@ Be realistic, keep the call under 5 minutes.`,
             {/* Step 6: Pitch Arena Cold Rehearsal Call */}
             {currentStep === 'practice' && (
               <div className="space-y-6 text-left animate-fade-in max-w-xl">
+                <AdBanner unitType="medium" className="w-full" />
                 <div>
                   <h2 className="text-2xl font-black text-slate-900 tracking-tight">Warm Objection Pitch Arena</h2>
                   <p className="text-xs text-slate-500 mt-1">Rehearse cold pitches, resolve objections, and secure client approval using conversational co-pilots.</p>
@@ -1373,6 +1390,7 @@ Be realistic, keep the call under 5 minutes.`,
             {/* Step 7: System Settings */}
             {currentStep === 'settings' && (
               <div className="space-y-6 text-left animate-fade-in max-w-xl">
+                <AdBanner unitType="leaderboard" className="w-full" />
                 <div>
                   <h2 className="text-2xl font-black text-slate-900 tracking-tight">System Configuration Settings</h2>
                   <p className="text-xs text-slate-500 mt-1">Manage user profile variables and securely save custom Gemini credentials.</p>
@@ -1420,6 +1438,7 @@ Be realistic, keep the call under 5 minutes.`,
             {/* Step 8: Conversational Editor */}
             {currentStep === 'edit' && editingSite && (
               <div className="space-y-6 text-left animate-fade-in flex flex-col h-full">
+                <AdBanner unitType="medium" className="w-full" />
                 <div>
                   <h2 className="text-2xl font-black text-slate-900 tracking-tight">Conversational Site Editor</h2>
                   <p className="text-xs text-slate-500 mt-1">Explain modifications in natural language to dynamically rewrite index.html.</p>
@@ -1500,6 +1519,11 @@ Be realistic, keep the call under 5 minutes.`,
                 </div>
               </div>
             )}
+
+            {/* Bottom smartlink ad visible on all screen sizes */}
+            <div className="pt-4 pb-8">
+              <AdBanner unitType="smartlink" className="w-full" />
+            </div>
 
           </div>
 
@@ -1596,10 +1620,9 @@ Be realistic, keep the call under 5 minutes.`,
 
             {/* Continuous Adsterra Ad Display Area strictly inside Right Panel */}
             <div className="flex flex-col items-center gap-6 mt-2 pb-10">
+              <AdBanner unitType="leaderboard" />
               <AdBanner unitType="medium" />
               <AdBanner unitType="skyscraper" />
-              
-              {/* Premium custom action Smartlink block as highlighted by PRD Smartlink formats */}
               <AdBanner unitType="smartlink" className="w-full" />
             </div>
 
