@@ -33,7 +33,7 @@ async function generateWithFallback(aiClient: GoogleGenAI, opts: {
     } catch (err: any) {
       lastErr = err;
       const msg = String(err.message || '').toLowerCase();
-      if (msg.includes('429') || msg.includes('quota') || msg.includes('resource_exhausted') || msg.includes('404') || msg.includes('not found')) continue;
+      if (msg.includes('429') || msg.includes('quota') || msg.includes('resource_exhausted') || msg.includes('404') || msg.includes('not found') || msg.includes('503') || msg.includes('unavailable') || msg.includes('overloaded')) continue;
       throw err;
     }
   }
@@ -53,7 +53,7 @@ async function generateStreamWithFallback(aiClient: GoogleGenAI, opts: {
     } catch (err: any) {
       lastErr = err;
       const msg = String(err.message || '').toLowerCase();
-      if (msg.includes('429') || msg.includes('quota') || msg.includes('resource_exhausted') || msg.includes('404') || msg.includes('not found')) continue;
+      if (msg.includes('429') || msg.includes('quota') || msg.includes('resource_exhausted') || msg.includes('404') || msg.includes('not found') || msg.includes('503') || msg.includes('unavailable') || msg.includes('overloaded')) continue;
       throw err;
     }
   }
@@ -308,23 +308,29 @@ export async function clientGenerateLeads(
   const apiKey = getApiKey(profileApiKey);
 
   const activeLimit = Math.min(Number(limit) || 3, 5);
-  const prompt = `Find ${activeLimit} real local businesses under the niche of "${vertical}" in "${location}".
-Use your integrated maps/geography grounding to provide real, active targets. 
-You MUST return ONLY a JSON array, with no other conversational markdown or wrapping backticks.
+  const prompt = `Generate ${activeLimit} REAL, well-known local businesses in the "${vertical}" industry in "${location}".
 
-Structure of each object inside the array:
-[
-  {
-    "name": "Full Registered Business Name",
-    "phone": "Phone number with country code, e.g., +123456789",
-    "address": "Physical location details, street, city",
-    "category": "Exact business category, e.g., Dentist, Roofer, Cafe",
-    "rating": 4.5,
-    "reviews": 120,
-    "mapsUrl": "https://maps.google.com/...",
-    "website": "Optional existing website URL, or empty"
-  }
-]`;
+CRITICAL RULES:
+- Only use businesses that ACTUALLY EXIST. Use your training data knowledge.
+- Phone numbers must be real (include country/area code like +1 or +91).
+- Ratings and review counts must be realistic (e.g., 4.2 to 4.8, reviews between 50-2000).
+- For mapsUrl, construct a REAL Google Maps search URL format:
+  "https://www.google.com/maps/search/?api=1&query=ENCODED_BUSINESS_NAME+ENCODED_CITY"
+  Example: https://www.google.com/maps/search/?api=1&query=Blue+Bottle+Coffee+San+Francisco
+- If you don't know the exact website, use an empty string "".
+- Return ONLY a valid JSON array. No markdown, no backticks, no explanation.
+
+Structure of each object in the array:
+{
+  "name": "Full Registered Business Name",
+  "phone": "+1XXXXXXXXXX",
+  "address": "Full street address, City, State, ZIP",
+  "category": "Exact business category",
+  "rating": 4.5,
+  "reviews": 320,
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=ENCODED_BUSINESS_NAME+ENCODED_CITY",
+  "website": "" or "https://actual-website.com"
+}`;
 
   try {
     const aiClient = new GoogleGenAI({ apiKey });
