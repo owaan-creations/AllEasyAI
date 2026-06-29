@@ -52,7 +52,7 @@ export default function AdBanner({ unitType, className = '' }: AdBannerProps) {
         };
       `;
       container.appendChild(optionsScript);
-      script.src = '//www.highperformanceformat.com/fa13d4ab7e97e3032993ee22781fe39b/invoke.js';
+      script.src = 'https://appointedbewitchbrakes.com/fa13d4ab7e97e3032993ee22781fe39b/invoke.js';
     } else if (unitType === 'skyscraper') {
       // 160x300 Wide Skyscraper
       const optionsScript = document.createElement('script');
@@ -67,7 +67,7 @@ export default function AdBanner({ unitType, className = '' }: AdBannerProps) {
         };
       `;
       container.appendChild(optionsScript);
-      script.src = '//www.highperformanceformat.com/a2331d8509ee2c7de939b5c069361c34/invoke.js';
+      script.src = 'https://appointedbewitchbrakes.com/a2331d8509ee2c7de939b5c069361c34/invoke.js';
     } else if (unitType === 'leaderboard') {
       // 728x90 Desktop Leaderboard
       const optionsScript = document.createElement('script');
@@ -82,7 +82,7 @@ export default function AdBanner({ unitType, className = '' }: AdBannerProps) {
         };
       `;
       container.appendChild(optionsScript);
-      script.src = '//www.highperformanceformat.com/458eee7a6c7237f86103c2a966dddba4/invoke.js';
+      script.src = 'https://appointedbewitchbrakes.com/458eee7a6c7237f86103c2a966dddba4/invoke.js';
     } else if (unitType === 'mobile') {
       // 320x50 Sticky Mobile Bottom
       const optionsScript = document.createElement('script');
@@ -97,7 +97,7 @@ export default function AdBanner({ unitType, className = '' }: AdBannerProps) {
         };
       `;
       container.appendChild(optionsScript);
-      script.src = '//www.highperformanceformat.com/5e7329d96f1d717892e003332344c472/invoke.js';
+      script.src = 'https://appointedbewitchbrakes.com/5e7329d96f1d717892e003332344c472/invoke.js';
     } else if (unitType === 'native') {
       // Native Recommendation Grid
       script.src = 'https://appointedbewitchbrakes.com/d58e8a16d75012d5baec95555a7d31c8/invoke.js';
