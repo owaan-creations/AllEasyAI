@@ -372,6 +372,22 @@ function App() {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
+  // Dynamic SEO title
+  useEffect(() => {
+    const titles: Record<StepKey, string> = {
+      dashboard: "AllEasy.ai — AI Sales Co-Pilot Dashboard",
+      search: "Find Local Business Leads — AllEasy.ai",
+      leads: "Your Business Leads — AllEasy.ai",
+      prompt: "AI Website Design Brief — AllEasy.ai",
+      code: "AI Building Your Website — AllEasy.ai",
+      publish: "Your Site is Live — AllEasy.ai",
+      practice: "Practice Cold Calls with AI — AllEasy.ai",
+      settings: "Account Settings — AllEasy.ai",
+      edit: "Edit Your Website with AI — AllEasy.ai",
+    };
+    document.title = titles[step] || "AllEasy.ai — AI Sales Co-Pilot";
+  }, [step]);
+
   const goTo = useCallback((next: StepKey) => { setStep(next); setView("app"); window.history.pushState({}, "", `/app`); }, []);
   const navigateTo = useCallback((path: string) => {
     if (path === "/" || path === "") {

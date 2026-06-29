@@ -433,29 +433,26 @@ export default function LandingPage({ onNavigate }: { onNavigate: (path: string)
               </p>
             </div>
           </TextReveal>
-          <div className="lp-pricing-grid" style={{ maxWidth: '480px', margin: '0 auto' }}>
+          <div className="lp-pricing-grid" style={{ maxWidth: '640px', margin: '0 auto' }}>
             <SlideReveal direction="up">
-              <div className="lp-pricing-card lp-pricing-card--popular">
-                <div className="lp-pricing-badge">Free Forever</div>
-                <div className="lp-pricing-header">
-                  <h3 className="lp-pricing-name">AllEasy.ai</h3>
-                  <div className="lp-pricing-price">
-                    <span className="lp-pricing-amount">$0</span>
-                    <span className="lp-pricing-period">forever</span>
+              <div className="lp-free-features">
+                {[
+                  { icon: '🔍', text: 'Unlimited leads per search' },
+                  { icon: '🌐', text: 'Unlimited AI websites' },
+                  { icon: '📡', text: 'Unlimited live sites' },
+                  { icon: '📞', text: '5 min AI call practice' },
+                  { icon: '✏️', text: 'Unlimited site edits' },
+                  { icon: '⬇️', text: 'Code download included' },
+                ].map((f, i) => (
+                  <div key={i} className="lp-free-feature-item">
+                    <span className="lp-free-feature-icon">{f.icon}</span>
+                    <span className="lp-free-feature-text">{f.text}</span>
                   </div>
-                </div>
-                <ul className="lp-pricing-features">
-                  <li>Unlimited leads per search</li>
-                  <li>Unlimited websites</li>
-                  <li>Unlimited live sites</li>
-                  <li>5 min AI call practice</li>
-                  <li>Unlimited site edits</li>
-                  <li>Code download included</li>
-                  <li>Ad-supported (clean, non-intrusive)</li>
-                </ul>
-                <div className="lp-pricing-action">
-                  <button className="lp-btn lp-btn-block lp-btn-primary" onClick={() => onNavigate('/app')}>Get Started Free</button>
-                </div>
+                ))}
+              </div>
+              <div style={{ textAlign: 'center', marginTop: '32px' }}>
+                <button className="lp-btn lp-btn-primary lp-btn-lg" onClick={() => onNavigate('/app')}>Get Started Free</button>
+                <p style={{ fontSize: '12px', color: 'rgba(255,255,255,0.4)', marginTop: '12px' }}>No credit card required. No hidden fees.</p>
               </div>
             </SlideReveal>
           </div>
