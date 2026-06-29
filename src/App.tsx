@@ -33,6 +33,8 @@ import React, { useEffect, useMemo, useRef, useState, useCallback } from "react"
 import { auth, googleProvider } from "./lib/firebase";
 import { signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut, User } from "firebase/auth";
 import { PLANS, getPlanLimits, PlanKey } from "./lib/plans";
+import * as api from "./lib/api-browser";
+import { GeminiLiveClient } from "./lib/gemini-live";
 import BlurText from "./components/reactbits/BlurText";
 import Ferrofluid from "./components/Ferrofluid";
 import LandingPage from "./components/LandingPage";
@@ -173,7 +175,7 @@ function App() {
   const [callError, setCallError] = useState("");
   const [callTimeLeft, setCallTimeLeft] = useState(300);
 
-  const wsRef = useRef<WebSocket | null>(null);
+  const geminiLiveRef = useRef<GeminiLiveClient | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
   const processorRef = useRef<ScriptProcessorNode | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -219,49 +221,12 @@ function App() {
     return () => unsub();
   }, []);
 
-  async function getIdToken(): Promise<string> {
-    if (!user) return "";
-    try { return await user.getIdToken(); } catch { return ""; }
-  }
-
-  function authHeaders(): Record<string, string> {
-    const h: Record<string, string> = { "Content-Type": "application/json" };
-    if (user) { h["x-user-id"] = user.uid; h["x-user-email"] = user.email || ""; }
-    return h;
-  }
-
-  async function apiPost(endpoint: string, body: any): Promise<any> {
-    const headers = authHeaders();
-    const token = await getIdToken();
-    if (token) headers["Authorization"] = `Bearer ${token}`;
-    const res = await fetch(endpoint, { method: "POST", headers, body: JSON.stringify(body) });
-    return res.json();
-  }
-
-  async function apiGet(endpoint: string): Promise<any> {
-    const headers: Record<string, string> = {};
-    if (user) { headers["x-user-id"] = user.uid; headers["x-user-email"] = user.email || ""; }
-    const token = await getIdToken();
-    if (token) headers["Authorization"] = `Bearer ${token}`;
-    const res = await fetch(endpoint, { headers });
-    return res.json();
-  }
-
-  async function apiDelete(endpoint: string): Promise<any> {
-    const headers: Record<string, string> = {};
-    if (user) { headers["x-user-id"] = user.uid; headers["x-user-email"] = user.email || ""; }
-    const token = await getIdToken();
-    if (token) headers["Authorization"] = `Bearer ${token}`;
-    const res = await fetch(endpoint, { method: "DELETE", headers });
-    return res.json();
-  }
-
   // ── SYNC USER ──
   async function syncUser(u: User): Promise<PlanKey> {
     setSyncing(true);
     let planKey: PlanKey = "free";
     try {
-      const data = await apiPost("/api/auth/sync", { name: u.displayName || u.email?.split("@")[0], email: u.email, userId: u.uid });
+      const data = await api.syncUser(u.uid, u.displayName || u.email?.split("@")[0] || "User", u.email || "");
       if (data.profile?.plan) { planKey = data.profile.plan; setUserPlan(planKey); }
       if (data.usage) setUsage(prev => ({
         ...prev,
@@ -278,21 +243,13 @@ function App() {
   // ── FETCH USAGE ──
   async function fetchUsageFor(u: User, planOverride?: PlanKey) {
     try {
-      const headers: Record<string, string> = { "Content-Type": "application/json" };
-      headers["x-user-id"] = u.uid;
-      headers["x-user-email"] = u.email || "";
-      const token = await u.getIdToken().catch(() => "");
-      if (token) headers["Authorization"] = `Bearer ${token}`;
-
-      const check = async (type: string) => {
-        const r = await fetch("/api/usage/check", { method: "POST", headers, body: JSON.stringify({ type }) });
-        return r.json();
-      };
-
-      const [leadsRes, sitesRes, liveRes, callsRes] = await Promise.all([
-        check("leads"), check("sites"), check("live"), check("calls"),
-      ]);
       const lim = getPlanLimits(planOverride || userPlan);
+      const [leadsRes, sitesRes, liveRes, callsRes] = await Promise.all([
+        api.checkUsage(u.uid, "leads"),
+        api.checkUsage(u.uid, "sites"),
+        api.checkUsage(u.uid, "live"),
+        api.checkUsage(u.uid, "calls"),
+      ]);
       setUsage({
         leadsUsed: leadsRes.used || 0, leadsLimit: lim.leadsPerMonth, leadsResetDate: "",
         sitesUsed: sitesRes.used || 0, sitesLimit: lim.sitesPerMonth, sitesResetDate: "",
@@ -310,15 +267,8 @@ function App() {
   // ── FETCH SITES ──
   async function fetchSitesFor(u: User) {
     try {
-      const headers: Record<string, string> = { "Content-Type": "application/json" };
-      headers["x-user-id"] = u.uid;
-      headers["x-user-email"] = u.email || "";
-      const token = await u.getIdToken().catch(() => "");
-      if (token) headers["Authorization"] = `Bearer ${token}`;
-      const res = await fetch("/api/sites", { headers });
-      if (!res.ok) throw new Error("Failed to fetch sites");
-      const data = await res.json();
-      if (data.sites) setSavedSites(data.sites);
+      const sites = await api.fetchSites(u.uid);
+      setSavedSites(sites);
     } catch (e) {
       console.error("Failed to fetch sites:", e);
       setToast("Could not load your sites. Check your connection.");
@@ -331,12 +281,8 @@ function App() {
   async function checkLimit(type: string): Promise<boolean> {
     if (!user) { setShowLoginModal(true); return false; }
     if (type === "calls") {
-      const headers = authHeaders();
-      const token = await getIdToken();
-      if (token) headers["Authorization"] = `Bearer ${token}`;
-      const res = await fetch("/api/usage/check", { method: "POST", headers, body: JSON.stringify({ type }) });
-      const data = await res.json();
-      if (!data.allowed) {
+      const res = await api.checkUsage(user.uid, "calls");
+      if (!res.allowed) {
         setToast("5 minute call limit reached. Start a new call anytime!");
         return false;
       }
@@ -345,10 +291,7 @@ function App() {
   }
 
   async function incrementUsage(type: string, extra?: any) {
-    const headers = authHeaders();
-    const token = await getIdToken();
-    if (token) headers["Authorization"] = `Bearer ${token}`;
-    await fetch("/api/usage/increment", { method: "POST", headers, body: JSON.stringify({ type, ...extra }) });
+    if (user) await api.incrementUsage(user.uid, type, extra);
     await fetchUsage();
   }
 
@@ -449,8 +392,7 @@ function App() {
     setSelectedLeadId("");
     setLeadCardIndex(0);
     try {
-      const response = await fetch("/api/leads", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ businessName: searchQuery.trim(), location: searchLocation.trim() || "Pakistan" }) });
-      const data = await response.json();
+      const data = await api.fetchLeads(searchQuery.trim(), searchLocation.trim() || "Pakistan", maxLeads);
 
       if (data.rateLimited) {
         setToast("Too many requests right now. Models are busy — try again in a minute.");
@@ -486,8 +428,7 @@ function App() {
     setPromptStatus("making");
     goTo("prompt");
     try {
-      const response = await fetch("/api/prompt", { method: "POST", headers: authHeaders(), body: JSON.stringify({ lead: { ...lead, extraInfo: lead.notes?.[0] || "" } }) });
-      const data = await response.json();
+      const data = await api.fetchPrompt({ ...lead, extraInfo: lead.notes?.[0] || "" });
       setSitePrompt(data.prompt || buildLocalPrompt(lead));
     } catch { setSitePrompt(buildLocalPrompt(lead)); }
     setPromptStatus("ready");
@@ -501,41 +442,30 @@ function App() {
     setGeneratedCode("");
     goTo("code");
     try {
-      const response = await fetch("/api/generate", { method: "POST", headers: authHeaders(), body: JSON.stringify({ prompt: sitePrompt, lead: selectedLead }) });
-      if (!response.ok || !response.body) throw new Error("Generation failed");
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = "";
-      let fullCode = "";
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split("\n");
-        buffer = lines.pop() || "";
-        for (const line of lines) {
-          if (!line.startsWith("data: ")) continue;
-          const payload = line.slice(6).trim();
-          if (!payload) continue;
-          const data = JSON.parse(payload);
-          if (data.error) {
-            const errorMessages: Record<string, string> = {
-              high_demand: "AI is experiencing high demand. Please try again in a few moments.",
-              service_unavailable: "AI service is temporarily unavailable. Try again shortly.",
-              auth_error: "API configuration error. Contact support.",
-              generation_failed: "Something went wrong. Please try again.",
-            };
-            setToast(errorMessages[data.error] || data.message || "An error occurred.");
-            setCodeStatus("error");
+      await api.generateSiteStream(
+        sitePrompt,
+        selectedLead,
+        (fullCode) => setGeneratedCode(fullCode),
+        async (fullCode, modelUsed) => {
+          if (!fullCode.trim()) {
+            const fallback = sampleCode.replaceAll("786 Beauty Parlor", selectedLead.name);
+            setGeneratedCode(fallback);
           }
-          if (data.chunk) { fullCode += data.chunk; setGeneratedCode(fullCode); }
-          if (data.reset && data.cleanCode) { fullCode = data.cleanCode; setGeneratedCode(fullCode); }
+          setCodeStatus("done");
+          await incrementUsage("sites");
+        },
+        (error) => {
+          setToast(error);
+          setCodeStatus("error");
+          setGeneratedCode(sampleCode.replaceAll("786 Beauty Parlor", selectedLead?.name || "Business"));
+          setCodeStatus("done");
         }
-      }
-      if (!fullCode.trim()) { fullCode = sampleCode.replaceAll("786 Beauty Parlor", selectedLead.name); setGeneratedCode(fullCode); }
+      );
+    } catch {
+      setGeneratedCode(sampleCode.replaceAll("786 Beauty Parlor", selectedLead?.name || "Business"));
       setCodeStatus("done");
-      await incrementUsage("sites");
-    } catch { setGeneratedCode(sampleCode.replaceAll("786 Beauty Parlor", selectedLead?.name || "Business")); setCodeStatus("done"); setToast("Using backup design. AI generation is busy."); }
+      setToast("Using backup design. AI generation is busy.");
+    }
   }
 
   // ── PUBLISH ──
@@ -545,25 +475,13 @@ function App() {
   }
 
   async function doPublish() {
+    if (!user || !selectedLead) return;
     setDeployStatus("deploying");
     try {
-      const response = await fetch("/api/publish", {
-        method: "POST",
-        headers: authHeaders(),
-        body: JSON.stringify({
-          html: generatedCode,
-          slug: slugify(selectedLead.name),
-          leadName: selectedLead.name,
-          leadPhone: selectedLead.phone,
-          leadCategory: selectedLead.category,
-          leadLocation: selectedLead.location,
-          userName: user?.displayName || user?.email?.split("@")[0] || "user",
-        }),
-      });
-      if (!response.ok) throw new Error("Publish failed");
-      const data = await response.json();
-      const url = data.url || `/sites/${user?.uid || "local"}/${slugify(selectedLead.name)}/`;
-      const siteId = data.siteId || `site-${Date.now()}`;
+      const result = await api.publishSite(user.uid, generatedCode, selectedLead, user.displayName || user.email?.split("@")[0] || "user");
+      if (result.error) throw new Error(result.error);
+      const url = result.url;
+      const siteId = result.siteId;
       setPublicUrl(url);
       setDeployStatus("done");
 
@@ -578,14 +496,8 @@ function App() {
   // ── DELETE SITE ──
   async function deleteSite(site: SavedSite) {
     try {
-      const headers: Record<string, string> = {};
-      if (user) { headers["x-user-id"] = user.uid; headers["x-user-email"] = user.email || ""; }
-      const token = await getIdToken();
-      if (token) headers["Authorization"] = `Bearer ${token}`;
-      const res = await fetch(`/api/sites/${site.id}`, { method: "DELETE", headers });
-      const data = await res.json();
+      if (user) await api.deleteSite(user.uid, site.id);
       setSavedSites(prev => prev.filter(s => s.id !== site.id));
-      // Only decrement live count, don't refetch all usage
       setUsage(prev => ({ ...prev, liveUsed: Math.max(0, prev.liveUsed - 1) }));
       setToast(`"${site.name}" deleted.`);
     } catch { setToast("Failed to delete. Check your connection."); }
@@ -617,56 +529,72 @@ function App() {
   // ── VOICE ──
   async function startCall() {
     if (!await checkLimit("calls")) return;
+
+    // Get API key: user's custom key first, then system key
+    const userApiKey = localStorage.getItem("alleasy_apikey") || "";
+    const systemApiKey = import.meta.env.VITE_GEMINI_API_KEY || "";
+    const apiKey = userApiKey || systemApiKey;
+    if (!apiKey) {
+      setToast("Add your Gemini API key in Settings to use voice calls.");
+      return;
+    }
+
     setCallStatus("connecting");
     setCallError("");
     setCallTimeLeft(limits.callMinutesPerDay * 60);
-    try {
-      const wsProtocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-      const socket = new WebSocket(`${wsProtocol}//${window.location.host}`);
-      wsRef.current = socket;
-      socket.onopen = () => { socket.send(JSON.stringify({ type: "setup", config: { voiceName: "Puck", systemInstruction: buildOwnerRoleplayInstruction(selectedLead) } })); };
-      socket.onmessage = async (event) => {
-        const message = JSON.parse(event.data);
-        if (message.type === "ready") {
-          setCallStatus("live");
-          await captureMic(socket);
-          callTimerRef.current = setInterval(() => {
-            setCallTimeLeft((prev) => {
-              if (prev <= 1) { stopCall(); setToast("Call ended — time limit reached."); return 0; }
-              if (prev === 61) setToast("1 minute left — wrap up!");
-              return prev - 1;
-            });
-          }, 1000);
-        }
-        if (message.type === "audio") await playAudio(message.audio);
-        if (message.type === "interrupted") clearAudioQueue();
-        if (message.type === "error") {
-          const err = String(message.error || "").toLowerCase();
-          let friendly = "Voice call failed. Try again.";
-          if (err.includes("429") || err.includes("quota")) friendly = "Voice service is busy. Try again in a moment.";
-          else if (err.includes("503") || err.includes("unavailable")) friendly = "Voice service is temporarily down. Try again shortly.";
-          else if (err.includes("api key") || err.includes("permission")) friendly = "Voice config error. Contact support.";
-          setCallError(friendly); setCallStatus("error");
-        }
-      };
-      socket.onerror = () => { setCallError("Could not connect to voice service. Check your connection."); setCallStatus("error"); };
-    } catch (err: any) { setCallError(err.message || "Call failed"); setCallStatus("error"); }
-  }
 
-  async function captureMic(socket: WebSocket) {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
-    streamRef.current = stream;
-    const context = new AudioContext({ sampleRate: 16000 });
-    audioContextRef.current = context;
-    const source = context.createMediaStreamSource(stream);
-    const processor = context.createScriptProcessor(4096, 1, 1);
-    processorRef.current = processor;
-    processor.onaudioprocess = (event) => {
-      if (socket.readyState !== WebSocket.OPEN) return;
-      const pcm = floatToPcm16(event.inputBuffer.getChannelData(0));
-      socket.send(JSON.stringify({ type: "audio", audio: arrayBufferToBase64(pcm.buffer) }));
-    };
-    source.connect(processor); processor.connect(context.destination);
+    const client = new GeminiLiveClient(apiKey, {
+      onReady: async () => {
+        setCallStatus("live");
+        // Start capturing mic
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+          streamRef.current = stream;
+          const context = new AudioContext({ sampleRate: 16000 });
+          audioContextRef.current = context;
+          const source = context.createMediaStreamSource(stream);
+          const processor = context.createScriptProcessor(4096, 1, 1);
+          processorRef.current = processor;
+          processor.onaudioprocess = (event) => {
+            if (!client.connected) return;
+            const pcm = floatToPcm16(event.inputBuffer.getChannelData(0));
+            client.sendAudio(arrayBufferToBase64(pcm.buffer));
+          };
+          source.connect(processor);
+          processor.connect(context.destination);
+        } catch {
+          setCallError("Microphone access denied.");
+          setCallStatus("error");
+          client.disconnect();
+          return;
+        }
+        // Start call timer
+        callTimerRef.current = setInterval(() => {
+          setCallTimeLeft((prev) => {
+            if (prev <= 1) { stopCall(); setToast("Call ended — time limit reached."); return 0; }
+            if (prev === 61) setToast("1 minute left — wrap up!");
+            return prev - 1;
+          });
+        }, 1000);
+      },
+      onAudio: async (base64Audio) => { await playAudio(base64Audio); },
+      onInterrupted: () => { clearAudioQueue(); },
+      onError: (error) => {
+        const err = error.toLowerCase();
+        let friendly = "Voice call failed. Try again.";
+        if (err.includes("429") || err.includes("quota")) friendly = "Voice service is busy. Try again in a moment.";
+        else if (err.includes("api key") || err.includes("permission")) friendly = "Add your Gemini API key in Settings.";
+        setCallError(friendly);
+        setCallStatus("error");
+      },
+      onClosed: () => {},
+    });
+
+    geminiLiveRef.current = client;
+    client.connect({
+      voiceName: "Puck",
+      systemInstruction: buildOwnerRoleplayInstruction(selectedLead),
+    });
   }
 
   async function playAudio(base64: string) {
@@ -704,8 +632,8 @@ function App() {
     clearAudioQueue();
     processorRef.current?.disconnect();
     streamRef.current?.getTracks().forEach((track) => track.stop());
-    try { wsRef.current?.send(JSON.stringify({ type: "close" })); wsRef.current?.close(); } catch {}
-    processorRef.current = null; streamRef.current = null; wsRef.current = null;
+    geminiLiveRef.current?.disconnect();
+    processorRef.current = null; streamRef.current = null; geminiLiveRef.current = null;
     const elapsed = Math.ceil((limits.callMinutesPerDay * 60 - callTimeLeft) / 60);
     if (elapsed > 0 && user) incrementUsage("calls", { minutes: elapsed });
     setCallStatus("idle"); setCallTimeLeft(limits.callMinutesPerDay * 60);
@@ -717,10 +645,7 @@ function App() {
   async function updateDisplayName(newName: string) {
     if (!newName.trim() || !user) return;
     try {
-      const headers = authHeaders();
-      const token = await getIdToken();
-      if (token) headers["Authorization"] = `Bearer ${token}`;
-      await fetch("/api/profile/update", { method: "POST", headers, body: JSON.stringify({ name: newName.trim() }) });
+      await api.updateDisplayName(user.uid, newName.trim());
       setToast("Display name updated!");
     } catch { setToast("Failed to update name."); }
   }
@@ -736,12 +661,13 @@ function App() {
     setEditError("");
     goTo("edit");
     try {
-      const res = await fetch(site.url);
-      if (res.ok) {
-        const code = await res.text();
-        setEditCode(code);
-      } else {
-        setEditError("Could not load site code.");
+      if (user) {
+        const code = await api.loadSiteHtml(user.uid, site.id);
+        if (code) {
+          setEditCode(code);
+        } else {
+          setEditError("Could not load site code.");
+        }
       }
     } catch {
       setEditError("Could not load site code. Check your connection.");
@@ -759,31 +685,19 @@ function App() {
     setEditError("");
 
     try {
-      const headers = authHeaders();
-      const token = await getIdToken();
-      if (token) headers["Authorization"] = `Bearer ${token}`;
-      const res = await fetch("/api/edit", {
-        method: "POST",
-        headers,
-        body: JSON.stringify({
-          siteId: editingSite.id,
-          currentCode: editCode,
-          userMessage: userMsg,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        const errMsg = data.message || data.error || "Edit failed.";
-        if (data.error === "edits_locked" || data.error === "edits_exhausted") {
+      const result = await api.editSite(user.uid, editingSite.id, editCode, userMsg);
+      if (result.error) {
+        const errMsg = result.error;
+        if (errMsg.includes("edits_locked") || errMsg.includes("edits_exhausted")) {
           setToast(errMsg);
           goTo("dashboard");
           return;
         }
         throw new Error(errMsg);
       }
-      if (data.newCode) {
-        setEditCode(data.newCode);
-        setEditMessages(prev => [...prev, { role: "ai", text: `Done! Updated your site. ${data.editsRemaining} edits remaining.` }]);
+      if (result.newCode) {
+        setEditCode(result.newCode);
+        setEditMessages(prev => [...prev, { role: "ai", text: "Done! Updated your site." }]);
       }
     } catch (err: any) {
       setEditError(err.message || "Edit failed. Try again.");
@@ -1156,10 +1070,13 @@ function App() {
                         const input = document.getElementById("settings-apikey-input") as HTMLInputElement;
                         const key = input?.value?.trim() || "";
                         try {
-                          const headers = authHeaders();
-                          const token = await getIdToken();
-                          if (token) headers["Authorization"] = `Bearer ${token}`;
-                          await fetch("/api/profile/update-apikey", { method: "POST", headers, body: JSON.stringify({ apiKey: key }) });
+                          if (user) await api.updateApiKey(user.uid, key);
+                          // Also save to localStorage for immediate use
+                          if (key && key.length > 5) {
+                            localStorage.setItem("alleasy_apikey", key);
+                          } else {
+                            localStorage.removeItem("alleasy_apikey");
+                          }
                           setToast(key ? "API key saved!" : "API key removed.");
                         } catch { setToast("Failed to save API key."); }
                       }}
