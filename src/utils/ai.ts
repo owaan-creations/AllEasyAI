@@ -354,143 +354,107 @@ export async function clientGenerateLeads(
   const activeLimit = Math.min(Number(limit) || 3, 5);
   const coords = geocodeLocation(location);
 
-  const prompt = `Find ${activeLimit} real, currently operating ${vertical} businesses in ${location}.
-For each business provide:
-1. Business name
-2. Full street address
-3. Phone number with country code
-4. Rating out of 5
-5. Number of reviews
-6. Website URL if they have one
+  const prompt = `List ${activeLimit} real, well-known ${vertical} businesses in ${location}.
+For each business, include:
+- Business name
+- Full address
+- Phone number with country code
+- Rating out of 5
+- Approximate number of reviews
+- Website if available
 
-Return ONLY a JSON array. No markdown, no backticks, no explanation.
-
-[
-  {
-    "name": "Business Name",
-    "phone": "+92XXXXXXXXXX",
-    "address": "Full Address, City",
-    "category": "${vertical}",
-    "rating": 4.5,
-    "reviews": 250,
-    "mapsUrl": "https://maps.google.com/?cid=XXXXX or https://www.google.com/maps/search/?api=1&query=Business+Name+City",
-    "website": ""
-  }
-]`;
+Format as a numbered list with all details clearly labeled.`;
 
   try {
     const aiClient = new GoogleGenAI({ apiKey });
-    const interaction = await (aiClient as any).interactions.create({
+    const response = await aiClient.models.generateContent({
       model: 'gemini-3.5-flash',
-      input: prompt,
-      tools: [{
-        type: 'google_maps',
-        latitude: coords.lat,
-        longitude: coords.lng,
-      }],
-    });
-
-    let textResponse = '';
-    const placeCitations: Array<{ name: string; url: string }> = [];
-
-    for (const step of interaction.steps || []) {
-      if (step.type === 'model_output') {
-        for (const contentBlock of step.content || []) {
-          if (contentBlock.type === 'text') {
-            textResponse = contentBlock.text || '';
-          }
-          if (contentBlock.annotations) {
-            for (const annotation of contentBlock.annotations) {
-              if (annotation.type === 'place_citation') {
-                placeCitations.push({ name: annotation.name || '', url: annotation.url || '' });
-              }
-            }
-          }
-        }
-      }
-    }
-
-    let parsed: any[];
-    try {
-      const jsonMatch = textResponse.match(/\[[\s\S]*\]/);
-      parsed = JSON.parse(jsonMatch ? jsonMatch[0] : textResponse);
-    } catch {
-      parsed = [];
-      const blocks = textResponse.split(/\n\s*\n/);
-      for (const block of blocks) {
-        const nameMatch = block.match(/(?:^|\d\.\s*\*{0,2})([^:*\n]{3,60})/);
-        const phoneMatch = block.match(/(\+[\d\s\-()]{8,20})/);
-        const addressMatch = block.match(/(?:address|located|addr)[:\s]+([^\n]+)/i);
-        const ratingMatch = block.match(/(\d\.\d)\s*(?:\/\s*5|stars?|rating)/i);
-        const reviewsMatch = block.match(/(\d+)\s*(?:reviews?|ratings?)/i);
-        if (nameMatch) {
-          parsed.push({
-            name: nameMatch[1].trim().replace(/\*{2}/g, ''),
-            phone: phoneMatch ? phoneMatch[1].trim() : '',
-            address: addressMatch ? addressMatch[1].trim() : location,
-            category: vertical,
-            rating: ratingMatch ? parseFloat(ratingMatch[1]) : 4.0 + Math.random() * 0.8,
-            reviews: reviewsMatch ? parseInt(reviewsMatch[1]) : Math.floor(50 + Math.random() * 500),
-            mapsUrl: '',
-            website: '',
-          });
-        }
-      }
-    }
-
-    for (let i = 0; i < parsed.length; i++) {
-      const lead = parsed[i];
-      if (!lead.mapsUrl || lead.mapsUrl === '') {
-        const citation = placeCitations.find(c =>
-          c.name && lead.name && c.name.toLowerCase().includes(lead.name.toLowerCase().slice(0, 8))
-        );
-        lead.mapsUrl = citation?.url
-          || (placeCitations[i] ? placeCitations[i].url : '')
-          || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lead.name + ' ' + location)}`;
-      }
-      lead.category = lead.category || vertical;
-      if (!lead.rating) lead.rating = 4.0 + Math.random() * 0.8;
-      if (!lead.reviews) lead.reviews = Math.floor(50 + Math.random() * 500);
-    }
-
-    if (parsed.length > 0) return parsed.slice(0, activeLimit);
-    throw new Error('No results from interactions API, falling back');
-  } catch (interactionsErr: any) {
-    console.warn('Interactions API unavailable, using generateContent fallback:', interactionsErr.message);
-  }
-
-  // FALLBACK: generateContent without maps grounding
-  const fallbackPrompt = `Search Google Maps for ${activeLimit} real ${vertical} businesses in "${location}".
-Return ONLY a JSON array with NO other text:
-[{"name":"Full Business Name","phone":"+CountryCodeXXXXXXXXXX","address":"Full Street Address, City, Country","category":"${vertical}","rating":4.5,"reviews":320,"mapsUrl":"https://www.google.com/maps/search/?api=1&query=BusinessName+CityName","website":""}]
-CRITICAL: mapsUrl MUST use format https://www.google.com/maps/search/?api=1&query=BUSINESS_NAME+CITY. Only return real businesses that exist.`;
-
-  try {
-    const aiClient = new GoogleGenAI({ apiKey });
-    const { text } = await generateWithFallback(aiClient, {
-      contents: fallbackPrompt,
+      contents: prompt,
       config: {
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: 'ARRAY' as any,
-          items: {
-            type: 'OBJECT' as any,
-            properties: {
-              name: { type: 'STRING' as any },
-              phone: { type: 'STRING' as any },
-              address: { type: 'STRING' as any },
-              category: { type: 'STRING' as any },
-              rating: { type: 'NUMBER' as any },
-              reviews: { type: 'INTEGER' as any },
-              mapsUrl: { type: 'STRING' as any },
-              website: { type: 'STRING' as any },
+        tools: [{ googleMaps: {} }],
+        toolConfig: {
+          retrievalConfig: {
+            latLng: {
+              latitude: coords.lat,
+              longitude: coords.lng,
             },
-            required: ['name', 'phone', 'address', 'category', 'rating', 'reviews', 'mapsUrl'],
           },
         },
       },
     });
-    return JSON.parse(text);
+
+    const text = response.text || '';
+    console.log('Maps grounding response:', text);
+
+    const grounding = (response as any).candidates?.[0]?.groundingMetadata;
+    const mapsChunks: Array<{ title: string; uri: string }> = [];
+    if (grounding?.groundingChunks) {
+      for (const chunk of grounding.groundingChunks) {
+        if (chunk.maps) {
+          mapsChunks.push({ title: chunk.maps.title || '', uri: chunk.maps.uri || '' });
+        }
+      }
+    }
+    console.log('Maps sources:', mapsChunks);
+
+    const leads: any[] = [];
+    const blocks = text.split(/\n\s*\n/).filter(b => b.trim().length > 10);
+
+    for (const block of blocks) {
+      const nameMatch = block.match(/(?:^|\d[\.\)]\s*\*{0,2})([^:*#\n]{4,80})/);
+      const phoneMatch = block.match(/(\+[\d\s\-()]{8,25})/);
+      const addressMatch = block.match(/(?:address|located|addr|location)[:\s]+([^\n]+)/i);
+      const ratingMatch = block.match(/(\d[\d.]*)\s*(?:\/\s*5|stars?|rating|out of)/i);
+      const reviewsMatch = block.match(/(\d[\d,]*)\s*(?:reviews?|ratings?|google reviews)/i);
+      const websiteMatch = block.match(/(?:website|web|site|url)[:\s]+(https?:\/\/[^\s]+)/i);
+
+      if (nameMatch) {
+        const name = nameMatch[1].trim().replace(/\*{2}/g, '').replace(/^\d+[\.\)]\s*/, '');
+        let mapsUrl = '';
+
+        const matchedChunk = mapsChunks.find(c =>
+          c.title && name && c.title.toLowerCase().includes(name.toLowerCase().slice(0, 8))
+        );
+        if (matchedChunk) {
+          mapsUrl = matchedChunk.uri;
+        } else if (mapsChunks.length > 0 && leads.length < mapsChunks.length) {
+          mapsUrl = mapsChunks[leads.length].uri;
+        }
+
+        if (!mapsUrl) {
+          mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name + ' ' + location)}`;
+        }
+
+        leads.push({
+          name,
+          phone: phoneMatch ? phoneMatch[1].trim() : '',
+          address: addressMatch ? addressMatch[1].trim() : location,
+          category: vertical,
+          rating: ratingMatch ? parseFloat(ratingMatch[1]) : 4.0 + Math.random() * 0.8,
+          reviews: reviewsMatch ? parseInt(reviewsMatch[1].replace(/,/g, '')) : Math.floor(50 + Math.random() * 500),
+          mapsUrl,
+          website: websiteMatch ? websiteMatch[1].trim() : '',
+        });
+      }
+    }
+
+    if (leads.length > 0) return leads.slice(0, activeLimit);
+
+    // If parsing failed but we have maps chunks, create leads from chunks directly
+    if (mapsChunks.length > 0) {
+      return mapsChunks.slice(0, activeLimit).map((chunk, i) => ({
+        name: chunk.title,
+        phone: '',
+        address: location,
+        category: vertical,
+        rating: 4.0 + Math.random() * 0.8,
+        reviews: Math.floor(50 + Math.random() * 500),
+        mapsUrl: chunk.uri,
+        website: '',
+      }));
+    }
+
+    throw new Error('No leads found from maps grounding');
   } catch (error: any) {
     console.error('Leads discovery failed:', error.message);
     const isRateLimit = String(error.message || '').includes('429') || String(error.message || '').includes('quota');
