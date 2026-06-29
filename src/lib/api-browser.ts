@@ -496,7 +496,7 @@ export async function editSite(
 }
 
 // ═══════════════════════════════════════════
-// PUBLISH — save to public RTDB + real URL
+// PUBLISH — save to public RTDB + clean URL
 // ═══════════════════════════════════════════
 export async function publishSite(
   uid: string,
@@ -505,14 +505,19 @@ export async function publishSite(
   userName: string
 ): Promise<{ url: string; siteId: string; error?: string }> {
   try {
-    const safeSlug = slugify(lead.name);
-    const siteId = `site-${Date.now()}`;
+    const baseSlug = slugify(lead.name);
+    let siteId = baseSlug;
+    // Ensure unique slug
+    let existing = await rtdbGet(`allEasy/publicSites/${siteId}`);
+    if (existing) {
+      siteId = `${baseSlug}-${Date.now().toString(36)}`;
+    }
     const url = `/sites/${siteId}`;
 
     const siteData = {
       id: siteId,
-      name: lead.name || safeSlug,
-      slug: safeSlug,
+      name: lead.name || baseSlug,
+      slug: baseSlug,
       phone: lead.phone || "",
       category: lead.category || "",
       location: lead.location || "",
