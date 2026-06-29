@@ -1,6 +1,6 @@
 import { initializeApp } from "firebase/app";
 import { getAuth, GoogleAuthProvider } from "firebase/auth";
-import { getDatabase, ref, get, set, update, remove } from "firebase/database";
+import { getDatabase, ref, get, set, update, remove, onValue, off } from "firebase/database";
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyBNmMJe6k9HTWlAVAtCobAJ2muRs1r_cmI",
@@ -33,4 +33,12 @@ export async function rtdbUpdate(path: string, value: any): Promise<void> {
 
 export async function rtdbRemove(path: string): Promise<void> {
   await remove(ref(db, path));
+}
+
+export function rtdbOnValue(path: string, callback: (data: any) => void): () => void {
+  const dbRef = ref(db, path);
+  const unsubscribe = onValue(dbRef, (snap) => {
+    callback(snap.val());
+  });
+  return () => off(dbRef, "value", unsubscribe as any);
 }

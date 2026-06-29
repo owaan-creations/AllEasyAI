@@ -26,7 +26,7 @@ export const PLANS: Record<PlanKey, { name: string; price: string; priceNum: num
       leadsPerMonth: 999999,
       sitesPerMonth: 999999,
       sitesLive: 999999,
-      callMinutesPerDay: 5,
+      callMinutesPerDay: 999999,
       editsPerSite: 999999,
       maxLeadsPerSearch: 5,
       siteModel: "gemini-3.5-flash",

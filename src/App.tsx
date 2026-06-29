@@ -30,7 +30,7 @@ import {
   Zap,
 } from "lucide-react";
 import React, { useEffect, useMemo, useRef, useState, useCallback } from "react";
-import { auth, googleProvider } from "./lib/firebase";
+import { auth, googleProvider, rtdbOnValue } from "./lib/firebase";
 import { signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut, User } from "firebase/auth";
 import { PLANS, getPlanLimits, PlanKey } from "./lib/plans";
 import * as api from "./lib/api-browser";
@@ -229,20 +229,72 @@ function App() {
   // ── AUTH STATE ──
   useEffect(() => {
     getRedirectResult(auth).catch(() => {});
+    let unsubProfile: (() => void) | null = null;
+    let unsubUsage: (() => void) | null = null;
+    let unsubSites: (() => void) | null = null;
+
     const unsub = onAuthStateChanged(auth, async (u) => {
+      // Cleanup previous listeners
+      if (unsubProfile) { unsubProfile(); unsubProfile = null; }
+      if (unsubUsage) { unsubUsage(); unsubUsage = null; }
+      if (unsubSites) { unsubSites(); unsubSites = null; }
+
       setUser(u);
       setAuthLoading(false);
       if (u) {
         const planKey = await syncUser(u);
         await fetchUsageFor(u, planKey);
         await fetchSitesFor(u);
+
+        // Realtime listener for profile changes (name, plan, apiKey)
+        unsubProfile = rtdbOnValue(`allEasy/users/${u.uid}/profile`, (data: any) => {
+          if (!data) return;
+          if (data.plan) setUserPlan(data.plan);
+          if (data.name && data.name !== u.displayName) {
+            // Update the local user displayName object to reflect RTDB name
+            setUser(prev => prev ? { ...prev, displayName: data.name } : prev);
+          }
+        });
+
+        // Realtime listener for usage changes
+        unsubUsage = rtdbOnValue(`allEasy/users/${u.uid}/usage`, (data: any) => {
+          if (!data) return;
+          const lim = getPlanLimits(userPlan);
+          const monthKey = new Date().toISOString().slice(0, 7);
+          const dayKey = new Date().toISOString().slice(0, 10);
+          setUsage({
+            leadsUsed: data.leadsResetAt === monthKey ? (data.leadsSearched || 0) : 0,
+            leadsLimit: lim.leadsPerMonth,
+            leadsResetDate: "",
+            sitesUsed: data.sitesResetAt === monthKey ? (data.sitesCreated || 0) : 0,
+            sitesLimit: lim.sitesPerMonth,
+            sitesResetDate: "",
+            liveUsed: 0,
+            liveLimit: lim.sitesLive,
+            callsUsed: data.callsResetAt === dayKey ? (data.callMinutesToday || 0) : 0,
+            callsLimit: lim.callMinutesPerDay,
+            callsResetDate: "",
+          });
+        });
+
+        // Realtime listener for sites changes
+        unsubSites = rtdbOnValue(`allEasy/users/${u.uid}/sites`, (data: any) => {
+          if (!data) { setSavedSites([]); return; }
+          const sites = Object.entries(data).map(([id, s]: any) => ({ id, ...s }));
+          setSavedSites(sites);
+        });
       } else {
         setUserPlan("free");
         setSavedSites([]);
-        setUsage({ leadsUsed: 0, leadsLimit: 999999, leadsResetDate: "", sitesUsed: 0, sitesLimit: 999999, sitesResetDate: "", liveUsed: 0, liveLimit: 999999, callsUsed: 0, callsLimit: 5, callsResetDate: "" });
+        setUsage({ leadsUsed: 0, leadsLimit: 999999, leadsResetDate: "", sitesUsed: 0, sitesLimit: 999999, sitesResetDate: "", liveUsed: 0, liveLimit: 999999, callsUsed: 0, callsLimit: 999999, callsResetDate: "" });
       }
     });
-    return () => unsub();
+    return () => {
+      unsub();
+      if (unsubProfile) unsubProfile();
+      if (unsubUsage) unsubUsage();
+      if (unsubSites) unsubSites();
+    };
   }, []);
 
   // ── SYNC USER ──
@@ -689,6 +741,8 @@ function App() {
   async function updateDisplayName(newName: string) {
     if (!newName.trim() || !user) return;
     try {
+      // Update local state immediately for instant UI feedback
+      setUser(prev => prev ? { ...prev, displayName: newName.trim() } : prev);
       await api.updateDisplayName(user.uid, newName.trim());
       setToast("Display name updated!");
     } catch { setToast("Failed to update name."); }
@@ -814,7 +868,8 @@ function App() {
             {steps.map((item, index) => {
               const isActive = item.key === step;
               const isCompleted = index < activeIndex;
-              const isClickable = index <= activeIndex;
+              const alwaysActive = item.key === "dashboard" || item.key === "search" || item.key === "settings";
+              const isClickable = alwaysActive || index <= activeIndex;
               const Icon = item.icon;
               return (
                 <button key={item.key} onClick={() => { if (isClickable) { goTo(item.key); setMobileMenuOpen(false); } }}
@@ -851,7 +906,7 @@ function App() {
           <Ferrofluid colors={["#6366f1", "#818cf8", "#a5b4fc"]} speed={0.25} scale={1.8} turbulence={0.6} fluidity={0.12} rimWidth={0.12} sharpness={3} shimmer={0.8} glow={1.2} flowDirection="down" opacity={0.4} mouseInteraction={false} paused={false} dpr={1} />
         </div>
 
-        <div className={`content-panel ${(step === "search" || step === "leads") ? "single" : ""} ${(step === "dashboard" || step === "settings") ? "full" : ""}`}>
+        <div className={`content-panel ${(step === "search" || step === "leads") ? "single" : ""}`}>
           <div className="panel-left">
 
             {/* ═══════════ DASHBOARD ═══════════ */}
@@ -952,14 +1007,6 @@ function App() {
                     </div>
                   </div>
                 )}
-
-                {/* Ad: 728×90 Banner + Smartlink */}
-                <div className="dashboard-section" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "12px" }}>
-                  <AdBanner code={BANNER_728x90_CODE} label="" />
-                  <SmartlinkButton className="text-[11px] px-4 py-2 rounded-lg bg-gradient-to-r from-purple-500/20 to-indigo-500/20 border border-purple-500/30 text-purple-300 hover:text-purple-200 hover:border-purple-400/50 transition-all font-semibold" onClick={() => setToast("Thanks for checking out our sponsor!")}>
-                    Special Offers
-                  </SmartlinkButton>
-                </div>
 
                 {/* Your Sites */}
                 <div className="dashboard-section">
@@ -1092,11 +1139,6 @@ function App() {
                   </div>
                 </div>
 
-                {/* Ad: 300×250 Banner */}
-                <div className="settings-section">
-                  <AdBanner code={BANNER_300x250_CODE} label="" />
-                </div>
-
                 {/* Sign Out */}
                 <div className="settings-section">
                   <div className="settings-section-title">Session</div>
@@ -1136,7 +1178,6 @@ function App() {
                 <button className="btn-primary w-full max-w-[320px] mt-5" onClick={() => doSearch(Math.min(searchCount, limits.maxLeadsPerSearch))} disabled={searchStatus === "searching"}>
                   {searchStatus === "searching" ? <><Loader2 className="spin" size={14} /> Searching Maps...</> : <><Search size={14} /> Find Leads</>}
                 </button>
-                <div className="mt-4"><AdBanner code={BANNER_300x250_CODE} label="" /></div>
               </div>
             )}
 
@@ -1199,9 +1240,6 @@ function App() {
               </div>
             )}
 
-            {/* Ad: Native Banner */}
-            {step === "leads" && <div className="px-4 pb-3"><AdBanner code={NATIVE_BANNER_CODE} label="" /></div>}
-
             {/* ═══════════ PROMPT ═══════════ */}
             {step === "prompt" && (
               <div className="stage-view animate-fade-in">
@@ -1216,7 +1254,6 @@ function App() {
                   <button className="btn-secondary flex-1" onClick={goBack}><ChevronLeft size={14} /> Back</button>
                   <button className="btn-primary flex-1" onClick={generateSite} disabled={promptStatus !== "ready"}>Build Website <Code2 size={14} /></button>
                 </div>
-                <div className="mt-4"><AdBanner code={BANNER_300x250_CODE} label="" /></div>
               </div>
             )}
 
@@ -1233,7 +1270,6 @@ function App() {
                     {deployStatus === "deploying" ? <><Loader2 className="spin" size={14} /> Deploying...</> : deployStatus === "done" ? <><Check size={14} /> Live!</> : <><Globe2 size={14} /> Go Live</>}
                   </button>
                 </div>
-                <div className="mt-4"><AdBanner code={BANNER_160x300_CODE} label="" /></div>
               </div>
             )}
 
@@ -1260,7 +1296,6 @@ function App() {
                   <button className="btn-primary flex-[2]" onClick={openWhatsApp}><Send size={13} /> Send on WhatsApp</button>
                   <button className="btn-secondary flex-1" onClick={() => goTo("practice")}><Mic size={12} /> Practice Call</button>
                 </div>
-                <div className="mt-4"><AdBanner code={NATIVE_BANNER_CODE} label="" /></div>
               </div>
             )}
 
@@ -1294,7 +1329,6 @@ function App() {
                     )}
                   </div>
                 )}
-                <div className="mt-4"><AdBanner code={BANNER_728x90_CODE} label="" /></div>
               </div>
             )}
 
@@ -1365,75 +1399,95 @@ function App() {
             )}
           </div>
 
-          {/* Right Panel */}
-          {(step !== "search" && step !== "leads" && step !== "dashboard" && step !== "settings" && step !== "edit") && (
-            <div className="panel-right">
-              {step === "prompt" && (
-                <div className="h-full flex flex-col items-center justify-center rounded-xl overflow-hidden gap-3">
-                  <div className="flex flex-col items-center gap-3">
-                    <div className="w-14 h-14 rounded-2xl bg-[var(--accent-bg)] border border-[var(--accent-border)] flex items-center justify-center"><Wand2 size={22} className="text-[var(--accent)]" /></div>
-                    <div className="text-center"><p className="text-xs font-semibold text-[var(--ink)] mb-1">Design Brief Ready</p><p className="text-[10px] text-[var(--ink-muted)]">Review the prompt on the left, then click Build.</p></div>
+          {/* Right Panel - Ads only */}
+          <div className="panel-right">
+            {step === "prompt" && (
+              <div className="h-full flex flex-col items-center justify-center rounded-xl overflow-hidden gap-3">
+                <div className="flex flex-col items-center gap-3">
+                  <div className="w-14 h-14 rounded-2xl bg-[var(--accent-bg)] border border-[var(--accent-border)] flex items-center justify-center"><Wand2 size={22} className="text-[var(--accent)]" /></div>
+                  <div className="text-center"><p className="text-xs font-semibold text-[var(--ink)] mb-1">Design Brief Ready</p><p className="text-[10px] text-[var(--ink-muted)]">Review the prompt on the left, then click Build.</p></div>
+                </div>
+              </div>
+            )}
+            {step === "code" && (
+              <div className="h-full bg-[var(--surface)] border border-[var(--border)] rounded-xl flex flex-col items-center justify-center relative overflow-hidden">
+                <div className="relative z-10 flex flex-col items-center text-center">
+                  <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-2 transition-all duration-300 ${codeStatus === "coding" ? "bg-[var(--accent-bg)] border border-[var(--accent-border)]" : codeStatus === "error" ? "bg-[var(--rose-bg)] border border-[rgba(244,63,94,0.2)]" : "bg-[var(--green-bg)] border border-[var(--green-border)]"}`}>
+                    {codeStatus === "coding" ? <Code2 size={20} className="text-[var(--accent)] animate-pulse" /> : codeStatus === "error" ? <AlertTriangle size={20} className="text-[var(--rose)]" /> : <Check size={20} className="text-[var(--green)]" />}
                   </div>
-                </div>
-              )}
-              {step === "code" && (
-                <div className="h-full bg-[var(--surface)] border border-[var(--border)] rounded-xl flex flex-col items-center justify-center relative overflow-hidden">
-                  <div className="relative z-10 flex flex-col items-center text-center">
-                    <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-2 transition-all duration-300 ${codeStatus === "coding" ? "bg-[var(--accent-bg)] border border-[var(--accent-border)]" : codeStatus === "error" ? "bg-[var(--rose-bg)] border border-[rgba(244,63,94,0.2)]" : "bg-[var(--green-bg)] border border-[var(--green-border)]"}`}>
-                      {codeStatus === "coding" ? <Code2 size={20} className="text-[var(--accent)] animate-pulse" /> : codeStatus === "error" ? <AlertTriangle size={20} className="text-[var(--rose)]" /> : <Check size={20} className="text-[var(--green)]" />}
-                    </div>
-                    <div className="flex items-center gap-2 mb-1 mt-3">
-                      <span className="text-sm font-semibold text-[var(--ink)] font-mono">index.html</span>
-                      <span className={`px-2 py-0.5 rounded-full text-[9px] font-semibold uppercase tracking-wider ${codeStatus === "coding" ? "bg-[var(--accent-bg)] text-[var(--accent)] border border-[var(--accent-border)]" : codeStatus === "error" ? "bg-[var(--rose-bg)] text-[var(--rose)] border border-[rgba(244,63,94,0.2)]" : "bg-[var(--green-bg)] text-[var(--green)] border border-[var(--green-border)]"}`}>
-                        {codeStatus === "coding" ? "Writing..." : codeStatus === "error" ? "Failed" : "Done"}
-                      </span>
-                    </div>
-                    <div className="text-3xl font-bold text-[var(--ink)] font-mono mb-0.5 tabular-nums">{generatedCode ? generatedCode.split("\n").length : 0}</div>
-                    <p className="text-[10px] text-[var(--ink-muted)] mb-5">lines generated</p>
-                    {codeStatus === "done" && generatedCode && <button className="btn-primary" onClick={() => setShowPreview(true)}><Globe2 size={14} /> Full Screen Preview</button>}
-                    {codeStatus === "coding" && <p className="text-[11px] text-zinc-500">Gemini is writing your site...</p>}
+                  <div className="flex items-center gap-2 mb-1 mt-3">
+                    <span className="text-sm font-semibold text-[var(--ink)] font-mono">index.html</span>
+                    <span className={`px-2 py-0.5 rounded-full text-[9px] font-semibold uppercase tracking-wider ${codeStatus === "coding" ? "bg-[var(--accent-bg)] text-[var(--accent)] border border-[var(--accent-border)]" : codeStatus === "error" ? "bg-[var(--rose-bg)] text-[var(--rose)] border border-[rgba(244,63,94,0.2)]" : "bg-[var(--green-bg)] text-[var(--green)] border border-[var(--green-border)]"}`}>
+                      {codeStatus === "coding" ? "Writing..." : codeStatus === "error" ? "Failed" : "Done"}
+                    </span>
                   </div>
+                  <div className="text-3xl font-bold text-[var(--ink)] font-mono mb-0.5 tabular-nums">{generatedCode ? generatedCode.split("\n").length : 0}</div>
+                  <p className="text-[10px] text-[var(--ink-muted)] mb-5">lines generated</p>
+                  {codeStatus === "done" && generatedCode && <button className="btn-primary" onClick={() => setShowPreview(true)}><Globe2 size={14} /> Full Screen Preview</button>}
+                  {codeStatus === "coding" && <p className="text-[11px] text-zinc-500">Gemini is writing your site...</p>}
                 </div>
-              )}
-              {showPreview && (
-                <div className="preview-overlay">
-                  <div className="preview-bar">
-                    <span>index.html — Preview</span>
-                    <button className="flex items-center gap-1.5 text-xs text-[var(--ink-muted)] hover:text-[var(--ink)] bg-[var(--surface-active)] border border-[var(--border)] px-3 py-1.5 rounded-lg transition-colors" onClick={() => setShowPreview(false)}><ChevronLeft size={12} /> Exit Preview</button>
+              </div>
+            )}
+            {showPreview && (
+              <div className="preview-overlay">
+                <div className="preview-bar">
+                  <span>index.html — Preview</span>
+                  <button className="flex items-center gap-1.5 text-xs text-[var(--ink-muted)] hover:text-[var(--ink)] bg-[var(--surface-active)] border border-[var(--border)] px-3 py-1.5 rounded-lg transition-colors" onClick={() => setShowPreview(false)}><ChevronLeft size={12} /> Exit Preview</button>
+                </div>
+                <iframe srcDoc={generatedCode} className="flex-1 border-0 bg-white" sandbox="allow-scripts" title="Site Preview" />
+              </div>
+            )}
+            {step === "publish" && (
+              <div className="h-full bg-black/35 border border-white/5 rounded-xl p-5 flex flex-col justify-center items-center text-center overflow-hidden">
+                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center mx-auto mb-4 shadow-lg shadow-emerald-500/20"><Globe2 size={22} className="text-black" /></div>
+                <h3 className="text-white text-sm font-extrabold mb-1">Site is Live</h3>
+                <p className="text-[11px] text-zinc-400 max-w-[220px] mb-5 leading-relaxed">Your concept site is hosted and ready to share.</p>
+                {selectedLead && <div className="bg-white border border-[var(--border)] rounded-lg p-3 w-full max-w-[200px]"><div className="text-[10px] text-[var(--ink-muted)]">For</div><div className="text-xs font-semibold text-[var(--ink)] mt-0.5 truncate">{selectedLead.name}</div><div className="text-[9px] text-[var(--ink-muted)] mt-0.5">{selectedLead.phone}</div></div>}
+              </div>
+            )}
+            {step === "practice" && (
+              <div className="h-full relative flex flex-col justify-center">
+                {callStatus === "error" && callError ? (
+                  <div className="flex flex-col items-center justify-center text-center p-5 animate-fade-in">
+                    <div className="w-16 h-16 rounded-full bg-[var(--rose-bg)] border border-[rgba(232,67,147,0.2)] flex items-center justify-center mx-auto mb-3"><AlertTriangle size={24} className="text-[var(--rose)]" /></div>
+                    <h3 className="text-sm font-semibold text-[var(--ink)] mb-1">Call Failed</h3>
+                    <p className="text-[11px] text-[var(--ink-muted)] max-w-[260px] leading-relaxed mb-3">{callError}</p>
+                    <button className="btn-secondary text-[11px] py-2 px-4" onClick={() => { setCallError(""); setCallStatus("idle"); }}>Try Again</button>
                   </div>
-                  <iframe srcDoc={generatedCode} className="flex-1 border-0 bg-white" sandbox="allow-scripts" title="Site Preview" />
-                </div>
-              )}
-              {step === "publish" && (
-                <div className="h-full bg-black/35 border border-white/5 rounded-xl p-5 flex flex-col justify-center items-center text-center overflow-hidden">
-                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center mx-auto mb-4 shadow-lg shadow-emerald-500/20"><Globe2 size={22} className="text-black" /></div>
-                  <h3 className="text-white text-sm font-extrabold mb-1">Site is Live</h3>
-                  <p className="text-[11px] text-zinc-400 max-w-[220px] mb-5 leading-relaxed">Your concept site is hosted and ready to share.</p>
-                  {selectedLead && <div className="bg-white border border-[var(--border)] rounded-lg p-3 w-full max-w-[200px]"><div className="text-[10px] text-[var(--ink-muted)]">For</div><div className="text-xs font-semibold text-[var(--ink)] mt-0.5 truncate">{selectedLead.name}</div><div className="text-[9px] text-[var(--ink-muted)] mt-0.5">{selectedLead.phone}</div></div>}
-                </div>
-              )}
-              {step === "practice" && (
-                <div className="h-full relative flex flex-col justify-center">
-                  {callStatus === "error" && callError ? (
-                    <div className="flex flex-col items-center justify-center text-center p-5 animate-fade-in">
-                      <div className="w-16 h-16 rounded-full bg-[var(--rose-bg)] border border-[rgba(232,67,147,0.2)] flex items-center justify-center mx-auto mb-3"><AlertTriangle size={24} className="text-[var(--rose)]" /></div>
-                      <h3 className="text-sm font-semibold text-[var(--ink)] mb-1">Call Failed</h3>
-                      <p className="text-[11px] text-[var(--ink-muted)] max-w-[260px] leading-relaxed mb-3">{callError}</p>
-                      <button className="btn-secondary text-[11px] py-2 px-4" onClick={() => { setCallError(""); setCallStatus("idle"); }}>Try Again</button>
-                    </div>
-                  ) : callStatus === "live" ? (
-                    <div className="calling-visualizer animate-fade-in"><div className="wave-ring" /><div className="wave-ring" /><div className="wave-ring" /><div className="live-calling-avatar"><Mic size={18} className="text-[var(--accent)] animate-pulse" /></div></div>
-                  ) : (
-                    <div className="flex flex-col items-center justify-center text-center p-5 animate-fade-in">
-                      <div className="w-14 h-14 rounded-2xl bg-[var(--accent-bg)] border border-[var(--accent-border)] flex items-center justify-center mb-3"><Phone size={22} className="text-[var(--accent)]" /></div>
-                      <h3 className="text-sm font-semibold text-[var(--ink)] mb-1">EasyCall</h3>
-                      <p className="text-[11px] text-[var(--ink-muted)] max-w-[240px] leading-relaxed">AI roleplays as the business owner. Speak naturally.</p>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
+                ) : callStatus === "live" ? (
+                  <div className="calling-visualizer animate-fade-in"><div className="wave-ring" /><div className="wave-ring" /><div className="wave-ring" /><div className="live-calling-avatar"><Mic size={18} className="text-[var(--accent)] animate-pulse" /></div></div>
+                ) : (
+                  <div className="flex flex-col items-center justify-center text-center p-5 animate-fade-in">
+                    <div className="w-14 h-14 rounded-2xl bg-[var(--accent-bg)] border border-[var(--accent-border)] flex items-center justify-center mb-3"><Phone size={22} className="text-[var(--accent)]" /></div>
+                    <h3 className="text-sm font-semibold text-[var(--ink)] mb-1">EasyCall</h3>
+                    <p className="text-[11px] text-[var(--ink-muted)] max-w-[240px] leading-relaxed">AI roleplays as the business owner. Speak naturally.</p>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Ad placements in right panel */}
+            {(step === "prompt" || step === "code") && (
+              <div className="mt-4 flex flex-col items-center gap-3">
+                <AdBanner code={BANNER_300x250_CODE} label="" />
+                <AdBanner code={BANNER_160x300_CODE} label="" />
+              </div>
+            )}
+            {step === "publish" && (
+              <div className="mt-4 flex flex-col items-center gap-3">
+                <AdBanner code={NATIVE_BANNER_CODE} label="" />
+                <AdBanner code={BANNER_728x90_CODE} label="" />
+              </div>
+            )}
+            {step === "practice" && (
+              <div className="mt-4 flex flex-col items-center gap-3">
+                <AdBanner code={BANNER_728x90_CODE} label="" />
+                <SmartlinkButton className="text-[11px] px-4 py-2 rounded-lg bg-gradient-to-r from-purple-500/20 to-indigo-500/20 border border-purple-500/30 text-purple-300 hover:text-purple-200 hover:border-purple-400/50 transition-all font-semibold" onClick={() => setToast("Thanks for checking out our sponsor!")}>
+                  Special Offers
+                </SmartlinkButton>
+              </div>
+            )}
+          </div>
         </div>
       </main>
 
