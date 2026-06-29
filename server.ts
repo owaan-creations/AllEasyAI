@@ -92,13 +92,10 @@ async function requireAuth(req: any, res: any, next: any) {
 }
 
 // ═══════════════════════════════════════════
-// PLANS (server-side defaults — overridden by Firebase config)
+// PLANS (server-side defaults — free tier only, ads supported)
 // ═══════════════════════════════════════════
 const DEFAULT_PLANS: Record<string, any> = {
-  free:      { leadsPerMonth: 3,    sitesPerMonth: 1,   sitesLive: 1,  callMinutesPerDay: 3,   editsPerSite: 0,  maxLeadsPerSearch: 3,  leadModel: "gemini-3.1-flash-lite", siteModel: "gemini-3.5-flash", editModel: "gemini-3.1-flash-lite", promptModel: "gemini-3.1-flash-lite", voiceModel: "gemini-3-flash-live", fallbackSiteModel: "gemini-3-flash-preview" },
-  easyCents: { leadsPerMonth: 399,  sitesPerMonth: 50,  sitesLive: 11, callMinutesPerDay: 40,  editsPerSite: 3,  maxLeadsPerSearch: 20, leadModel: "gemini-3.1-flash-lite", siteModel: "gemini-3.5-flash", editModel: "gemini-3.1-flash-lite", promptModel: "gemini-3.1-flash-lite", voiceModel: "gemini-3-flash-live", fallbackSiteModel: "gemini-3-flash-preview" },
-  easyDollar:{ leadsPerMonth: 1000, sitesPerMonth: 100, sitesLive: 25, callMinutesPerDay: 90,  editsPerSite: 10, maxLeadsPerSearch: 20, leadModel: "gemini-3-flash-preview", siteModel: "gemini-3.5-flash", editModel: "gemini-3.1-flash-lite", promptModel: "gemini-3.1-flash-lite", voiceModel: "gemini-3-flash-live", fallbackSiteModel: "gemini-3-flash-preview" },
-  easyGrand: { leadsPerMonth: 999999,sitesPerMonth: 999999,sitesLive: 999999,callMinutesPerDay: 999999,editsPerSite: 999999,maxLeadsPerSearch: 20, leadModel: "gemini-3.5-flash", siteModel: "gemini-3.5-flash", editModel: "gemini-3-flash-preview", promptModel: "gemini-3.1-flash-lite", voiceModel: "gemini-3-flash-live", fallbackSiteModel: "gemini-3-flash-preview" },
+  free: { leadsPerMonth: 999999, sitesPerMonth: 999999, sitesLive: 999999, callMinutesPerDay: 5, editsPerSite: 999999, maxLeadsPerSearch: 5, leadModel: "gemini-3-flash-preview", siteModel: "gemini-3.5-flash", editModel: "gemini-3.5-flash", promptModel: "gemini-3-flash-preview", voiceModel: "gemini-3-flash-live" },
 };
 
 let PLANS: Record<string, any> = { ...DEFAULT_PLANS };
@@ -133,23 +130,28 @@ function getMonthKey() { return new Date().toISOString().slice(0, 7); }
 function getDayKey() { return new Date().toISOString().slice(0, 10); }
 
 // Fallback model chain: try primary → fallback → error
+// Always start with best model, degrade gracefully
 const FALLBACK_CHAIN: Record<string, string[]> = {
-  "gemini-3.1-flash-lite": ["gemini-3-flash-preview", "gemini-3.5-flash"],
-  "gemini-3-flash-preview": ["gemini-3.5-flash", "gemini-3.1-flash-lite"],
   "gemini-3.5-flash": ["gemini-3-flash-preview", "gemini-3.1-flash-lite"],
+  "gemini-3-flash-preview": ["gemini-3.5-flash", "gemini-3.1-flash-lite"],
+  "gemini-3.1-flash-lite": ["gemini-3-flash-preview", "gemini-3.5-flash"],
   "gemini-3-flash-live": ["gemini-3-flash-preview"],
 };
 
-async function generateWithFallback(opts: { model: string;[k: string]: any }) {
+async function generateWithFallback(opts: { model: string; userApiKey?: string; [k: string]: any }) {
   const chain = [opts.model, ...(FALLBACK_CHAIN[opts.model] || [])];
   const tried = new Set<string>();
   let lastErr: any = null;
+  // Use user's API key if provided, otherwise system key
+  const keyToUse = opts.userApiKey || apiKey;
+  const aiInstance = opts.userApiKey ? new GoogleGenAI({ apiKey: opts.userApiKey, httpOptions: { headers: { "User-Agent": "alleasy-ai" } } }) : (ai || new GoogleGenAI({ apiKey: apiKey!, httpOptions: { headers: { "User-Agent": "alleasy-ai" } } }));
 
   for (const m of chain) {
     if (tried.has(m)) continue;
     tried.add(m);
     try {
-      const result = await ai!.models.generateContent({ ...opts, model: m });
+      const { userApiKey, ...restOpts } = opts;
+      const result = await aiInstance.models.generateContent({ ...restOpts, model: m });
       return { result, modelUsed: m };
     } catch (err: any) {
       lastErr = err;
@@ -167,16 +169,19 @@ async function generateWithFallback(opts: { model: string;[k: string]: any }) {
   throw lastErr;
 }
 
-async function generateStreamWithFallback(opts: { model: string;[k: string]: any }) {
+async function generateStreamWithFallback(opts: { model: string; userApiKey?: string; [k: string]: any }) {
   const chain = [opts.model, ...(FALLBACK_CHAIN[opts.model] || [])];
   const tried = new Set<string>();
   let lastErr: any = null;
+  const keyToUse = opts.userApiKey || apiKey;
+  const aiInstance = opts.userApiKey ? new GoogleGenAI({ apiKey: opts.userApiKey, httpOptions: { headers: { "User-Agent": "alleasy-ai" } } }) : (ai || new GoogleGenAI({ apiKey: apiKey!, httpOptions: { headers: { "User-Agent": "alleasy-ai" } } }));
 
   for (const m of chain) {
     if (tried.has(m)) continue;
     tried.add(m);
     try {
-      const stream = await ai!.models.generateContentStream({ ...opts, model: m });
+      const { userApiKey, ...restOpts } = opts;
+      const stream = await aiInstance.models.generateContentStream({ ...restOpts, model: m });
       return { stream, modelUsed: m };
     } catch (err: any) {
       lastErr = err;
@@ -274,6 +279,26 @@ app.post("/api/profile/update", requireAuth, async (req: any, res) => {
   try {
     await db.ref(`allEasy/users/${uid}/profile/name`).set(name.trim());
     res.json({ ok: true, name: name.trim() });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ═══════════════════════════════════════════
+// PROFILE UPDATE — custom API key
+// ═══════════════════════════════════════════
+app.post("/api/profile/update-apikey", requireAuth, async (req: any, res) => {
+  const { apiKey } = req.body || {};
+  const uid = req.userId;
+  if (!db) return res.json({ ok: true });
+  try {
+    if (apiKey && typeof apiKey === "string" && apiKey.trim().length > 5) {
+      await db.ref(`allEasy/users/${uid}/profile/apiKey`).set(apiKey.trim());
+      res.json({ ok: true, hasApiKey: true });
+    } else {
+      await db.ref(`allEasy/users/${uid}/profile/apiKey`).remove();
+      res.json({ ok: true, hasApiKey: false });
+    }
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
@@ -540,11 +565,20 @@ app.post("/api/leads", async (req: any, res) => {
   const plan = db ? await getUserPlan(uid) : "free";
   const planLimits = getPlanLimits(plan);
   const model = planLimits.leadModel;
-  const maxLeads = Math.min(planLimits.maxLeadsPerSearch, planLimits.leadsPerMonth);
+  const maxLeads = planLimits.maxLeadsPerSearch;
 
-  console.log(`[Leads] plan=${plan} model=${model} maxLeads=${maxLeads}`);
+  // Get user's custom API key if any
+  let userApiKey: string | undefined;
+  if (db && uid !== "anonymous") {
+    try {
+      const keySnap = await db.ref(`allEasy/users/${uid}/profile/apiKey`).once("value");
+      userApiKey = keySnap.val() || undefined;
+    } catch {}
+  }
 
-  if (!ai) return res.status(500).json({ error: "AI not configured", leads: [] });
+  console.log(`[Leads] plan=${plan} model=${model} maxLeads=${maxLeads} hasUserKey=${!!userApiKey}`);
+
+  if (!ai && !userApiKey) return res.status(500).json({ error: "AI not configured", leads: [] });
 
   const systemPrompt = `You are a local business lead generator. Find real ${businessName} businesses in ${location}.
 
@@ -568,6 +602,7 @@ CRITICAL RULES:
   try {
     const { result: response, modelUsed } = await generateWithFallback({
       model,
+      userApiKey,
       contents: systemPrompt,
       config: {
         tools: [{ googleMaps: {} }],
@@ -642,17 +677,29 @@ CRITICAL RULES:
 app.post("/api/prompt", requireAuth, async (req: any, res) => {
   const { lead } = req.body || {};
   if (!lead) return res.status(400).json({ error: "lead required" });
-  if (!ai) return res.json({ prompt: localPrompt(lead), source: "fallback" });
+  
+  // Get user's custom API key if any
+  let userApiKey: string | undefined;
+  if (db) {
+    try {
+      const keySnap = await db.ref(`allEasy/users/${req.userId}/profile/apiKey`).once("value");
+      userApiKey = keySnap.val() || undefined;
+    } catch {}
+  }
+  
+  if (!ai && !userApiKey) return res.json({ prompt: localPrompt(lead), source: "fallback" });
   try {
     const plan = await getUserPlan(req.userId);
     const model = getPlanLimits(plan).promptModel;
-    console.log(`Prompt model: ${model} (plan: ${plan})`);
+    console.log(`Prompt model: ${model} (plan: ${plan}) hasUserKey=${!!userApiKey}`);
     const { result: r, modelUsed } = await generateWithFallback({
       model,
+      userApiKey,
       contents: `Generate a detailed website design brief for "${lead.name}" (${lead.category}) in ${lead.location}. Phone: ${lead.phone}. Address: ${lead.address || 'N/A'}. Rating: ${lead.rating || 'N/A'}/5 with ${lead.reviews || 'N/A'} reviews. Website: ${lead.website || 'None'}.`,
       config: { systemInstruction: PROMPTER_SYSTEM },
     });
     console.log(`Prompt generated with: ${modelUsed}`);
+    res.setHeader("X-Model-Used", modelUsed);
     res.json({ prompt: (r.text || localPrompt(lead)).trim(), source: "ai", modelUsed });
   } catch { res.json({ prompt: localPrompt(lead), source: "fallback" }); }
 });
@@ -666,13 +713,24 @@ app.post("/api/generate", requireAuth, async (req: any, res) => {
   res.setHeader("Cache-Control", "no-cache, no-transform");
   res.setHeader("Connection", "keep-alive");
   const send = (p: any) => res.write(`data: ${JSON.stringify(p)}\n\n`);
-  if (!ai) { send({ chunk: localHtml(lead) }); send({ done: true }); return res.end(); }
+
+  // Get user's custom API key if any
+  let userApiKey: string | undefined;
+  if (db) {
+    try {
+      const keySnap = await db.ref(`allEasy/users/${req.userId}/profile/apiKey`).once("value");
+      userApiKey = keySnap.val() || undefined;
+    } catch {}
+  }
+
+  if (!ai && !userApiKey) { send({ chunk: localHtml(lead) }); send({ done: true }); return res.end(); }
   try {
     const plan = await getUserPlan(req.userId);
     const model = getPlanLimits(plan).siteModel;
-    console.log(`Generate model: ${model} (plan: ${plan})`);
+    console.log(`Generate model: ${model} (plan: ${plan}) hasUserKey=${!!userApiKey}`);
     const { stream, modelUsed } = await generateStreamWithFallback({
       model,
+      userApiKey,
       config: {
         systemInstruction: `You are an elite frontend developer creating a PREMIUM single-file website. Output ONLY complete HTML (<!DOCTYPE> to </html>). NO markdown, NO backticks, NO explanations.
 
@@ -728,31 +786,34 @@ app.post("/api/edit", requireAuth, async (req: any, res) => {
   if (!siteId || !currentCode || !userMessage) {
     return res.status(400).json({ error: "siteId, currentCode, and userMessage required" });
   }
-  if (!ai) return res.status(500).json({ error: "AI not configured." });
 
   const uid = req.userId;
 
-  // Check edit limit
+  // Get user's custom API key if any
+  let userApiKey: string | undefined;
+  if (db) {
+    try {
+      const keySnap = await db.ref(`allEasy/users/${uid}/profile/apiKey`).once("value");
+      userApiKey = keySnap.val() || undefined;
+    } catch {}
+  }
+
+  if (!ai && !userApiKey) return res.status(500).json({ error: "AI not configured." });
+
   const plan = await getUserPlan(uid);
   const limits = getPlanLimits(plan);
-  if (limits.editsPerSite <= 0) {
-    return res.status(403).json({ error: "edits_locked", message: "Upgrade your plan to edit sites." });
-  }
 
   let siteSnap: any = null;
   try {
     siteSnap = (await db.ref(`allEasy/users/${uid}/sites/${siteId}`).once("value")).val();
-    const editsUsed = siteSnap?.editsUsed || 0;
-    if (editsUsed >= limits.editsPerSite) {
-      return res.status(403).json({ error: "edits_exhausted", message: `You've used all ${limits.editsPerSite} edits for this site. Upgrade your plan.` });
-    }
   } catch {}
 
   try {
     const model = limits.editModel;
-    console.log(`Edit model: ${model} (plan: ${plan})`);
+    console.log(`Edit model: ${model} (plan: ${plan}) hasUserKey=${!!userApiKey}`);
     const { result: r, modelUsed } = await generateWithFallback({
       model,
+      userApiKey,
       config: {
         systemInstruction: `Elite frontend dev. You receive full HTML code and a user request. Return the COMPLETE updated HTML file (<!DOCTYPE> to </html>). Make ONLY the requested changes. Output ONLY the HTML — no markdown, no backticks, no explanations.`,
       },

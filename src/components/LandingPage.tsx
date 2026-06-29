@@ -166,28 +166,22 @@ const STEPS = [
 ];
 
 const PLANS = [
-  { key: 'free', name: 'Free', price: '$0', period: 'forever', badge: '', features: ['3 leads / month', '1 website', '1 live site', '3 min calls / day', 'No site edits'], cta: 'Get Started Free', popular: false },
-  { key: 'easyCents', name: 'EasyCents', price: '$5.49', period: '/mo', badge: '', features: ['399 leads / month', '50 websites', '11 live sites', '40 min calls / day', '3 edits / site', 'Download code'], cta: 'Start Free Trial', popular: false },
-  { key: 'easyDollar', name: 'EasyDollar', price: '$11.99', period: '/mo', badge: 'Most Popular', features: ['1,000 leads / month', '100 websites', '25 live sites', '90 min calls / day', '10 edits / site', 'Download code'], cta: 'Start Free Trial', popular: true },
-  { key: 'easyGrand', name: 'EasyGrand', price: '$19.99', period: '/mo', badge: 'Best Value', features: ['Unlimited leads', 'Unlimited websites', 'Unlimited live sites', 'Unlimited calls', 'Unlimited edits', 'Download code', 'Priority support'], cta: 'Start Free Trial', popular: false },
+  { key: 'free', name: 'Free Forever', price: '$0', period: 'forever', badge: '', features: ['Unlimited leads', 'Unlimited websites', 'Unlimited live sites', '5 min calls', 'Unlimited edits', 'Code download', 'Ad-supported'], cta: 'Get Started Free', popular: true },
 ];
 
 const FAQS = [
   { q: 'What is AllEasy.ai?', a: 'AllEasy.ai is an AI-powered sales co-pilot for freelancers and developers. It helps you find local business leads, generate professional websites with AI, practice cold calls, and close deals — all from one dashboard.' },
-  { q: 'Is it really free?', a: 'Yes! The Free plan gives you 3 leads per month, 1 website, 1 live site, and 3 minutes of AI call practice per day. No credit card required. Upgrade anytime for more.' },
+  { q: 'Is it really free?', a: 'Yes! AllEasy.ai is completely free to use. We support the platform through ads shown during your workflow. No credit card required ever.' },
   { q: 'How does lead generation work?', a: 'Enter a business type (like "coffee shop") and a city. Our AI searches Google Maps and extracts real business data — names, phone numbers, addresses, and categories. You get verified, actionable leads.' },
   { q: 'How does the website builder work?', a: 'Select a lead from your list. AI analyzes the business type and generates a custom, professional website with the right content, design, and SEO. One click to publish. No coding needed.' },
-  { q: 'Can I practice cold calls?', a: 'Yes! AI Cold Call lets you practice real sales conversations. The AI plays the role of a business owner. You get scored on tone, objection handling, and closing. English male voice, real-time feedback.' },
+  { q: 'Can I practice cold calls?', a: 'Yes! AI Cold Call lets you practice real sales conversations with a 5-minute limit per call. The AI plays the role of a business owner. You get scored on tone, objection handling, and closing.' },
   { q: 'Is there a mobile app?', a: 'Not yet, but AllEasy.ai works perfectly on mobile browsers. The entire dashboard is responsive and optimized for phones and tablets.' },
-  { q: 'What payment methods do you accept?', a: 'We accept all major credit cards and debit cards. Payment processing is secure and handled by industry-leading providers. Plans are billed monthly.' },
-  { q: 'Can I download the website code?', a: 'Yes! EasyCents, EasyDollar, and EasyGrand plans let you download the full HTML/CSS/JS code for any site you generate. Host it anywhere you want.' },
-  { q: 'How many websites can I create?', a: 'Free: 1 total, 1 live. EasyCents: 50 total, 11 live. EasyDollar: 100 total, 25 live. EasyGrand: unlimited everything.' },
-  { q: 'What voice languages are supported?', a: 'Currently, AI Cold Call supports English only with a natural male voice (Puck). We plan to add more languages in the future.' },
-  { q: 'Is my data safe?', a: 'Absolutely. Your data is encrypted, stored securely, and never shared. Sites are hosted on our servers. We use industry-standard security practices.' },
-  { q: 'Can I edit sites after publishing?', a: 'EasyCents: 3 edits per site. EasyDollar: 10 edits per site. EasyGrand: unlimited edits. Just chat with the AI editor to make changes.' },
+  { q: 'How many websites can I create?', a: 'Unlimited! Create as many websites as you want. No monthly caps, no restrictions.' },
+  { q: 'Can I download the website code?', a: 'Yes! Download the full HTML/CSS/JS code for any site you generate. Host it anywhere you want.' },
+  { q: 'Can I edit sites after publishing?', a: 'Unlimited edits! Chat with the AI editor to make any changes you want. Changes go live instantly.' },
+  { q: 'Why are there ads?', a: 'Ads help us keep AllEasy.ai free for everyone. We show a limited number of ads during your workflow — never popunders or intrusive ads. Just clean, non-disruptive placements.' },
   { q: 'Who is AllEasy.ai for?', a: 'Freelancers, web developers, digital agencies, and anyone who wants to sell websites to local businesses. It is especially powerful for developers in developing countries looking to earn globally.' },
   { q: 'How do I get started?', a: 'Click "Get Started Free", sign in with Google, and you are in. Start finding leads, building sites, and practicing calls immediately. No setup required.' },
-  { q: 'What happens when my plan runs out?', a: 'Your usage resets each month. If you hit your limit, you can upgrade to a higher plan instantly. Your existing sites stay live — you just cannot create new ones until next month or until you upgrade.' },
 ];
 
 export default function LandingPage({ onNavigate }: { onNavigate: (path: string) => void }) {
@@ -432,41 +426,38 @@ export default function LandingPage({ onNavigate }: { onNavigate: (path: string)
         <div className="lp-container">
           <TextReveal>
             <div className="lp-section-header">
-              <span className="lp-section-tag">Pricing</span>
-              <h2 className="lp-section-title">Start free. <span className="lp-gradient-text">Scale when ready.</span></h2>
+              <span className="lp-section-tag">Free Forever</span>
+              <h2 className="lp-section-title">Everything is <span className="lp-gradient-text">free. Always.</span></h2>
               <p className="lp-section-desc">
-                Start with the Free tier — no credit card needed. Upgrade anytime.
+                Unlimited leads, unlimited sites, unlimited edits. We keep it free with clean, non-intrusive ads.
               </p>
             </div>
           </TextReveal>
-          <div className="lp-pricing-grid">
-            {PLANS.map((p, i) => (
-              <SlideReveal key={p.key} direction="up" delay={i * 80}>
-                <div className={`lp-pricing-card ${p.popular ? 'lp-pricing-card--popular' : ''}`}>
-                  {p.badge && <div className="lp-pricing-badge">{p.badge}</div>}
-                  <div className="lp-pricing-header">
-                    <h3 className="lp-pricing-name">{p.name}</h3>
-                    <div className="lp-pricing-price">
-                      <span className="lp-pricing-amount">{p.price}</span>
-                      <span className="lp-pricing-period">{p.period}</span>
-                    </div>
-                  </div>
-                  <ul className="lp-pricing-features">
-                    {p.features.map(f => <li key={f}>{f}</li>)}
-                  </ul>
-                  <div className="lp-pricing-action">
-                    {p.key === 'free' ? (
-                      <button className="lp-btn lp-btn-block lp-btn-primary" onClick={() => onNavigate('/app')}>Get Started Free</button>
-                    ) : (
-                      <div className="lp-pricing-soon">
-                        <span className="lp-pricing-soon-dot" />
-                        Coming Soon
-                      </div>
-                    )}
+          <div className="lp-pricing-grid" style={{ maxWidth: '480px', margin: '0 auto' }}>
+            <SlideReveal direction="up">
+              <div className="lp-pricing-card lp-pricing-card--popular">
+                <div className="lp-pricing-badge">Free Forever</div>
+                <div className="lp-pricing-header">
+                  <h3 className="lp-pricing-name">AllEasy.ai</h3>
+                  <div className="lp-pricing-price">
+                    <span className="lp-pricing-amount">$0</span>
+                    <span className="lp-pricing-period">forever</span>
                   </div>
                 </div>
-              </SlideReveal>
-            ))}
+                <ul className="lp-pricing-features">
+                  <li>Unlimited leads per search</li>
+                  <li>Unlimited websites</li>
+                  <li>Unlimited live sites</li>
+                  <li>5 min AI call practice</li>
+                  <li>Unlimited site edits</li>
+                  <li>Code download included</li>
+                  <li>Ad-supported (clean, non-intrusive)</li>
+                </ul>
+                <div className="lp-pricing-action">
+                  <button className="lp-btn lp-btn-block lp-btn-primary" onClick={() => onNavigate('/app')}>Get Started Free</button>
+                </div>
+              </div>
+            </SlideReveal>
           </div>
         </div>
       </section>

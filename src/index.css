@@ -2379,3 +2379,216 @@ a, button {
   color: var(--ink-muted);
   font-size: 12px;
 }
+
+/* ═══════════════════════════════════════════
+   ADSTERRA AD COMPONENTS
+   ═══════════════════════════════════════════ */
+.ad-banner-wrapper {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--border-light);
+}
+.ad-banner-label {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+  padding: 6px 10px 0;
+  opacity: 0.5;
+  text-align: center;
+}
+.ad-banner-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+}
+.ad-banner-container:empty::after {
+  content: "";
+}
+.ad-banner-container iframe {
+  display: block;
+  border: none;
+  max-width: 100%;
+}
+.sticky-banner-bottom {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 9999;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 0;
+  box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.08);
+}
+.sticky-banner-label {
+  font-size: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+  opacity: 0.4;
+  margin-bottom: 2px;
+}
+
+/* ═══════════════════════════════════════════
+   SETTINGS PAGE
+   ═══════════════════════════════════════════ */
+.settings-page {
+  max-width: 480px;
+  margin: 0 auto;
+}
+.settings-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+  margin-bottom: 16px;
+}
+.settings-section-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+  margin-bottom: 14px;
+}
+.settings-field {
+  margin-bottom: 14px;
+}
+.settings-field:last-child {
+  margin-bottom: 0;
+}
+.settings-field label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+.settings-field input {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 13px;
+  color: var(--ink);
+  font-family: inherit;
+  transition: border-color 0.15s;
+  box-sizing: border-box;
+}
+.settings-field input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.settings-field .settings-hint {
+  font-size: 10px;
+  color: var(--ink-muted);
+  margin-top: 4px;
+  line-height: 1.4;
+}
+.settings-field .settings-hint a {
+  color: var(--accent);
+  text-decoration: none;
+}
+.settings-field .settings-hint a:hover {
+  text-decoration: underline;
+}
+.settings-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+}
+.settings-btn:hover {
+  background: var(--surface-hover);
+}
+.settings-btn-primary {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+.settings-btn-primary:hover {
+  background: var(--accent-hover);
+}
+.settings-btn-danger {
+  color: var(--rose);
+  border-color: rgba(244, 63, 94, 0.2);
+  background: var(--rose-bg);
+}
+.settings-btn-danger:hover {
+  background: rgba(244, 63, 94, 0.12);
+}
+.settings-account-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: var(--bg);
+  border-radius: 10px;
+  border: 1px solid var(--border-light);
+}
+.settings-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--accent-bg);
+  border: 2px solid var(--accent-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.settings-account-text {
+  flex: 1;
+  min-width: 0;
+}
+.settings-account-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.settings-account-email {
+  font-size: 11px;
+  color: var(--ink-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.settings-api-key-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 6px;
+  margin-top: 6px;
+}
+.settings-api-key-status.active {
+  color: var(--green);
+  background: var(--green-bg);
+  border: 1px solid var(--green-border);
+}
+.settings-api-key-status.inactive {
+  color: var(--ink-muted);
+  background: var(--surface-active);
+  border: 1px solid var(--border);
+}

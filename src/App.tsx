@@ -32,11 +32,13 @@ import {
 import React, { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { auth, googleProvider } from "./lib/firebase";
 import { signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut, User } from "firebase/auth";
-import { PLANS, PLAN_ORDER, getPlanLimits, nextPlan, getLimitMessage, PlanKey } from "./lib/plans";
+import { PLANS, getPlanLimits, PlanKey } from "./lib/plans";
 import BlurText from "./components/reactbits/BlurText";
 import Ferrofluid from "./components/Ferrofluid";
 import LandingPage from "./components/LandingPage";
-import RewardedAd from "./components/RewardedAd";
+import AdBanner from "./components/AdBanner";
+import SmartlinkButton from "./components/SmartlinkButton";
+import StickyBanner from "./components/StickyBanner";
 
 type Lead = {
   id: string;
@@ -55,7 +57,7 @@ type Lead = {
   score: number;
 };
 
-type StepKey = "dashboard" | "search" | "leads" | "prompt" | "code" | "publish" | "practice" | "plans" | "edit";
+type StepKey = "dashboard" | "search" | "leads" | "prompt" | "code" | "publish" | "practice" | "settings" | "edit";
 
 const steps: { key: StepKey; label: string; detail: string; icon: typeof Search }[] = [
   { key: "dashboard", label: "Dashboard", detail: "Overview", icon: BarChart3 },
@@ -64,7 +66,8 @@ const steps: { key: StepKey; label: string; detail: string; icon: typeof Search 
   { key: "prompt", label: "Brief", detail: "Approve", icon: Wand2 },
   { key: "code", label: "Build", detail: "Generate", icon: Code2 },
   { key: "publish", label: "Host", detail: "Deploy", icon: Globe2 },
-  { key: "practice", label: "Practice", detail: "Roleplay", icon: Phone }
+  { key: "practice", label: "Practice", detail: "Roleplay", icon: Phone },
+  { key: "settings", label: "Settings", detail: "Account", icon: Settings },
 ];
 
 type SavedSite = {
@@ -125,7 +128,6 @@ function App() {
   const [step, setStep] = useState<StepKey>("dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [plansComingSoon, setPlansComingSoon] = useState(false);
 
   // Auth
   const [user, setUser] = useState<User | null>(null);
@@ -137,9 +139,9 @@ function App() {
   // Plan & Usage
   const [userPlan, setUserPlan] = useState<PlanKey>("free");
   const [usage, setUsage] = useState<Usage>({
-    leadsUsed: 0, leadsLimit: 5, leadsResetDate: "",
-    sitesUsed: 0, sitesLimit: 2, sitesResetDate: "",
-    liveUsed: 0, liveLimit: 1,
+    leadsUsed: 0, leadsLimit: 999999, leadsResetDate: "",
+    sitesUsed: 0, sitesLimit: 999999, sitesResetDate: "",
+    liveUsed: 0, liveLimit: 999999,
     callsUsed: 0, callsLimit: 5, callsResetDate: "",
   });
 
@@ -165,8 +167,6 @@ function App() {
   const [toast, setToast] = useState("");
   const [deployStatus, setDeployStatus] = useState<"idle" | "deploying" | "done" | "error">("idle");
   const [showPreview, setShowPreview] = useState(false);
-  const [rewardedFor, setRewardedFor] = useState<"find" | "host" | null>(null);
-  const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
 
   // Voice
   const [callStatus, setCallStatus] = useState<"idle" | "connecting" | "live" | "error">("idle");
@@ -213,7 +213,7 @@ function App() {
       } else {
         setUserPlan("free");
         setSavedSites([]);
-        setUsage({ leadsUsed: 0, leadsLimit: 3, leadsResetDate: "", sitesUsed: 0, sitesLimit: 1, sitesResetDate: "", liveUsed: 0, liveLimit: 1, callsUsed: 0, callsLimit: 3, callsResetDate: "" });
+        setUsage({ leadsUsed: 0, leadsLimit: 999999, leadsResetDate: "", sitesUsed: 0, sitesLimit: 999999, sitesResetDate: "", liveUsed: 0, liveLimit: 999999, callsUsed: 0, callsLimit: 5, callsResetDate: "" });
       }
     });
     return () => unsub();
@@ -330,15 +330,16 @@ function App() {
   // ── LIMIT CHECK ──
   async function checkLimit(type: string): Promise<boolean> {
     if (!user) { setShowLoginModal(true); return false; }
-    const headers = authHeaders();
-    const token = await getIdToken();
-    if (token) headers["Authorization"] = `Bearer ${token}`;
-    const res = await fetch("/api/usage/check", { method: "POST", headers, body: JSON.stringify({ type }) });
-    const data = await res.json();
-    if (!data.allowed) {
-      setToast(getLimitMessage(type, userPlan));
-      goTo("plans");
-      return false;
+    if (type === "calls") {
+      const headers = authHeaders();
+      const token = await getIdToken();
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+      const res = await fetch("/api/usage/check", { method: "POST", headers, body: JSON.stringify({ type }) });
+      const data = await res.json();
+      if (!data.allowed) {
+        setToast("5 minute call limit reached. Start a new call anytime!");
+        return false;
+      }
     }
     return true;
   }
@@ -419,12 +420,11 @@ function App() {
   // ── SEARCH LEADS ──
   async function searchLeads() {
     if (!searchQuery.trim()) { setToast("Enter a business name to search."); return; }
-    const maxLeads = Math.min(searchCount, limits.leadsPerMonth - usage.leadsUsed);
-    if (maxLeads <= 0) { setToast("No leads remaining. Upgrade your plan."); goTo("plans"); return; }
+    const maxLeads = Math.min(searchCount, limits.maxLeadsPerSearch);
+    if (maxLeads <= 0) { setToast("No leads remaining."); return; }
     const allowed = await checkLimit("leads");
     if (!allowed) return;
-    setRewardedFor("find");
-    setPendingAction(() => () => doSearch(maxLeads));
+    doSearch(maxLeads);
   }
 
   async function doSearch(maxLeads: number) {
@@ -525,10 +525,7 @@ function App() {
   // ── PUBLISH ──
   async function publishSite() {
     if (!selectedLead) { setToast("No lead to publish."); return; }
-    const allowed = await checkLimit("live");
-    if (!allowed) return;
-    setRewardedFor("host");
-    setPendingAction(() => () => doPublish());
+    doPublish();
   }
 
   async function doPublish() {
@@ -580,7 +577,6 @@ function App() {
 
   // ── DOWNLOAD ──
   function downloadHtml() {
-    if (!limits.codeDownload && userPlan === "free") { setToast(getLimitMessage("codeDownload", userPlan)); goTo("plans"); return; }
     const blob = new Blob([generatedCode], { type: "text/html" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a"); a.href = url; a.download = `${slugify(selectedLead?.name || "site")}-index.html`;
@@ -718,17 +714,11 @@ function App() {
 
   // ── EDIT SITE ──
   async function startEditing(site: SavedSite) {
-    if (limits.editsPerSite <= 0) {
-      setToast(getLimitMessage("edits", userPlan));
-      goTo("plans");
-      return;
-    }
     setEditingSite(site);
     setEditMessages([]);
     setEditInput("");
     setEditError("");
     goTo("edit");
-    // Fetch current site code
     try {
       const res = await fetch(site.url);
       if (res.ok) {
@@ -768,14 +758,9 @@ function App() {
       const data = await res.json();
       if (!res.ok) {
         const errMsg = data.message || data.error || "Edit failed.";
-        if (data.error === "edits_locked") {
+        if (data.error === "edits_locked" || data.error === "edits_exhausted") {
           setToast(errMsg);
-          goTo("plans");
-          return;
-        }
-        if (data.error === "edits_exhausted") {
-          setToast(errMsg);
-          goTo("plans");
+          goTo("dashboard");
           return;
         }
         throw new Error(errMsg);
@@ -849,7 +834,6 @@ function App() {
             <div className="sidebar-plan-badge" onClick={() => setPlansComingSoon(true)}>
               <Zap size={12} />
               <span>{PLANS[userPlan].name}</span>
-              {userPlan !== "free" && <span className="sidebar-plan-price">{PLANS[userPlan].price}/mo</span>}
             </div>
           )}
           <button className="sidebar-collapse-btn" onClick={() => setSidebarOpen(!sidebarOpen)} title={sidebarOpen ? "Collapse" : "Expand"}>
@@ -865,22 +849,7 @@ function App() {
           <Ferrofluid colors={["#6366f1", "#818cf8", "#a5b4fc"]} speed={0.25} scale={1.8} turbulence={0.6} fluidity={0.12} rimWidth={0.12} sharpness={3} shimmer={0.8} glow={1.2} flowDirection="down" opacity={0.4} mouseInteraction={false} paused={false} dpr={1} />
         </div>
 
-        {rewardedFor && (
-          <RewardedAd
-            zoneId="11212939"
-            duration={8}
-            label={rewardedFor === "find" ? "Watch Ad to Find Leads" : "Watch Ad to Host Site"}
-            onComplete={() => {
-              const action = pendingAction;
-              setRewardedFor(null);
-              setPendingAction(null);
-              if (action) action();
-            }}
-            onCancel={() => { setRewardedFor(null); setPendingAction(null); }}
-          />
-        )}
-
-        <div className={`content-panel ${(step === "search" || step === "leads") ? "single" : ""} ${(step === "dashboard" || step === "plans") ? "full" : ""}`}>
+        <div className={`content-panel ${(step === "search" || step === "leads") ? "single" : ""} ${(step === "dashboard" || step === "settings") ? "full" : ""}`}>
           <div className="panel-left">
 
             {/* ═══════════ DASHBOARD ═══════════ */}
@@ -924,14 +893,19 @@ function App() {
                     )}
                   </div>
                   {!authLoading && !user && (
-                    <button className="dashboard-signin-btn" onClick={() => setShowLoginModal(true)}>
+                    <SmartlinkButton className="dashboard-signin-btn" onClick={() => setShowLoginModal(true)}>
                       <LogIn size={14} /> Sign In
-                    </button>
+                    </SmartlinkButton>
                   )}
                   {!authLoading && user && (
-                    <button className="dashboard-signout-btn" onClick={handleLogout}>
-                      <LogOut size={14} /> Sign Out
-                    </button>
+                    <div className="flex gap-2">
+                      <button className="dashboard-signout-btn" onClick={() => goTo("settings")} title="Settings">
+                        <Settings size={14} />
+                      </button>
+                      <button className="dashboard-signout-btn" onClick={handleLogout}>
+                        <LogOut size={14} /> Sign Out
+                      </button>
+                    </div>
                   )}
                 </div>
 
@@ -1036,7 +1010,12 @@ function App() {
                   </div>
                 </div>
 
-                {/* Free User Ads — dashboard notifications removed, popunder issue */}
+                {/* Ad: Banner 728x90 — Dashboard Top */}
+                {user && (
+                  <div className="mb-4">
+                    <AdBanner code={`<iframe src="https://www.effectivecpmnetwork.com/d52ntwinu?key=ba539292b6bb6f3e2045916cd556019c" width="728" height="90" frameborder="0" scrolling="no" style="border:0;max-width:100%;"></iframe>`} label="Advertisement" />
+                  </div>
+                )}
 
                 {/* Your Sites */}
                 <div className="dashboard-section">
@@ -1056,9 +1035,7 @@ function App() {
                           <p className="site-card-meta">{site.category} · {site.location}</p>
                           <div className="site-card-actions">
                             <a href={site.url} target="_blank" rel="noopener noreferrer" className="site-card-btn"><Globe2 size={12} /> Visit</a>
-                            {user && limits.editsPerSite > 0 && (
-                              <button className="site-card-btn" onClick={() => startEditing(site)}><Wand2 size={12} /> Edit</button>
-                            )}
+                            <button className="site-card-btn" onClick={() => startEditing(site)}><Wand2 size={12} /> Edit</button>
                             <button className="site-card-btn" onClick={() => copySiteLink(site)}><Copy size={12} /> Copy</button>
                             <button className="site-card-btn danger" onClick={() => deleteSite(site)}><Trash2 size={12} /></button>
                           </div>
@@ -1074,125 +1051,112 @@ function App() {
                   )}
                 </div>
 
-                {/* Upgrade Banner */}
-                {user && userPlan === "free" && (
-                  <div className="dashboard-upgrade" onClick={() => setPlansComingSoon(true)}>
-                    <div className="dashboard-upgrade-glow" />
-                    <div className="dashboard-upgrade-content">
-                      <div className="dashboard-upgrade-icon"><Zap size={20} /></div>
-                      <div>
-                        <h4 className="dashboard-upgrade-title">Plans Coming Soon — Use Free for Now</h4>
-                        <p className="dashboard-upgrade-desc">3 leads, 1 site, 3 min calls. We're making sure AllEasy.ai is perfect for you!</p>
-                      </div>
-                    </div>
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="flex-shrink-0 text-amber-500"><polyline points="9 18 15 12 9 6"/></svg>
+                {/* Ad: Native Banner — Dashboard Sites */}
+                {user && (
+                  <div className="mb-4">
+                    <AdBanner code={`<script async="async" data-cfasync="false" src="https://pl30116833.effectivecpmnetwork.com/cfaea92eac9e37a2de288bce0ea70e41/invoke.js"></script><div id="container-cfaea92eac9e37a2de288bce0ea70e41"></div>`} label="Sponsored" />
                   </div>
                 )}
               </div>
             )}
 
-            {/* ═══════════ PLANS ═══════════ */}
-            {step === "plans" && (
-              <div className="plans-page animate-fade-in">
-                <div className="plans-page-header">
-                  <button className="plans-back" onClick={() => goTo("dashboard")}>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="15 18 9 12 15 6"/></svg>
-                    Back
-                  </button>
-                  <div className="plans-page-title-group">
-                    <h1 className="plans-page-title">Choose Your Plan</h1>
-                    <p className="plans-page-subtitle">Start free, upgrade when you're ready to grow.</p>
-                  </div>
-                </div>
-
-                {/* Coming Soon Banner */}
-                <div className="plans-coming-soon-banner" style={{
-                  display: "flex", alignItems: "center", gap: "12px", padding: "16px 20px",
-                  borderRadius: "12px", background: "linear-gradient(135deg, rgba(245,158,11,0.08), rgba(249,115,22,0.08))",
-                  border: "1px solid rgba(245,158,11,0.2)", marginBottom: "24px", maxWidth: "600px", marginLeft: "auto", marginRight: "auto"
-                }}>
-                  <span style={{ fontSize: "24px", flexShrink: 0 }}>🚀</span>
+            {/* ═══════════ SETTINGS ═══════════ */}
+            {step === "settings" && (
+              <div className="settings-page animate-fade-in">
+                <div className="flex items-center justify-between mb-5">
                   <div>
-                    <strong style={{ display: "block", color: "var(--ink)", fontSize: "14px", marginBottom: "2px" }}>Plans Coming Soon!</strong>
-                    <p style={{ color: "var(--ink-secondary)", fontSize: "13px", lineHeight: 1.5, margin: 0 }}>
-                      We're making sure AllEasy.ai is perfect for you. <strong style={{ color: "var(--accent)" }}>Use the Free plan for now</strong> — no credit card needed!
-                    </p>
+                    <h1 className="text-lg font-bold text-[var(--ink)]">Settings</h1>
+                    <p className="text-[11px] text-[var(--ink-muted)]">Manage your account and preferences</p>
+                  </div>
+                  <button className="settings-btn" onClick={() => goTo("dashboard")}>
+                    <ChevronLeft size={14} /> Back
+                  </button>
+                </div>
+
+                {/* Account Info */}
+                <div className="settings-section">
+                  <div className="settings-section-title">Account</div>
+                  <div className="settings-account-info">
+                    <div className="settings-avatar">
+                      {user?.photoURL ? (
+                        <img src={user.photoURL} alt="" className="w-full h-full rounded-full" />
+                      ) : (
+                        <span>{(user?.displayName?.[0] || user?.email?.[0] || "?").toUpperCase()}</span>
+                      )}
+                    </div>
+                    <div className="settings-account-text">
+                      <div className="settings-account-name">{user?.displayName || "User"}</div>
+                      <div className="settings-account-email">{user?.email || "Not signed in"}</div>
+                    </div>
                   </div>
                 </div>
 
-                <div className="plans-page-grid">
-                  {PLAN_ORDER.map((key) => {
-                    const plan = PLANS[key];
-                    const isCurrent = key === userPlan;
-                    const isFree = key === "free";
-                    const isPopular = key === "easyDollar";
-                    return (
-                      <div key={key} className={`plan-page-card ${isCurrent ? "current" : ""} ${isPopular ? "popular" : ""}`}>
-                        {isPopular && <div className="plan-page-popular">Most Popular</div>}
-                        <div className="plan-page-icon">
-                          {isFree ? "🎯" : key === "easyCents" ? "🪙" : key === "easyDollar" ? "💰" : "👑"}
-                        </div>
-                        <h3 className="plan-page-name">{plan.name}</h3>
-                        <div className="plan-page-price">
-                          <span className="plan-page-price-value">{plan.price}</span>
-                          <span className="plan-page-price-period">/mo</span>
-                        </div>
-                        {!isFree && (
-                          <div style={{
-                            display: "inline-block", padding: "2px 8px", borderRadius: "6px", fontSize: "10px",
-                            fontWeight: 700, color: "#f59e0b", background: "rgba(245,158,11,0.1)",
-                            border: "1px solid rgba(245,158,11,0.2)", marginBottom: "12px",
-                            textTransform: "uppercase", letterSpacing: "0.05em"
-                          }}>Coming Soon</div>
-                        )}
-                        <div className="plan-page-features">
-                          <div className="plan-page-feature">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                            <span>{plan.limits.leadsPerMonth >= 999999 ? "Unlimited" : plan.limits.leadsPerMonth} leads/month</span>
-                          </div>
-                          <div className="plan-page-feature">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                            <span>{plan.limits.sitesPerMonth >= 999999 ? "Unlimited" : plan.limits.sitesPerMonth} sites/month</span>
-                          </div>
-                          <div className="plan-page-feature">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                            <span>{plan.limits.sitesLive >= 999999 ? "Unlimited" : plan.limits.sitesLive} sites live</span>
-                          </div>
-                          <div className="plan-page-feature">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                            <span>{plan.limits.callMinutesPerDay >= 999999 ? "Unlimited" : plan.limits.callMinutesPerDay} min calls/day</span>
-                          </div>
-                          {!isFree && (
-                            <div className="plan-page-feature">
-                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                              <span>{plan.limits.editsPerSite} edits/site</span>
-                            </div>
-                          )}
-                          {plan.limits.codeDownload && (
-                            <div className="plan-page-feature">
-                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                              <span>Code download</span>
-                            </div>
-                          )}
-                          {plan.limits.prioritySupport && (
-                            <div className="plan-page-feature">
-                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                              <span>Priority support</span>
-                            </div>
-                          )}
-                        </div>
-                        {isCurrent ? (
-                          <div className="plan-page-btn current">Current Plan</div>
-                        ) : isFree ? (
-                          <button className="plan-page-btn secondary" onClick={() => goTo("dashboard")}>Switch to Free</button>
-                        ) : (
-                          <button className={`plan-page-btn ${isPopular ? "primary" : "secondary"}`} onClick={() => setPlansComingSoon(true)}>
-                            Coming Soon
-                          </button>
-                        )}
-                      </div>
-                    );
-                  })}
+                {/* Username */}
+                <div className="settings-section">
+                  <div className="settings-section-title">Display Name</div>
+                  <div className="settings-field">
+                    <label>Your Name</label>
+                    <div className="flex gap-2">
+                      <input
+                        id="settings-name-input"
+                        defaultValue={user?.displayName || ""}
+                        placeholder="Enter your name"
+                        onKeyDown={e => {
+                          if (e.key === "Enter") {
+                            const val = (e.target as HTMLInputElement).value;
+                            if (val.trim()) updateDisplayName(val.trim());
+                          }
+                        }}
+                      />
+                      <button
+                        className="settings-btn settings-btn-primary"
+                        onClick={() => {
+                          const input = document.getElementById("settings-name-input") as HTMLInputElement;
+                          if (input?.value.trim()) updateDisplayName(input.value.trim());
+                        }}
+                      >Save</button>
+                    </div>
+                    <div className="settings-hint">This name appears everywhere — dashboard, site URLs, and WhatsApp messages.</div>
+                  </div>
+                </div>
+
+                {/* API Key */}
+                <div className="settings-section">
+                  <div className="settings-section-title">Custom API Key</div>
+                  <div className="settings-field">
+                    <label>Gemini API Key</label>
+                    <input
+                      id="settings-apikey-input"
+                      type="password"
+                      defaultValue=""
+                      placeholder="AIza..."
+                    />
+                    <div className="settings-hint">
+                      Get your free API key from <a href="https://aistudio.google.com/app/api-keys" target="_blank" rel="noopener noreferrer">Google AI Studio</a>. Using your own key gives you the best models with higher limits — completely free, no charges.
+                    </div>
+                    <button
+                      className="settings-btn settings-btn-primary mt-2"
+                      onClick={async () => {
+                        const input = document.getElementById("settings-apikey-input") as HTMLInputElement;
+                        const key = input?.value?.trim() || "";
+                        try {
+                          const headers = authHeaders();
+                          const token = await getIdToken();
+                          if (token) headers["Authorization"] = `Bearer ${token}`;
+                          await fetch("/api/profile/update-apikey", { method: "POST", headers, body: JSON.stringify({ apiKey: key }) });
+                          setToast(key ? "API key saved!" : "API key removed.");
+                        } catch { setToast("Failed to save API key."); }
+                      }}
+                    >Save API Key</button>
+                  </div>
+                </div>
+
+                {/* Sign Out */}
+                <div className="settings-section">
+                  <div className="settings-section-title">Session</div>
+                  <button className="settings-btn settings-btn-danger" onClick={handleLogout}>
+                    <LogOut size={14} /> Sign Out
+                  </button>
                 </div>
               </div>
             )}
@@ -1215,7 +1179,7 @@ function App() {
                     <input value={searchLocation} onChange={e => setSearchLocation(e.target.value)} placeholder="Lahore, Karachi, Islamabad..." onKeyDown={e => e.key === "Enter" && searchLeads()} />
                   </div>
                   <div className="minimal-field">
-                    <label>How many leads? <span className="text-[var(--ink-muted)]">(max {limits.leadsPerMonth >= 999999 ? "∞" : limits.leadsPerMonth - usage.leadsUsed} left)</span></label>
+                    <label>How many leads? <span className="text-[var(--ink-muted)]">(max {limits.maxLeadsPerSearch})</span></label>
                     <div className="flex items-center gap-2">
                       {[1, 3, 5, 10, 20].filter(n => n <= Math.min(limits.maxLeadsPerSearch, limits.leadsPerMonth - usage.leadsUsed)).map(n => (
                         <button key={n} className={`flex-1 py-2 rounded-lg text-xs font-semibold border transition-all ${searchCount === n ? "bg-[var(--accent)] text-white border-[var(--accent)]" : "bg-[var(--surface)] text-[var(--ink-secondary)] border-[var(--border)] hover:border-[var(--accent-border)]"}`} onClick={() => setSearchCount(n)}>{n}</button>
@@ -1223,9 +1187,9 @@ function App() {
                     </div>
                   </div>
                 </div>
-                <button className="btn-primary w-full max-w-[320px] mt-5" onClick={searchLeads} disabled={searchStatus === "searching"}>
+                <SmartlinkButton className="btn-primary w-full max-w-[320px] mt-5" onClick={() => doSearch(Math.min(searchCount, limits.maxLeadsPerSearch))} disabled={searchStatus === "searching"}>
                   {searchStatus === "searching" ? <><Loader2 className="spin" size={14} /> Searching Maps...</> : <><Search size={14} /> Find Leads</>}
-                </button>
+                </SmartlinkButton>
               </div>
             )}
 
@@ -1274,7 +1238,7 @@ function App() {
                             <a href={lead.mapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lead.name + " " + lead.location)}`} target="_blank" rel="noopener noreferrer" className="flex-1 flex items-center justify-center gap-1.5 text-[11px] font-semibold text-[var(--accent)] bg-[var(--accent-bg)] border border-[var(--accent-border)] py-2 rounded-lg hover:bg-[rgba(108,92,231,0.1)] transition-colors"><MapPin size={11} /> Maps</a>
                             <a href={`https://wa.me/${lead.phone.replace(/[^\d]/g, "")}`} target="_blank" rel="noopener noreferrer" className="flex-1 flex items-center justify-center gap-1.5 text-[11px] font-semibold text-[var(--green)] bg-[var(--green-bg)] border border-[var(--green-border)] py-2 rounded-lg hover:bg-[rgba(0,184,148,0.1)] transition-colors"><ExternalLink size={11} /> WhatsApp</a>
                           </div>
-                          <button className="btn-primary w-full mt-3" onClick={() => selectLead(lead)}>Choose {lead.name.split(" ")[0]} <ArrowRight size={14} /></button>
+                          <SmartlinkButton className="btn-primary w-full mt-3" onClick={() => selectLead(lead)}>Choose {lead.name.split(" ")[0]} <ArrowRight size={14} /></SmartlinkButton>
                         </div>
                         <div className="flex items-center justify-center gap-2 mt-4">
                           <button className="w-7 h-7 rounded-full bg-[var(--surface)] border border-[var(--border)] flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--surface-active)] transition-colors disabled:opacity-30" onClick={() => setLeadCardIndex(i => Math.max(0, i - 1))} disabled={leadCardIndex === 0}><ChevronLeft size={13} /></button>
@@ -1313,10 +1277,10 @@ function App() {
                 <p className="stage-copy">{codeStatus === "coding" ? "AI is writing the code right now. This takes 10-20 seconds..." : codeStatus === "error" ? "Generation failed. You can try again." : "Done. Your site is ready to go live."}</p>
                 <div className="flex gap-3">
                   <button className="btn-secondary flex-1" onClick={goBack} disabled={codeStatus === "coding"}><ChevronLeft size={14} /> Back</button>
-                  {userPlan !== "free" && <button className="btn-secondary flex-1" onClick={downloadHtml} disabled={!generatedCode}><Download size={14} /> Download</button>}
-                  <button className="btn-primary flex-1" onClick={publishSite} disabled={codeStatus !== "done" || deployStatus === "deploying"}>
+                  <button className="btn-secondary flex-1" onClick={downloadHtml} disabled={!generatedCode}><Download size={14} /> Download</button>
+                  <SmartlinkButton className="btn-primary flex-1" onClick={publishSite} disabled={codeStatus !== "done" || deployStatus === "deploying"}>
                     {deployStatus === "deploying" ? <><Loader2 className="spin" size={14} /> Deploying...</> : deployStatus === "done" ? <><Check size={14} /> Live!</> : <><Globe2 size={14} /> Go Live</>}
-                  </button>
+                  </SmartlinkButton>
                 </div>
               </div>
             )}
@@ -1441,21 +1405,22 @@ function App() {
                   </button>
                 </div>
                 <div className="text-[9px] text-[var(--ink-muted)] text-center mt-2">
-                  {limits.editsPerSite >= 999999 ? "Unlimited edits" : `${limits.editsPerSite} edits per site`} · {limits.editsPerSite <= 0 ? "Upgrade to edit" : `Model: ${limits.editModel}`}
+                  Unlimited edits · Model: {limits.editModel}
                 </div>
               </div>
             )}
           </div>
 
           {/* Right Panel */}
-          {(step !== "search" && step !== "leads" && step !== "dashboard" && step !== "plans" && step !== "edit") && (
+          {(step !== "search" && step !== "leads" && step !== "dashboard" && step !== "settings" && step !== "edit") && (
             <div className="panel-right">
               {step === "prompt" && (
-                <div className="h-full flex items-center justify-center rounded-xl overflow-hidden">
+                <div className="h-full flex flex-col items-center justify-center rounded-xl overflow-hidden gap-3">
                   <div className="flex flex-col items-center gap-3">
                     <div className="w-14 h-14 rounded-2xl bg-[var(--accent-bg)] border border-[var(--accent-border)] flex items-center justify-center"><Wand2 size={22} className="text-[var(--accent)]" /></div>
                     <div className="text-center"><p className="text-xs font-semibold text-[var(--ink)] mb-1">Design Brief Ready</p><p className="text-[10px] text-[var(--ink-muted)]">Review the prompt on the left, then click Build.</p></div>
                   </div>
+                  <AdBanner code={`<iframe src="https://www.effectivecpmnetwork.com/d52ntwinu?key=53485019585655c43074b0c9438e2ed5" width="300" height="250" frameborder="0" scrolling="no" style="border:0;"></iframe>`} label="Advertisement" className="mt-auto" />
                 </div>
               )}
               {step === "code" && (
@@ -1510,6 +1475,9 @@ function App() {
                       <div className="w-14 h-14 rounded-2xl bg-[var(--accent-bg)] border border-[var(--accent-border)] flex items-center justify-center mb-3"><Phone size={22} className="text-[var(--accent)]" /></div>
                       <h3 className="text-sm font-semibold text-[var(--ink)] mb-1">EasyCall</h3>
                       <p className="text-[11px] text-[var(--ink-muted)] max-w-[240px] leading-relaxed">AI roleplays as the business owner. Speak naturally.</p>
+                      <div className="mt-6">
+                        <AdBanner code={`<iframe src="https://www.effectivecpmnetwork.com/d52ntwinu?key=75e4313b021c16dbb0115194acddb83c" width="160" height="300" frameborder="0" scrolling="no" style="border:0;"></iframe>`} label="Advertisement" />
+                      </div>
                     </div>
                   )}
                 </div>
@@ -1579,49 +1547,8 @@ function App() {
 
       {/* Plans are now a full page step */}
 
-      {/* ═══════════ PLANS COMING SOON MODAL ═══════════ */}
-      {plansComingSoon && (
-        <div className="modal-overlay" onClick={() => setPlansComingSoon(false)}>
-          <div className="login-card animate-fade-in" onClick={e => e.stopPropagation()} style={{ maxWidth: "420px" }}>
-            <button className="modal-close" onClick={() => setPlansComingSoon(false)}><X size={16} /></button>
-            <div className="login-header">
-              <div className="login-logo" style={{ background: "linear-gradient(135deg, #f59e0b, #f97316)" }}>
-                <span className="text-lg font-extrabold tracking-tight text-white">🚀</span>
-              </div>
-              <h2 className="login-title">Plans Coming Soon!</h2>
-              <p className="login-title" style={{ fontSize: "13px", fontWeight: 500, color: "var(--ink-secondary)", marginTop: "4px" }}>
-                We're making sure AllEasy.ai is perfect for you.<br />
-                <strong style={{ color: "var(--accent)" }}>Use the Free plan for now</strong> — no credit card needed!
-              </p>
-            </div>
-            <div className="login-features">
-              <div className="login-feature">
-                <div className="w-5 h-5 rounded-md bg-emerald-50 flex items-center justify-center flex-shrink-0">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                </div>
-                <span>3 leads per month — start finding customers</span>
-              </div>
-              <div className="login-feature">
-                <div className="w-5 h-5 rounded-md bg-blue-50 flex items-center justify-center flex-shrink-0">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                </div>
-                <span>1 AI website — build & publish for free</span>
-              </div>
-              <div className="login-feature">
-                <div className="w-5 h-5 rounded-md bg-violet-50 flex items-center justify-center flex-shrink-0">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                </div>
-                <span>3 min call practice daily — refine your pitch</span>
-              </div>
-            </div>
-            <button className="btn-primary w-full mt-4" onClick={() => { setPlansComingSoon(false); }}>
-              Got it — Let's Go!
-            </button>
-          </div>
-        </div>
-      )}
-
       {toast && <div className="toast">{toast}</div>}
+      <StickyBanner />
     </div>
   );
 }
