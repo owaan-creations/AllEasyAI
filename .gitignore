@@ -11,3 +11,16 @@ public/sites/
 *.cmd.log
 *.err.log
 *.out.log
+
+# Opencode agent files (not part of app)
+.agents/
+skills-lock.json
+metadata.json
+
+# Old deployment configs
+railway.json
+render.yaml
+firebase.json
+.firebaserc
+lib/firebase-admin.ts
+Showcase-Sites/
