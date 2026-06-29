@@ -38,6 +38,14 @@ import { GeminiLiveClient } from "./lib/gemini-live";
 import BlurText from "./components/reactbits/BlurText";
 import Ferrofluid from "./components/Ferrofluid";
 import LandingPage from "./components/LandingPage";
+import AdBanner from "./components/AdBanner";
+import SmartlinkButton from "./components/SmartlinkButton";
+import StickyBanner from "./components/StickyBanner";
+
+const NATIVE_BANNER_CODE = `<script async="async" data-cfasync="false" src="https://appointedbewitchbrakes.com/d58e8a16d75012d5baec95555a7d31c8/invoke.js"></script><div id="container-d58e8a16d75012d5baec95555a7d31c8"></div>`;
+const BANNER_300x250_CODE = `<script>atOptions={'key':'fa13d4ab7e97e3032993ee22781fe39b','format':'iframe','height':250,'width':300,'params':{}}</script><script src="https://appointedbewitchbrakes.com/fa13d4ab7e97e3032993ee22781fe39b/invoke.js"></script>`;
+const BANNER_160x300_CODE = `<script>atOptions={'key':'a2331d8509ee2c7de939b5c069361c34','format':'iframe','height':300,'width':160,'params':{}}</script><script src="https://appointedbewitchbrakes.com/a2331d8509ee2c7de939b5c069361c34/invoke.js"></script>`;
+const BANNER_728x90_CODE = `<script>atOptions={'key':'458eee7a6c7237f86103c2a966dddba4','format':'iframe','height':90,'width':728,'params':{}}</script><script src="https://appointedbewitchbrakes.com/458eee7a6c7237f86103c2a966dddba4/invoke.js"></script>`;
 
 type Lead = {
   id: string;
@@ -119,11 +127,15 @@ const sampleCode = `<!doctype html>
 </html>`;
 
 function App() {
-  const [view, setView] = useState<"landing" | "app">(() => {
+  const [view, setView] = useState<"landing" | "app" | "site-view">(() => {
     const path = window.location.pathname;
+    if (path.startsWith("/sites/")) return "site-view";
     if (path === "/" || path === "") return "landing";
     return "app";
   });
+  const [siteViewHtml, setSiteViewHtml] = useState("");
+  const [siteViewName, setSiteViewName] = useState("");
+  const [siteViewLoading, setSiteViewLoading] = useState(false);
   const [step, setStep] = useState<StepKey>("dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -311,6 +323,10 @@ function App() {
   useEffect(() => {
     const handlePopState = () => {
       const p = window.location.pathname;
+      if (p.startsWith("/sites/")) {
+        setView("site-view");
+        return;
+      }
       if (p === "/" || p === "") { setView("landing"); return; }
       setView("app");
       const stepName = p.replace("/app/", "").replace("/app", "") || "dashboard";
@@ -326,6 +342,21 @@ function App() {
     const timer = window.setTimeout(() => setToast(""), 3200);
     return () => window.clearTimeout(timer);
   }, [toast]);
+
+  // ── Load public site for /sites/:id viewer ──
+  useEffect(() => {
+    if (view !== "site-view") return;
+    const siteId = window.location.pathname.replace("/sites/", "").replace("/", "");
+    if (!siteId) return;
+    setSiteViewLoading(true);
+    api.loadPublicSite(siteId).then((data) => {
+      if (data) {
+        setSiteViewHtml(data.html);
+        setSiteViewName(data.name);
+      }
+      setSiteViewLoading(false);
+    }).catch(() => setSiteViewLoading(false));
+  }, [view]);
 
   // Dynamic SEO title
   useEffect(() => {
@@ -544,12 +575,11 @@ function App() {
   async function startCall() {
     if (!await checkLimit("calls")) return;
 
-    // Get API key: user's custom key first, then system key
+    // Voice calls require user's own API key (system key gets rate-limited)
     const userApiKey = localStorage.getItem("alleasy_apikey") || "";
-    const systemApiKey = import.meta.env.VITE_GEMINI_API_KEY || "";
-    const apiKey = userApiKey || systemApiKey;
-    if (!apiKey) {
-      setToast("Add your Gemini API key in Settings to use voice calls.");
+    if (!userApiKey || userApiKey.length < 5) {
+      setToast("Voice calls need your own Gemini API key. Add it in Settings (free, no charges).");
+      goTo("settings");
       return;
     }
 
@@ -557,7 +587,7 @@ function App() {
     setCallError("");
     setCallTimeLeft(limits.callMinutesPerDay * 60);
 
-    const client = new GeminiLiveClient(apiKey, {
+    const client = new GeminiLiveClient(userApiKey, {
       onReady: async () => {
         setCallStatus("live");
         // Start capturing mic
@@ -724,6 +754,34 @@ function App() {
   // ── RENDER ──
   if (view === "landing") {
     return <LandingPage onNavigate={navigateTo} />;
+  }
+
+  if (view === "site-view") {
+    if (siteViewLoading) {
+      return (
+        <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#0a0a0f", color: "#fff" }}>
+          <div style={{ textAlign: "center" }}>
+            <Loader2 className="spin" size={32} style={{ margin: "0 auto 16px" }} />
+            <p style={{ fontSize: "14px", color: "#888" }}>Loading site...</p>
+          </div>
+        </div>
+      );
+    }
+    if (!siteViewHtml) {
+      return (
+        <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#0a0a0f", color: "#fff" }}>
+          <div style={{ textAlign: "center" }}>
+            <h1 style={{ fontSize: "48px", fontWeight: 800, marginBottom: "8px" }}>404</h1>
+            <p style={{ fontSize: "14px", color: "#888" }}>Site not found.</p>
+          </div>
+        </div>
+      );
+    }
+    return (
+      <div style={{ minHeight: "100vh", background: "#0a0a0f" }}>
+        <iframe srcDoc={siteViewHtml} style={{ width: "100%", minHeight: "100vh", border: "none" }} title={siteViewName} />
+      </div>
+    );
   }
 
   return (
@@ -895,65 +953,13 @@ function App() {
                   </div>
                 )}
 
-                {/* Quick Actions */}
-                <div className="dashboard-section">
-                  <h3 className="dashboard-section-title">Quick Actions</h3>
-                  <div className="dashboard-actions">
-                    {user ? (
-                      <>
-                        <button className="action-card" onClick={() => goTo("search")}>
-                          <div className="action-card-icon accent"><Search size={20} /></div>
-                          <div className="action-card-text">
-                            <span className="action-card-title">Find Leads</span>
-                            <span className="action-card-desc">Search Google Maps for businesses</span>
-                          </div>
-                          <svg className="action-card-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="9 18 15 12 9 6"/></svg>
-                        </button>
-                        <button className="action-card" onClick={() => goTo("search")}>
-                          <div className="action-card-icon green"><Code2 size={20} /></div>
-                          <div className="action-card-text">
-                            <span className="action-card-title">Build Website</span>
-                            <span className="action-card-desc">AI generates a site in seconds</span>
-                          </div>
-                          <svg className="action-card-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="9 18 15 12 9 6"/></svg>
-                        </button>
-                        <button className="action-card" onClick={() => goTo("search")}>
-                          <div className="action-card-icon violet"><Phone size={20} /></div>
-                          <div className="action-card-text">
-                            <span className="action-card-title">Practice Call</span>
-                            <span className="action-card-desc">Roleplay as the business owner</span>
-                          </div>
-                          <svg className="action-card-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="9 18 15 12 9 6"/></svg>
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        <div className="action-card disabled">
-                          <div className="action-card-icon accent"><Search size={20} /></div>
-                          <div className="action-card-text">
-                            <span className="action-card-title">Find Leads</span>
-                            <span className="action-card-desc">Sign in to start searching</span>
-                          </div>
-                        </div>
-                        <div className="action-card disabled">
-                          <div className="action-card-icon green"><Code2 size={20} /></div>
-                          <div className="action-card-text">
-                            <span className="action-card-title">Build Website</span>
-                            <span className="action-card-desc">AI generates a site in seconds</span>
-                          </div>
-                        </div>
-                        <div className="action-card disabled">
-                          <div className="action-card-icon violet"><Phone size={20} /></div>
-                          <div className="action-card-text">
-                            <span className="action-card-title">Practice Call</span>
-                            <span className="action-card-desc">Roleplay as the business owner</span>
-                          </div>
-                        </div>
-                      </>
-                    )}
-                  </div>
+                {/* Ad: 728×90 Banner + Smartlink */}
+                <div className="dashboard-section" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "12px" }}>
+                  <AdBanner code={BANNER_728x90_CODE} label="" />
+                  <SmartlinkButton className="text-[11px] px-4 py-2 rounded-lg bg-gradient-to-r from-purple-500/20 to-indigo-500/20 border border-purple-500/30 text-purple-300 hover:text-purple-200 hover:border-purple-400/50 transition-all font-semibold" onClick={() => setToast("Thanks for checking out our sponsor!")}>
+                    Special Offers
+                  </SmartlinkButton>
                 </div>
-
 
                 {/* Your Sites */}
                 <div className="dashboard-section">
@@ -1086,6 +1092,11 @@ function App() {
                   </div>
                 </div>
 
+                {/* Ad: 300×250 Banner */}
+                <div className="settings-section">
+                  <AdBanner code={BANNER_300x250_CODE} label="" />
+                </div>
+
                 {/* Sign Out */}
                 <div className="settings-section">
                   <div className="settings-section-title">Session</div>
@@ -1125,6 +1136,7 @@ function App() {
                 <button className="btn-primary w-full max-w-[320px] mt-5" onClick={() => doSearch(Math.min(searchCount, limits.maxLeadsPerSearch))} disabled={searchStatus === "searching"}>
                   {searchStatus === "searching" ? <><Loader2 className="spin" size={14} /> Searching Maps...</> : <><Search size={14} /> Find Leads</>}
                 </button>
+                <div className="mt-4"><AdBanner code={BANNER_300x250_CODE} label="" /></div>
               </div>
             )}
 
@@ -1187,6 +1199,9 @@ function App() {
               </div>
             )}
 
+            {/* Ad: Native Banner */}
+            {step === "leads" && <div className="px-4 pb-3"><AdBanner code={NATIVE_BANNER_CODE} label="" /></div>}
+
             {/* ═══════════ PROMPT ═══════════ */}
             {step === "prompt" && (
               <div className="stage-view animate-fade-in">
@@ -1201,6 +1216,7 @@ function App() {
                   <button className="btn-secondary flex-1" onClick={goBack}><ChevronLeft size={14} /> Back</button>
                   <button className="btn-primary flex-1" onClick={generateSite} disabled={promptStatus !== "ready"}>Build Website <Code2 size={14} /></button>
                 </div>
+                <div className="mt-4"><AdBanner code={BANNER_300x250_CODE} label="" /></div>
               </div>
             )}
 
@@ -1217,6 +1233,7 @@ function App() {
                     {deployStatus === "deploying" ? <><Loader2 className="spin" size={14} /> Deploying...</> : deployStatus === "done" ? <><Check size={14} /> Live!</> : <><Globe2 size={14} /> Go Live</>}
                   </button>
                 </div>
+                <div className="mt-4"><AdBanner code={BANNER_160x300_CODE} label="" /></div>
               </div>
             )}
 
@@ -1243,6 +1260,7 @@ function App() {
                   <button className="btn-primary flex-[2]" onClick={openWhatsApp}><Send size={13} /> Send on WhatsApp</button>
                   <button className="btn-secondary flex-1" onClick={() => goTo("practice")}><Mic size={12} /> Practice Call</button>
                 </div>
+                <div className="mt-4"><AdBanner code={NATIVE_BANNER_CODE} label="" /></div>
               </div>
             )}
 
@@ -1276,6 +1294,7 @@ function App() {
                     )}
                   </div>
                 )}
+                <div className="mt-4"><AdBanner code={BANNER_728x90_CODE} label="" /></div>
               </div>
             )}
 
@@ -1479,6 +1498,7 @@ function App() {
       {/* Plans are now a full page step */}
 
       {toast && <div className="toast">{toast}</div>}
+      <StickyBanner />
     </div>
   );
 }
@@ -1523,7 +1543,7 @@ What do you think?`;
 }
 
 function buildLocalPrompt(lead: Lead) {
-  return `Create a premium 2026 single-file landing page for ${lead.name}, a ${lead.category} in ${lead.location}. Return only complete index.html code. Use inline CSS and minimal vanilla JS only. Make it elegant, fast, mobile-first, and conversion-focused. Include a strong first viewport, service sections, social proof, location/contact details, WhatsApp CTA using ${lead.phone}, and tasteful image placeholders that fit a real ${lead.category.toLowerCase()} business. Avoid markdown and explanations.`;
+  return `Create a premium 2026 single-file landing page for ${lead.name}, a ${lead.category} in ${lead.location}. Return only complete index.html code. Use inline CSS and minimal vanilla JS only. Make it elegant, fast, mobile-first, and conversion-focused. Include a strong first viewport, hero section with bold headline, services section (4-6 cards with icons), about section with business stats, testimonials/reviews, photo gallery with Unsplash images, location/contact section, FAQ section, and footer with contact info. Add WhatsApp CTA using ${lead.phone}, floating WhatsApp button, scroll animations, glassmorphism cards, dark luxury theme. Make it at least 8 sections. The HTML should be 300+ lines. Avoid markdown and explanations.`;
 }
 
 function buildOwnerRoleplayInstruction(lead: Lead) {

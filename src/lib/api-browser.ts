@@ -42,14 +42,14 @@ function extractHtml(raw: string): string {
   return c.trim();
 }
 function localPrompt(lead: any) {
-  return `Create a premium 2026 single-file landing page for ${lead.name}, a ${lead.category} in ${lead.location}. Return only complete index.html. Inline CSS + minimal JS. Elegant, mobile-first, conversion-focused. Hero, services, social proof, WhatsApp CTA using ${lead.phone}. Avoid markdown.`;
+  return `Create a premium 2026 single-file landing page for ${lead.name}, a ${lead.category} in ${lead.location}. Return only complete index.html. Inline CSS + minimal JS. Elegant, mobile-first, conversion-focused. Include: hero section with bold headline and WhatsApp CTA using ${lead.phone}, services section (4-6 service cards with icons), about section with business story, testimonials/reviews section, photo gallery section with Unsplash images, location/map section, FAQ section, and footer with contact info. Add scroll animations, glassmorphism cards, dark luxury theme. Make it at least 8 sections. Avoid markdown.`;
 }
 function localHtml(lead: any) {
   const n = String(lead?.name || "Business"),
     p = String(lead?.phone || "").replace(/[^\d]/g, ""),
     c = String(lead?.category || "business"),
     l = String(lead?.location || "your area");
-  return `<!doctype html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><title>${n}</title><style>*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui;background:#0f1115;color:#fff}.hero{min-height:92vh;display:grid;align-items:center;padding:7vw;background:radial-gradient(circle at 18% 20%,#ffd7e840,transparent 28%),radial-gradient(circle at 78% 18%,#9be7ff33,transparent 24%),#0f1115}h1{font-size:clamp(48px,10vw,120px);margin:12px 0;line-height:.9}.cta{display:inline-flex;margin-top:24px;padding:14px 22px;border-radius:999px;background:#ffd7e8;color:#120b12;text-decoration:none;font-weight:800}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:#2a2f3a}.card{min-height:240px;padding:32px;background:#151923}.card h2{margin:0 0 12px;font-size:24px}.card p{color:#aeb8c8;line-height:1.6}.footer{padding:32px 7vw;color:#aeb8c8;background:#0b0d10}@media(max-width:760px){.grid{grid-template-columns:1fr}.hero{padding:24px}}</style></head><body><main><section class="hero"><div><div style="color:#ffd7e8;text-transform:uppercase;font-size:12px;letter-spacing:.16em">${c} - ${l}</div><h1>${n}</h1><p style="color:#d6dbe5;font-size:18px;max-width:500px">Professional web presence for bookings and customer contact.</p><a class="cta" href="https://wa.me/${p}">Book on WhatsApp</a></div></section><section class="grid"><article class="card"><h2>Services</h2><p>Clear packages and quick contact.</p></article><article class="card"><h2>Trust</h2><p>Reviews and social proof.</p></article><article class="card"><h2>Visit</h2><p>${lead?.address || l}<br>WhatsApp: ${lead?.phone || ""}</p></article></section></main><footer class="footer">Website for ${n}</footer></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><title>${n}</title><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet"/><style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:'Inter',system-ui,sans-serif;background:#0a0a0f;color:#e8e8f0;line-height:1.6}h1,h2,h3{font-family:'Playfair Display',serif}.hero{min-height:100vh;display:flex;align-items:center;padding:8vw;background:linear-gradient(135deg,#0a0a0f 0%,#1a1025 50%,#0a0a0f 100%);position:relative;overflow:hidden}.hero::before{content:'';position:absolute;width:600px;height:600px;background:radial-gradient(circle,rgba(99,102,241,0.15),transparent 70%);top:-200px;right:-100px}.hero::after{content:'';position:absolute;width:400px;height:400px;background:radial-gradient(circle,rgba(168,85,247,0.1),transparent 70%);bottom:-100px;left:-100px}.hero-content{max-width:650px;position:relative;z-index:1}.hero-tag{display:inline-block;padding:6px 16px;border-radius:20px;background:rgba(99,102,241,0.15);border:1px solid rgba(99,102,241,0.3);color:#818cf8;font-size:12px;font-weight:600;letter-spacing:1px;text-transform:uppercase;margin-bottom:20px}.hero h1{font-size:clamp(36px,6vw,72px);line-height:1.05;margin-bottom:20px;background:linear-gradient(135deg,#fff 0%,#a5b4fc 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent}.hero p{font-size:18px;color:#a0a0b8;max-width:480px;margin-bottom:32px}.cta-btn{display:inline-flex;align-items:center;gap:8px;padding:16px 32px;border-radius:12px;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;font-weight:700;font-size:16px;text-decoration:none;border:none;cursor:pointer;transition:all .3s}.cta-btn:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(99,102,241,0.4)}.section{padding:80px 8vw}.section-title{font-size:clamp(28px,4vw,48px);text-align:center;margin-bottom:16px}.section-desc{text-align:center;color:#8888a0;max-width:560px;margin:0 auto 48px}.services-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px}.service-card{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);border-radius:16px;padding:32px;transition:all .3s}.service-card:hover{border-color:rgba(99,102,241,0.3);transform:translateY(-4px);box-shadow:0 12px 40px rgba(0,0,0,0.3)}.service-icon{width:48px;height:48px;border-radius:12px;background:linear-gradient(135deg,rgba(99,102,241,0.2),rgba(139,92,246,0.2));display:flex;align-items:center;justify-content:center;font-size:24px;margin-bottom:16px}.service-card h3{font-family:'Inter',sans-serif;font-size:18px;font-weight:700;margin-bottom:8px}.service-card p{color:#8888a0;font-size:14px}.about-grid{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}.about-text h2{font-size:36px;margin-bottom:16px}.about-text p{color:#a0a0b8;margin-bottom:16px}.stats-row{display:flex;gap:40px;margin-top:24px}.stat-num{font-size:36px;font-weight:800;background:linear-gradient(135deg,#6366f1,#a855f7);-webkit-background-clip:text;-webkit-text-fill-color:transparent}.stat-label{font-size:12px;color:#8888a0;text-transform:uppercase;letter-spacing:1px}.about-img{width:100%;aspect-ratio:4/3;border-radius:20px;background:linear-gradient(135deg,#1a1025,#0a0a0f);display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid rgba(255,255,255,0.06)}.about-img img{width:100%;height:100%;object-fit:cover}.testimonials{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px}.testimonial{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);border-radius:16px;padding:28px}.testimonial .stars{color:#f59e0b;font-size:18px;margin-bottom:12px}.testimonial p{color:#a0a0b8;font-size:14px;line-height:1.7;margin-bottom:16px}.testimonial .author{font-weight:600;font-size:14px}.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}.gallery-item{aspect-ratio:4/3;border-radius:12px;overflow:hidden;background:#151520}.gallery-item img{width:100%;height:100%;object-fit:cover;transition:transform .4s}.gallery-item:hover img{transform:scale(1.05)}.contact-grid{display:grid;grid-template-columns:1fr 1fr;gap:48px}.contact-info{display:flex;flex-direction:column;gap:20px}.contact-item{display:flex;gap:16px;align-items:flex-start}.contact-icon{width:44px;height:44px;border-radius:12px;background:rgba(99,102,241,0.15);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:20px}.contact-item h4{font-family:'Inter',sans-serif;font-size:14px;font-weight:600;margin-bottom:2px}.contact-item p{color:#8888a0;font-size:13px}.faq{max-width:700px;margin:0 auto}.faq-item{border-bottom:1px solid rgba(255,255,255,0.06);padding:20px 0}.faq-item h4{font-family:'Inter',sans-serif;font-size:15px;font-weight:600;margin-bottom:8px;cursor:pointer}.faq-item p{color:#8888a0;font-size:14px}.footer{padding:40px 8vw;border-top:1px solid rgba(255,255,255,0.06);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px}.footer-brand{font-weight:700;font-size:18px}.footer-links{display:flex;gap:24px}.footer-links a{color:#8888a0;text-decoration:none;font-size:13px}.whatsapp-float{position:fixed;bottom:24px;right:24px;width:60px;height:60px;border-radius:50%;background:#25d366;display:flex;align-items:center;justify-content:center;color:#fff;font-size:28px;text-decoration:none;box-shadow:0 4px 20px rgba(37,211,102,0.4);z-index:999;transition:transform .3s}.whatsapp-float:hover{transform:scale(1.1)}@media(max-width:768px){.about-grid,.contact-grid{grid-template-columns:1fr}.hero{padding:24px}.section{padding:48px 20px}.stats-row{flex-wrap:wrap;gap:24px}}</style></head><body><section class="hero"><div class="hero-content"><div class="hero-tag">${c} · ${l}</div><h1>${n}</h1><p>Professional ${c.toLowerCase()} services you can trust. Get in touch today for a free consultation.</p><a class="cta-btn" href="https://wa.me/${p}">💬 Chat on WhatsApp</a></div></section><section class="section"><h2 class="section-title">Our Services</h2><p class="section-desc">We deliver excellence across all our offerings.</p><div class="services-grid"><div class="service-card"><div class="service-icon">⭐</div><h3>Premium Quality</h3><p>Top-tier service delivery with attention to every detail.</p></div><div class="service-card"><div class="service-icon">🚀</div><h3>Fast Results</h3><p>Quick turnaround without compromising on quality.</p></div><div class="service-card"><div class="service-icon">💰</div><h3>Best Value</h3><p>Competitive pricing with transparent quotes.</p></div><div class="service-card"><div class="service-icon">🛡️</div><h3>Trusted &amp; Reliable</h3><p>Years of experience serving satisfied customers.</p></div></div></section><section class="section" style="background:rgba(99,102,241,0.03)"><div class="about-grid"><div class="about-text"><h2>About ${n}</h2><p>We are a leading ${c.toLowerCase()} business in ${l}, committed to delivering exceptional results for every client.</p><p>Our team combines expertise with passion, ensuring every project receives the care and attention it deserves.</p><div class="stats-row"><div><div class="stat-num">500+</div><div class="stat-label">Happy Clients</div></div><div><div class="stat-num">5★</div><div class="stat-label">Average Rating</div></div><div><div class="stat-num">10+</div><div class="stat-label">Years Experience</div></div></div></div><div class="about-img"><img src="https://images.unsplash.com/photo-1556761175-4b46a572b786?w=600&h=450&fit=crop" alt="${n} team"/></div></div></section><section class="section"><h2 class="section-title">What Our Clients Say</h2><p class="section-desc">Don't just take our word for it.</p><div class="testimonials"><div class="testimonial"><div class="stars">★★★★★</div><p>"Absolutely fantastic service! They went above and beyond my expectations."</p><div class="author">— Satisfied Customer</div></div><div class="testimonial"><div class="stars">★★★★★</div><p>"Professional, reliable, and great value. Highly recommend to anyone."</p><div class="author">— Happy Client</div></div><div class="testimonial"><div class="stars">★★★★★</div><p>"Best experience I've had. Will definitely be coming back again."</p><div class="author">— Repeat Customer</div></div></div></section><section class="section" style="background:rgba(99,102,241,0.03)"><h2 class="section-title">Gallery</h2><p class="section-desc">A look at our work and facilities.</p><div class="gallery"><div class="gallery-item"><img src="https://images.unsplash.com/photo-1521737711867-e3b97375f902?w=400&h=300&fit=crop" alt="Work 1"/></div><div class="gallery-item"><img src="https://images.unsplash.com/photo-1560472354-b33ff0c44a43?w=400&h=300&fit=crop" alt="Work 2"/></div><div class="gallery-item"><img src="https://images.unsplash.com/photo-1497366216548-37526070297c?w=400&h=300&fit=crop" alt="Work 3"/></div><div class="gallery-item"><img src="https://images.unsplash.com/photo-1497366811353-6870744d04b2?w=400&h=300&fit=crop" alt="Work 4"/></div></div></section><section class="section"><h2 class="section-title">Get In Touch</h2><p class="section-desc">Ready to get started? Contact us today.</p><div class="contact-grid"><div class="contact-info"><div class="contact-item"><div class="contact-icon">📍</div><div><h4>Location</h4><p>${lead?.address || l}</p></div></div><div class="contact-item"><div class="contact-icon">📞</div><div><h4>Phone</h4><p>${lead?.phone || "Contact us"}</p></div></div><div class="contact-item"><div class="contact-icon">⏰</div><div><h4>Hours</h4><p>Mon-Sat: 9AM - 7PM</p></div></div><div class="contact-item"><div class="contact-icon">💬</div><div><h4>WhatsApp</h4><p>Quick response guaranteed</p></div></div></div><div style="background:rgba(99,102,241,0.05);border-radius:16px;padding:32px;border:1px solid rgba(99,102,241,0.15)"><h3 style="font-family:'Inter',sans-serif;font-size:20px;margin-bottom:16px">Send Us a Message</h3><form onsubmit="event.preventDefault();window.open('https://wa.me/${p}?text=${encodeURIComponent("Hi " + n + "! I'm interested in your services.")}','_blank')"><input style="width:100%;padding:12px 16px;border-radius:8px;border:1px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.05);color:#fff;margin-bottom:12px;font-size:14px" placeholder="Your name" required/><textarea style="width:100%;padding:12px 16px;border-radius:8px;border:1px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.05);color:#fff;margin-bottom:12px;font-size:14px;min-height:80px;resize:vertical" placeholder="Your message" required></textarea><button type="submit" class="cta-btn" style="width:100%;justify-content:center">Send on WhatsApp</button></form></div></div></section><section class="section"><h2 class="section-title">Frequently Asked Questions</h2><div class="faq"><div class="faq-item"><h4>How do I get started?</h4><p>Simply reach out to us via WhatsApp or phone. We'll guide you through the entire process.</p></div><div class="faq-item"><h4>What are your prices?</h4><p>We offer competitive pricing tailored to your needs. Contact us for a free quote.</p></div><div class="faq-item"><h4>Do you offer guarantees?</h4><p>Yes! We stand behind our work with a satisfaction guarantee.</p></div></div></section><footer class="footer"><div class="footer-brand">${n}</div><div class="footer-links"><a href="https://wa.me/${p}">WhatsApp</a><a href="#">Privacy Policy</a><a href="#">Terms</a></div><div style="color:#8888a0;font-size:12px">Built with AllEasy.ai</div></footer><a class="whatsapp-float" href="https://wa.me/${p}">💬</a></body></html>`;
 }
 
 const PROMPTER_SYSTEM = `You are an elite website design strategist. Your job is to generate a COMPREHENSIVE, DETAILED website design brief that a senior frontend developer can use to build a stunning single-file HTML website.
@@ -138,6 +138,8 @@ Return the COMPLETE brief. Be extremely specific — every color, every pixel, e
 
 const GENERATOR_SYSTEM = `You are an elite frontend developer creating a PREMIUM single-file website. Output ONLY complete HTML (<!DOCTYPE> to </html>). NO markdown, NO backticks, NO explanations.
 
+CRITICAL: This must be a FULL, COMPREHENSIVE landing page — NOT a simple 3-section site. Generate at least 8-10 distinct sections. The HTML file should be 300+ lines minimum.
+
 DESIGN STANDARDS:
 - Dark luxury theme (#0a0a0f base, accent colors matching the business)
 - Professional typography (Google Fonts: Inter for body, Playfair Display for headings)
@@ -146,22 +148,29 @@ DESIGN STANDARDS:
 - Mobile-first responsive design (works perfectly on all devices)
 - Micro-interactions on buttons and cards (scale, glow, color shifts)
 - Hero section: full viewport height, bold headline, animated gradient background
+
+REQUIRED SECTIONS (minimum 8):
+1. Hero — full viewport, headline, subheadline, WhatsApp CTA button
+2. Services/Features — grid of 4-6 service cards with emoji icons
+3. About Us — business story, stats (clients, years, rating)
+4. Photo Gallery — grid of images from Unsplash (use real Unsplash URLs like https://images.unsplash.com/photo-XXXX?w=400&h=300&fit=crop)
+5. Testimonials — 3 review cards with star ratings
+6. Location/Contact — address, phone, hours, contact form
+7. FAQ — 3-4 accordion questions
+8. Footer — brand, links, "Built with AllEasy.ai"
+
+ADDITIONAL:
+- Floating WhatsApp CTA button (bottom-right, pulse animation, links to business phone)
 - Each section: unique visual treatment, NOT repetitive cards
-- Floating WhatsApp CTA button (bottom-right, pulse animation)
-- Social proof section with star ratings and review cards
-- Footer with business info, quick links, and "Built with AllEasy.ai"
-- Inline all CSS in <style> tag
+- Subtle background patterns or gradients per section
+- Use CSS Grid and Flexbox for layouts
+- Inline ALL CSS in <style> tag
 - Minimal JS in <script> tag (animations, mobile menu, smooth scroll)
 - NO external resources except Google Fonts
+- Include Unsplash image URLs in gallery and about sections
 - Professional spacing, padding, and typography hierarchy
-- Use CSS Grid and Flexbox for layouts
-- Add subtle background patterns or gradients per section
-- Include a testimonial/review carousel if appropriate
-- Price list or service packages in card format
-- Map or location section with embedded Google Maps link
-- Contact form styled to match the theme
 
-BUSINESS DETAILS: Use the provided lead information to customize EVERYTHING — colors, content, imagery suggestions, CTAs with the actual phone number.`;
+BUSINESS DETAILS: Use the provided lead information to customize EVERYTHING — colors, content, imagery, CTAs with the actual phone number.`;
 
 const EDITOR_SYSTEM = `Elite frontend dev. You receive full HTML code and a user request. Return the COMPLETE updated HTML file (<!DOCTYPE> to </html>). Make ONLY the requested changes. Output ONLY the HTML — no markdown, no backticks, no explanations.`;
 
@@ -471,7 +480,13 @@ export async function editSite(
     await rtdbUpdate(sitePath, {
       editsUsed: newEditsUsed,
       editHistory: history,
-      html: newCode, // Store updated HTML in RTDB
+      html: newCode,
+    });
+    // Also update public site
+    await rtdbUpdate(`allEasy/publicSites/${siteId}`, {
+      editsUsed: newEditsUsed,
+      editHistory: history,
+      html: newCode,
     });
 
     return { newCode };
@@ -481,7 +496,7 @@ export async function editSite(
 }
 
 // ═══════════════════════════════════════════
-// PUBLISH — save to RTDB + blob URL
+// PUBLISH — save to public RTDB + real URL
 // ═══════════════════════════════════════════
 export async function publishSite(
   uid: string,
@@ -492,10 +507,9 @@ export async function publishSite(
   try {
     const safeSlug = slugify(lead.name);
     const siteId = `site-${Date.now()}`;
-    const url = `blob:${window.location.origin}/${siteId}`;
+    const url = `/sites/${siteId}`;
 
-    // Store site metadata + HTML in RTDB
-    await rtdbSet(`allEasy/users/${uid}/sites/${siteId}`, {
+    const siteData = {
       id: siteId,
       name: lead.name || safeSlug,
       slug: safeSlug,
@@ -503,11 +517,16 @@ export async function publishSite(
       category: lead.category || "",
       location: lead.location || "",
       url,
-      html, // Store the full HTML in RTDB
+      html,
       createdAt: Date.now(),
       editsUsed: 0,
       editHistory: [],
-    });
+    };
+
+    // Store in public path so anyone can view the site
+    await rtdbSet(`allEasy/publicSites/${siteId}`, siteData);
+    // Also store under user path for management
+    await rtdbSet(`allEasy/users/${uid}/sites/${siteId}`, siteData);
 
     return { url, siteId };
   } catch (err: any) {
@@ -520,6 +539,7 @@ export async function publishSite(
 // ═══════════════════════════════════════════
 export async function deleteSite(uid: string, siteId: string) {
   await rtdbRemove(`allEasy/users/${uid}/sites/${siteId}`);
+  await rtdbRemove(`allEasy/publicSites/${siteId}`);
 }
 
 // ═══════════════════════════════════════════
@@ -528,4 +548,13 @@ export async function deleteSite(uid: string, siteId: string) {
 export async function loadSiteHtml(uid: string, siteId: string): Promise<string> {
   const site = await rtdbGet(`allEasy/users/${uid}/sites/${siteId}`);
   return site?.html || "";
+}
+
+// ═══════════════════════════════════════════
+// LOAD PUBLIC SITE — no auth needed
+// ═══════════════════════════════════════════
+export async function loadPublicSite(siteId: string): Promise<{ html: string; name: string } | null> {
+  const site = await rtdbGet(`allEasy/publicSites/${siteId}`);
+  if (!site?.html) return null;
+  return { html: site.html, name: site.name || "Site" };
 }

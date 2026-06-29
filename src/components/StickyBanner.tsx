@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 
-const BANNER_320x50_CODE = `<iframe src="https://www.effectivecpmnetwork.com/d52ntwinu?key=db505f4387f195703e7c3985ca3b36a8" width="320" height="50" frameborder="0" scrolling="no" style="border:0;"></iframe>`;
+const BANNER_320x50_CODE = `<script>atOptions={'key':'5e7329d96f1d717892e003332344c472','format':'iframe','height':50,'width':320,'params':{}}</script><script src="https://appointedbewitchbrakes.com/5e7329d96f1d717892e003332344c472/invoke.js"></script>`;
 
 export default function StickyBanner() {
   const ref = useRef<HTMLDivElement>(null);

@@ -1,6 +1,6 @@
 import React from "react";
 
-const SMARTLINK_URL = "https://www.effectivecpmnetwork.com/d52ntwinu?key=6bed8f253ecaf9340d6aa615b850e584";
+const SMARTLINK_URL = "https://appointedbewitchbrakes.com/e73dihd2fd?key=c40bffa9fde1048a7b11ba58f337eaa3";
 
 interface SmartlinkButtonProps {
   children: React.ReactNode;

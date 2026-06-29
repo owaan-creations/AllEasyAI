@@ -31,21 +31,13 @@ export function hasValidApiKey(): boolean {
   return getApiKey().length > 5;
 }
 
-export function getCurrentModel(): string {
-  return localStorage.getItem("alleasy_model") || FALLBACK_CHAIN[0];
-}
-
-export function setCurrentModel(model: string) {
-  localStorage.setItem("alleasy_model", model);
-}
-
 // Generate content with automatic fallback
 export async function generateWithFallback(opts: {
   model?: string;
   contents: string;
   config?: any;
 }): Promise<{ result: any; modelUsed: string }> {
-  const startModel = opts.model || getCurrentModel();
+  const startModel = opts.model || FALLBACK_CHAIN[0];
   const chain = [startModel, ...FALLBACK_CHAIN.filter((m) => m !== startModel)];
   const ai = getAi();
   let lastErr: any = null;
@@ -53,10 +45,6 @@ export async function generateWithFallback(opts: {
   for (const m of chain) {
     try {
       const result = await ai.models.generateContent({ ...opts, model: m });
-      if (m !== startModel) {
-        console.log(`[Fallback] Switched from ${startModel} to ${m}`);
-      }
-      setCurrentModel(m);
       return { result, modelUsed: m };
     } catch (err: any) {
       lastErr = err;
@@ -75,7 +63,7 @@ export async function generateStreamWithFallback(opts: {
   contents: string;
   config?: any;
 }): Promise<{ stream: any; modelUsed: string }> {
-  const startModel = opts.model || getCurrentModel();
+  const startModel = opts.model || FALLBACK_CHAIN[0];
   const chain = [startModel, ...FALLBACK_CHAIN.filter((m) => m !== startModel)];
   const ai = getAi();
   let lastErr: any = null;
@@ -83,10 +71,6 @@ export async function generateStreamWithFallback(opts: {
   for (const m of chain) {
     try {
       const stream = await ai.models.generateContentStream({ ...opts, model: m });
-      if (m !== startModel) {
-        console.log(`[Fallback] Switched from ${startModel} to ${m}`);
-      }
-      setCurrentModel(m);
       return { stream, modelUsed: m };
     } catch (err: any) {
       lastErr = err;
