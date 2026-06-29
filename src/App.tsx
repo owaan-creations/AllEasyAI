@@ -207,7 +207,16 @@ function App() {
     [leads, selectedLeadId]
   );
 
-  const activeIndex = steps.findIndex((item) => item.key === step);
+  // Track max workflow step reached (only workflow steps 0-6, not settings/edit)
+  const workflowStepKeys: StepKey[] = ["dashboard", "search", "leads", "prompt", "code", "publish", "practice"];
+  const currentWorkflowIndex = workflowStepKeys.indexOf(step);
+  const [maxWorkflowIndex, setMaxWorkflowIndex] = useState(0);
+  useEffect(() => {
+    if (currentWorkflowIndex >= 0 && currentWorkflowIndex > maxWorkflowIndex) {
+      setMaxWorkflowIndex(currentWorkflowIndex);
+    }
+  }, [currentWorkflowIndex]);
+
   const outreachText = useMemo(() => selectedLead ? buildWhatsAppMessage(selectedLead, publicUrl) : "", [selectedLead, publicUrl]);
   const limits = getPlanLimits(userPlan);
 
@@ -867,9 +876,10 @@ function App() {
             {sidebarOpen && <div className="sidebar-section-label">Workflow</div>}
             {steps.map((item, index) => {
               const isActive = item.key === step;
-              const isCompleted = index < activeIndex;
+              const isWorkflowStep = index <= 6;
+              const isCompleted = isWorkflowStep && index < currentWorkflowIndex;
               const alwaysActive = item.key === "dashboard" || item.key === "search" || item.key === "settings";
-              const isClickable = alwaysActive || index <= activeIndex;
+              const isClickable = alwaysActive || (isWorkflowStep && index <= maxWorkflowIndex) || (!isWorkflowStep && index > 6);
               const Icon = item.icon;
               return (
                 <button key={item.key} onClick={() => { if (isClickable) { goTo(item.key); setMobileMenuOpen(false); } }}
@@ -906,7 +916,7 @@ function App() {
           <Ferrofluid colors={["#6366f1", "#818cf8", "#a5b4fc"]} speed={0.25} scale={1.8} turbulence={0.6} fluidity={0.12} rimWidth={0.12} sharpness={3} shimmer={0.8} glow={1.2} flowDirection="down" opacity={0.4} mouseInteraction={false} paused={false} dpr={1} />
         </div>
 
-        <div className={`content-panel ${(step === "search" || step === "leads") ? "single" : ""}`}>
+        <div className="content-panel">
           <div className="panel-left">
 
             {/* ═══════════ DASHBOARD ═══════════ */}
@@ -1399,33 +1409,30 @@ function App() {
             )}
           </div>
 
-          {/* Right Panel - Ads only */}
+          {/* Right Panel — Status cards + Ads */}
           <div className="panel-right">
+            {/* Status cards for specific steps */}
             {step === "prompt" && (
-              <div className="h-full flex flex-col items-center justify-center rounded-xl overflow-hidden gap-3">
-                <div className="flex flex-col items-center gap-3">
-                  <div className="w-14 h-14 rounded-2xl bg-[var(--accent-bg)] border border-[var(--accent-border)] flex items-center justify-center"><Wand2 size={22} className="text-[var(--accent)]" /></div>
-                  <div className="text-center"><p className="text-xs font-semibold text-[var(--ink)] mb-1">Design Brief Ready</p><p className="text-[10px] text-[var(--ink-muted)]">Review the prompt on the left, then click Build.</p></div>
-                </div>
+              <div className="flex flex-col items-center gap-3 mb-4">
+                <div className="w-14 h-14 rounded-2xl bg-[var(--accent-bg)] border border-[var(--accent-border)] flex items-center justify-center"><Wand2 size={22} className="text-[var(--accent)]" /></div>
+                <div className="text-center"><p className="text-xs font-semibold text-[var(--ink)] mb-1">Design Brief Ready</p><p className="text-[10px] text-[var(--ink-muted)]">Review the prompt on the left, then click Build.</p></div>
               </div>
             )}
             {step === "code" && (
-              <div className="h-full bg-[var(--surface)] border border-[var(--border)] rounded-xl flex flex-col items-center justify-center relative overflow-hidden">
-                <div className="relative z-10 flex flex-col items-center text-center">
-                  <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-2 transition-all duration-300 ${codeStatus === "coding" ? "bg-[var(--accent-bg)] border border-[var(--accent-border)]" : codeStatus === "error" ? "bg-[var(--rose-bg)] border border-[rgba(244,63,94,0.2)]" : "bg-[var(--green-bg)] border border-[var(--green-border)]"}`}>
-                    {codeStatus === "coding" ? <Code2 size={20} className="text-[var(--accent)] animate-pulse" /> : codeStatus === "error" ? <AlertTriangle size={20} className="text-[var(--rose)]" /> : <Check size={20} className="text-[var(--green)]" />}
-                  </div>
-                  <div className="flex items-center gap-2 mb-1 mt-3">
-                    <span className="text-sm font-semibold text-[var(--ink)] font-mono">index.html</span>
-                    <span className={`px-2 py-0.5 rounded-full text-[9px] font-semibold uppercase tracking-wider ${codeStatus === "coding" ? "bg-[var(--accent-bg)] text-[var(--accent)] border border-[var(--accent-border)]" : codeStatus === "error" ? "bg-[var(--rose-bg)] text-[var(--rose)] border border-[rgba(244,63,94,0.2)]" : "bg-[var(--green-bg)] text-[var(--green)] border border-[var(--green-border)]"}`}>
-                      {codeStatus === "coding" ? "Writing..." : codeStatus === "error" ? "Failed" : "Done"}
-                    </span>
-                  </div>
-                  <div className="text-3xl font-bold text-[var(--ink)] font-mono mb-0.5 tabular-nums">{generatedCode ? generatedCode.split("\n").length : 0}</div>
-                  <p className="text-[10px] text-[var(--ink-muted)] mb-5">lines generated</p>
-                  {codeStatus === "done" && generatedCode && <button className="btn-primary" onClick={() => setShowPreview(true)}><Globe2 size={14} /> Full Screen Preview</button>}
-                  {codeStatus === "coding" && <p className="text-[11px] text-zinc-500">Gemini is writing your site...</p>}
+              <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl flex flex-col items-center justify-center relative overflow-hidden mb-4 p-5">
+                <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-2 transition-all duration-300 ${codeStatus === "coding" ? "bg-[var(--accent-bg)] border border-[var(--accent-border)]" : codeStatus === "error" ? "bg-[var(--rose-bg)] border border-[rgba(244,63,94,0.2)]" : "bg-[var(--green-bg)] border border-[var(--green-border)]"}`}>
+                  {codeStatus === "coding" ? <Code2 size={20} className="text-[var(--accent)] animate-pulse" /> : codeStatus === "error" ? <AlertTriangle size={20} className="text-[var(--rose)]" /> : <Check size={20} className="text-[var(--green)]" />}
                 </div>
+                <div className="flex items-center gap-2 mb-1 mt-3">
+                  <span className="text-sm font-semibold text-[var(--ink)] font-mono">index.html</span>
+                  <span className={`px-2 py-0.5 rounded-full text-[9px] font-semibold uppercase tracking-wider ${codeStatus === "coding" ? "bg-[var(--accent-bg)] text-[var(--accent)] border border-[var(--accent-border)]" : codeStatus === "error" ? "bg-[var(--rose-bg)] text-[var(--rose)] border border-[rgba(244,63,94,0.2)]" : "bg-[var(--green-bg)] text-[var(--green)] border border-[var(--green-border)]"}`}>
+                    {codeStatus === "coding" ? "Writing..." : codeStatus === "error" ? "Failed" : "Done"}
+                  </span>
+                </div>
+                <div className="text-3xl font-bold text-[var(--ink)] font-mono mb-0.5 tabular-nums">{generatedCode ? generatedCode.split("\n").length : 0}</div>
+                <p className="text-[10px] text-[var(--ink-muted)] mb-5">lines generated</p>
+                {codeStatus === "done" && generatedCode && <button className="btn-primary" onClick={() => setShowPreview(true)}><Globe2 size={14} /> Full Screen Preview</button>}
+                {codeStatus === "coding" && <p className="text-[11px] text-zinc-500">Gemini is writing your site...</p>}
               </div>
             )}
             {showPreview && (
@@ -1438,7 +1445,7 @@ function App() {
               </div>
             )}
             {step === "publish" && (
-              <div className="h-full bg-black/35 border border-white/5 rounded-xl p-5 flex flex-col justify-center items-center text-center overflow-hidden">
+              <div className="bg-black/35 border border-white/5 rounded-xl p-5 flex flex-col justify-center items-center text-center overflow-hidden mb-4">
                 <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center mx-auto mb-4 shadow-lg shadow-emerald-500/20"><Globe2 size={22} className="text-black" /></div>
                 <h3 className="text-white text-sm font-extrabold mb-1">Site is Live</h3>
                 <p className="text-[11px] text-zinc-400 max-w-[220px] mb-5 leading-relaxed">Your concept site is hosted and ready to share.</p>
@@ -1446,7 +1453,7 @@ function App() {
               </div>
             )}
             {step === "practice" && (
-              <div className="h-full relative flex flex-col justify-center">
+              <div className="relative flex flex-col justify-center mb-4">
                 {callStatus === "error" && callError ? (
                   <div className="flex flex-col items-center justify-center text-center p-5 animate-fade-in">
                     <div className="w-16 h-16 rounded-full bg-[var(--rose-bg)] border border-[rgba(232,67,147,0.2)] flex items-center justify-center mx-auto mb-3"><AlertTriangle size={24} className="text-[var(--rose)]" /></div>
@@ -1466,27 +1473,35 @@ function App() {
               </div>
             )}
 
-            {/* Ad placements in right panel */}
-            {(step === "prompt" || step === "code") && (
-              <div className="mt-4 flex flex-col items-center gap-3">
-                <AdBanner code={BANNER_300x250_CODE} label="" />
-                <AdBanner code={BANNER_160x300_CODE} label="" />
-              </div>
-            )}
-            {step === "publish" && (
-              <div className="mt-4 flex flex-col items-center gap-3">
-                <AdBanner code={NATIVE_BANNER_CODE} label="" />
-                <AdBanner code={BANNER_728x90_CODE} label="" />
-              </div>
-            )}
-            {step === "practice" && (
-              <div className="mt-4 flex flex-col items-center gap-3">
-                <AdBanner code={BANNER_728x90_CODE} label="" />
-                <SmartlinkButton className="text-[11px] px-4 py-2 rounded-lg bg-gradient-to-r from-purple-500/20 to-indigo-500/20 border border-purple-500/30 text-purple-300 hover:text-purple-200 hover:border-purple-400/50 transition-all font-semibold" onClick={() => setToast("Thanks for checking out our sponsor!")}>
-                  Special Offers
-                </SmartlinkButton>
-              </div>
-            )}
+            {/* Ad placements — always shown on every page */}
+            <div className="flex flex-col items-center gap-3 mt-auto pt-4 border-t border-[var(--border-light)]">
+              {(step === "dashboard" || step === "search" || step === "leads" || step === "settings" || step === "edit") && (
+                <>
+                  <AdBanner code={BANNER_300x250_CODE} label="" />
+                  <AdBanner code={BANNER_728x90_CODE} label="" />
+                </>
+              )}
+              {(step === "prompt" || step === "code") && (
+                <>
+                  <AdBanner code={BANNER_300x250_CODE} label="" />
+                  <AdBanner code={BANNER_160x300_CODE} label="" />
+                </>
+              )}
+              {step === "publish" && (
+                <>
+                  <AdBanner code={NATIVE_BANNER_CODE} label="" />
+                  <AdBanner code={BANNER_300x250_CODE} label="" />
+                </>
+              )}
+              {step === "practice" && (
+                <>
+                  <AdBanner code={BANNER_728x90_CODE} label="" />
+                  <SmartlinkButton className="text-[11px] px-4 py-2 rounded-lg bg-gradient-to-r from-purple-500/20 to-indigo-500/20 border border-purple-500/30 text-purple-300 hover:text-purple-200 hover:border-purple-400/50 transition-all font-semibold" onClick={() => setToast("Thanks for checking out our sponsor!")}>
+                    Special Offers
+                  </SmartlinkButton>
+                </>
+              )}
+            </div>
           </div>
         </div>
       </main>
