@@ -833,7 +833,7 @@ function App() {
         {/* Sidebar Footer: Auth + Plan */}
         <div className="sidebar-footer">
           {sidebarOpen && user && (
-            <div className="sidebar-plan-badge" onClick={() => setPlansComingSoon(true)}>
+            <div className="sidebar-plan-badge" onClick={() => setToast("Free plan — unlimited leads, sites, and edits!")}>
               <Zap size={12} />
               <span>{PLANS[userPlan].name}</span>
             </div>
