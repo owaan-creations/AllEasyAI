@@ -297,7 +297,52 @@ export function generateOfflineWebsite(name: string, category: string, location:
 }
 
 // -------------------------------------------------------------
-// CLIENT-SIDE REAL-TIME LEAD DISCOVERY
+// GEOCODING LOOKUP (for google_maps tool)
+// -------------------------------------------------------------
+const CITY_COORDS: Record<string, { lat: number; lng: number }> = {
+  'karachi': { lat: 24.8607, lng: 67.0011 },
+  'lahore': { lat: 31.5204, lng: 74.3587 },
+  'islamabad': { lat: 33.6844, lng: 73.0479 },
+  'rawalpindi': { lat: 33.5651, lng: 73.0169 },
+  'faisalabad': { lat: 31.4504, lng: 73.1350 },
+  'multan': { lat: 30.1575, lng: 71.5249 },
+  'peshawar': { lat: 34.0151, lng: 71.5249 },
+  'quetta': { lat: 30.1798, lng: 66.9750 },
+  'sialkot': { lat: 32.4945, lng: 74.5229 },
+  'gujranwala': { lat: 32.1877, lng: 74.1945 },
+  'hyderabad': { lat: 25.3960, lng: 68.3578 },
+  'abbottabad': { lat: 34.1469, lng: 73.2155 },
+  'mardan': { lat: 34.1958, lng: 72.0147 },
+  'bahawalpur': { lat: 29.3957, lng: 71.6813 },
+  'sukkur': { lat: 27.7137, lng: 68.8494 },
+  'larkana': { lat: 27.5600, lng: 68.2264 },
+  'new york': { lat: 40.7128, lng: -74.0060 },
+  'los angeles': { lat: 34.0522, lng: -118.2437 },
+  'chicago': { lat: 41.8781, lng: -87.6298 },
+  'houston': { lat: 29.7604, lng: -95.3698 },
+  'london': { lat: 51.5074, lng: -0.1278 },
+  'manchester': { lat: 53.4808, lng: -2.2426 },
+  'birmingham': { lat: 52.4862, lng: -1.8904 },
+  'dubai': { lat: 25.2048, lng: 55.2708 },
+  'abu dhabi': { lat: 24.4539, lng: 54.3773 },
+  'toronto': { lat: 43.6532, lng: -79.3832 },
+  'sydney': { lat: -33.8688, lng: 151.2093 },
+  'melbourne': { lat: -37.8136, lng: 144.9631 },
+  'mumbai': { lat: 19.0760, lng: 72.8777 },
+  'delhi': { lat: 28.7041, lng: 77.1025 },
+  'bangalore': { lat: 12.9716, lng: 77.5946 },
+};
+
+function geocodeLocation(location: string): { lat: number; lng: number } {
+  const lower = location.toLowerCase();
+  for (const [city, coords] of Object.entries(CITY_COORDS)) {
+    if (lower.includes(city)) return coords;
+  }
+  return { lat: 24.8607, lng: 67.0011 };
+}
+
+// -------------------------------------------------------------
+// CLIENT-SIDE REAL-TIME LEAD DISCOVERY (Google Maps Grounding)
 // -------------------------------------------------------------
 export async function clientGenerateLeads(
   vertical: string,
@@ -306,36 +351,124 @@ export async function clientGenerateLeads(
   profileApiKey?: string
 ): Promise<any[]> {
   const apiKey = getApiKey(profileApiKey);
-
   const activeLimit = Math.min(Number(limit) || 3, 5);
-  const prompt = `Generate ${activeLimit} REAL, well-known local businesses in the "${vertical}" industry in "${location}".
+  const coords = geocodeLocation(location);
 
-CRITICAL RULES:
-- Only use businesses that ACTUALLY EXIST. Use your training data knowledge.
-- Phone numbers must be real (include country/area code like +1 or +91).
-- Ratings and review counts must be realistic (e.g., 4.2 to 4.8, reviews between 50-2000).
-- For mapsUrl, construct a REAL Google Maps search URL format:
-  "https://www.google.com/maps/search/?api=1&query=ENCODED_BUSINESS_NAME+ENCODED_CITY"
-  Example: https://www.google.com/maps/search/?api=1&query=Blue+Bottle+Coffee+San+Francisco
-- If you don't know the exact website, use an empty string "".
-- Return ONLY a valid JSON array. No markdown, no backticks, no explanation.
+  const prompt = `Find ${activeLimit} real, currently operating ${vertical} businesses in ${location}.
+For each business provide:
+1. Business name
+2. Full street address
+3. Phone number with country code
+4. Rating out of 5
+5. Number of reviews
+6. Website URL if they have one
 
-Structure of each object in the array:
-{
-  "name": "Full Registered Business Name",
-  "phone": "+1XXXXXXXXXX",
-  "address": "Full street address, City, State, ZIP",
-  "category": "Exact business category",
-  "rating": 4.5,
-  "reviews": 320,
-  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=ENCODED_BUSINESS_NAME+ENCODED_CITY",
-  "website": "" or "https://actual-website.com"
-}`;
+Return ONLY a JSON array. No markdown, no backticks, no explanation.
+
+[
+  {
+    "name": "Business Name",
+    "phone": "+92XXXXXXXXXX",
+    "address": "Full Address, City",
+    "category": "${vertical}",
+    "rating": 4.5,
+    "reviews": 250,
+    "mapsUrl": "https://maps.google.com/?cid=XXXXX or https://www.google.com/maps/search/?api=1&query=Business+Name+City",
+    "website": ""
+  }
+]`;
+
+  try {
+    const aiClient = new GoogleGenAI({ apiKey });
+    const interaction = await (aiClient as any).interactions.create({
+      model: 'gemini-3.5-flash',
+      input: prompt,
+      tools: [{
+        type: 'google_maps',
+        latitude: coords.lat,
+        longitude: coords.lng,
+      }],
+    });
+
+    let textResponse = '';
+    const placeCitations: Array<{ name: string; url: string }> = [];
+
+    for (const step of interaction.steps || []) {
+      if (step.type === 'model_output') {
+        for (const contentBlock of step.content || []) {
+          if (contentBlock.type === 'text') {
+            textResponse = contentBlock.text || '';
+          }
+          if (contentBlock.annotations) {
+            for (const annotation of contentBlock.annotations) {
+              if (annotation.type === 'place_citation') {
+                placeCitations.push({ name: annotation.name || '', url: annotation.url || '' });
+              }
+            }
+          }
+        }
+      }
+    }
+
+    let parsed: any[];
+    try {
+      const jsonMatch = textResponse.match(/\[[\s\S]*\]/);
+      parsed = JSON.parse(jsonMatch ? jsonMatch[0] : textResponse);
+    } catch {
+      parsed = [];
+      const blocks = textResponse.split(/\n\s*\n/);
+      for (const block of blocks) {
+        const nameMatch = block.match(/(?:^|\d\.\s*\*{0,2})([^:*\n]{3,60})/);
+        const phoneMatch = block.match(/(\+[\d\s\-()]{8,20})/);
+        const addressMatch = block.match(/(?:address|located|addr)[:\s]+([^\n]+)/i);
+        const ratingMatch = block.match(/(\d\.\d)\s*(?:\/\s*5|stars?|rating)/i);
+        const reviewsMatch = block.match(/(\d+)\s*(?:reviews?|ratings?)/i);
+        if (nameMatch) {
+          parsed.push({
+            name: nameMatch[1].trim().replace(/\*{2}/g, ''),
+            phone: phoneMatch ? phoneMatch[1].trim() : '',
+            address: addressMatch ? addressMatch[1].trim() : location,
+            category: vertical,
+            rating: ratingMatch ? parseFloat(ratingMatch[1]) : 4.0 + Math.random() * 0.8,
+            reviews: reviewsMatch ? parseInt(reviewsMatch[1]) : Math.floor(50 + Math.random() * 500),
+            mapsUrl: '',
+            website: '',
+          });
+        }
+      }
+    }
+
+    for (let i = 0; i < parsed.length; i++) {
+      const lead = parsed[i];
+      if (!lead.mapsUrl || lead.mapsUrl === '') {
+        const citation = placeCitations.find(c =>
+          c.name && lead.name && c.name.toLowerCase().includes(lead.name.toLowerCase().slice(0, 8))
+        );
+        lead.mapsUrl = citation?.url
+          || (placeCitations[i] ? placeCitations[i].url : '')
+          || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lead.name + ' ' + location)}`;
+      }
+      lead.category = lead.category || vertical;
+      if (!lead.rating) lead.rating = 4.0 + Math.random() * 0.8;
+      if (!lead.reviews) lead.reviews = Math.floor(50 + Math.random() * 500);
+    }
+
+    if (parsed.length > 0) return parsed.slice(0, activeLimit);
+    throw new Error('No results from interactions API, falling back');
+  } catch (interactionsErr: any) {
+    console.warn('Interactions API unavailable, using generateContent fallback:', interactionsErr.message);
+  }
+
+  // FALLBACK: generateContent without maps grounding
+  const fallbackPrompt = `Search Google Maps for ${activeLimit} real ${vertical} businesses in "${location}".
+Return ONLY a JSON array with NO other text:
+[{"name":"Full Business Name","phone":"+CountryCodeXXXXXXXXXX","address":"Full Street Address, City, Country","category":"${vertical}","rating":4.5,"reviews":320,"mapsUrl":"https://www.google.com/maps/search/?api=1&query=BusinessName+CityName","website":""}]
+CRITICAL: mapsUrl MUST use format https://www.google.com/maps/search/?api=1&query=BUSINESS_NAME+CITY. Only return real businesses that exist.`;
 
   try {
     const aiClient = new GoogleGenAI({ apiKey });
     const { text } = await generateWithFallback(aiClient, {
-      contents: prompt,
+      contents: fallbackPrompt,
       config: {
         responseMimeType: 'application/json',
         responseSchema: {
@@ -361,10 +494,9 @@ Structure of each object in the array:
   } catch (error: any) {
     console.error('Leads discovery failed:', error.message);
     const isRateLimit = String(error.message || '').includes('429') || String(error.message || '').includes('quota');
-    const msg = isRateLimit
-      ? 'Rate limited on system key. Please add your own Gemini API Key in Settings for unlimited searches.'
-      : 'Lead search failed. Please check your Gemini API Key in Settings.';
-    throw new Error(msg);
+    throw new Error(isRateLimit
+      ? 'Rate limited. Please add your own Gemini API Key in Settings for unlimited searches.'
+      : 'Lead search failed. Please check your Gemini API Key in Settings.');
   }
 }
 
@@ -425,11 +557,13 @@ ${brief}
 
 STRICT IMPLEMENTATION MANDATES:
 1. Return ONLY the pure <!DOCTYPE html> code. Do NOT wrap it in any markdown code blocks, backticks (\`\`\`), or say "Here is your website" or any other preamble.
-2. Encompasses over 300 lines of fully written, professional code. Do NOT write placeholders or comments like "<!-- Services cards go here -->". Write full rich content!
+2. MUST be at least 400 lines of complete, fully working code. EVERY section MUST have real content - no placeholders, no "content goes here", no empty divs.
 3. Inject Tailwind CSS v4 via CDN (<script src="https://cdn.tailwindcss.com"></script>).
 4. Use elegant Unsplash placeholders for images (MIME and referrers compliant).
 5. Build robust interactive elements: floating WhatsApp click triggers, interactive client-side contact feedback, testimonials, and gorgeous scroll-based entry layouts.
-6. Ensure everything is self-contained in a single page. Make it look clean and highly trustworthy.`;
+6. Ensure EVERY section is fully written: Hero with real headline + CTA, Services with real cards, About with stats, Gallery with images, Testimonials with names + quotes, Contact form, Footer with links.
+7. Close ALL tags properly. The HTML must be valid and complete from <!DOCTYPE html> to </html>.
+8. Do NOT stop generating mid-way. Keep writing until the complete </html> closing tag.`;
 
   try {
     const aiClient = new GoogleGenAI({ apiKey });

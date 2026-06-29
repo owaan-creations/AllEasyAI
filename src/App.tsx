@@ -28,7 +28,10 @@ import {
   Lock,
   MessageSquare,
   HelpCircle,
-  Mic
+  Mic,
+  Globe,
+  Download,
+  Maximize2
 } from 'lucide-react';
 import { Lead, UserProfile, UserUsage, GeneratedSite, AppStep } from './types';
 import Sidebar from './components/Sidebar';
@@ -72,6 +75,7 @@ export default function App() {
   
   const [generatedHtml, setGeneratedHtml] = useState('');
   const [generationState, setGenerationState] = useState<'IDLE' | 'WRITING_CODE' | 'COMPLETED' | 'FAILED'>('IDLE');
+  const [fullScreenPreview, setFullScreenPreview] = useState(false);
   const [generationLineCount, setGenerationLineCount] = useState(0);
 
   const [lastPublishedSlug, setLastPublishedSlug] = useState('');
@@ -806,21 +810,23 @@ Be realistic, keep the call under 5 minutes.`,
             {currentStep === 'dashboard' && (
               <div className="space-y-8 animate-fade-in">
                 <AdBanner unitType="leaderboard" className="w-full" />
-                {/* Welcome Card */}
-                <div className="p-6 rounded-2xl bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-lg relative overflow-hidden">
-                  <div className="relative z-10 space-y-2 text-left">
-                    <h2 className="text-2xl font-black">Welcome Back, {profile?.name || 'Freelancer'}!</h2>
-                    <p className="text-xs text-indigo-100 max-w-xl leading-relaxed">
-                      Sourced leads, customized briefs, streamed code, and obection pitches are fully synchronized. Your account has access to unlimited local searches and hosted server sites.
-                    </p>
+                {/* Welcome Card with Hero Image */}
+                <div className="rounded-2xl overflow-hidden shadow-lg relative">
+                  <img src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1200&q=80" alt="Dashboard" className="w-full h-48 object-cover" />
+                  <div className="absolute inset-0 bg-gradient-to-r from-indigo-600/90 via-indigo-600/75 to-purple-600/60 flex items-center">
+                    <div className="p-6 md:p-8 space-y-2 text-left">
+                      <h2 className="text-2xl md:text-3xl font-black text-white tracking-tight">Welcome Back, {profile?.name || 'Freelancer'}!</h2>
+                      <p className="text-xs text-indigo-100 max-w-xl leading-relaxed">
+                        Sourced leads, customized briefs, streamed code, and objection pitches are fully synchronized. Your account has access to unlimited local searches and hosted server sites.
+                      </p>
                     <button 
                       onClick={() => setCurrentStep('leads')}
                       className="mt-4 bg-white text-indigo-600 hover:bg-slate-50 font-bold text-xs px-5 py-2.5 rounded-full transition-all flex items-center gap-1.5 shadow-sm"
                     >
                       Find New Lead Prospects <ChevronRight className="h-4 w-4" />
                     </button>
+                    </div>
                   </div>
-                  <div className="absolute right-0 bottom-0 top-0 w-1/3 bg-radial from-indigo-400/25 to-transparent pointer-events-none"></div>
                 </div>
 
                 {/* Account Metrics Counter Panel */}
@@ -1134,63 +1140,57 @@ Be realistic, keep the call under 5 minutes.`,
               <div className="space-y-6 text-left animate-fade-in">
                 <AdBanner unitType="medium" className="w-full" />
                 <div>
-                  <h2 className="text-2xl font-black text-slate-900 tracking-tight">Compiling Website Source Code</h2>
-                  <p className="text-xs text-slate-500 mt-1">Watch live streaming HTML code lines structure, reference Unsplash image blocks, and inject styles.</p>
+                  <h2 className="text-2xl font-black text-slate-900 tracking-tight">Building Your Website</h2>
+                  <p className="text-xs text-slate-500 mt-1">AI is generating your complete website. This takes 30-60 seconds.</p>
                 </div>
 
-                <div className="grid md:grid-cols-2 gap-6">
-                  {/* Visual Terminal */}
-                  <div className="bg-slate-950 border border-slate-800 rounded-2xl p-5 shadow-lg flex flex-col justify-between h-[450px]">
-                    <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                      <div className="flex items-center gap-1.5">
-                        <span className="h-2.5 w-2.5 rounded-full bg-rose-500 inline-block"></span>
-                        <span className="h-2.5 w-2.5 rounded-full bg-yellow-500 inline-block"></span>
-                        <span className="h-2.5 w-2.5 rounded-full bg-emerald-500 inline-block"></span>
+                {/* Minimal build status */}
+                <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="h-10 w-10 rounded-xl bg-indigo-50 flex items-center justify-center">
+                        <span className="text-indigo-600 font-bold text-sm">.html</span>
                       </div>
-                      <span className="text-[10px] text-slate-500 font-mono">index.html ({generationLineCount} lines)</span>
+                      <div>
+                        <p className="font-bold text-slate-900 text-sm">index.html</p>
+                        <p className="text-[10px] text-slate-400">{generationLineCount} lines generated</p>
+                      </div>
                     </div>
-
-                    <div className="flex-1 overflow-y-auto mt-4 font-mono text-[9.5px] text-emerald-400 space-y-1 text-left leading-normal scrollbar-thin">
-                      {generatedHtml ? (
-                        <pre className="whitespace-pre-wrap">{generatedHtml}</pre>
-                      ) : (
-                        <p className="text-slate-500 italic">Starting AI layout pipeline...</p>
-                      )}
-                    </div>
-
-                    <div className="border-t border-slate-800 pt-3 flex items-center justify-between">
-                      <span className="text-[10px] text-slate-500 font-mono">STATUS: {generationState}</span>
-                      <span className="text-[10px] text-indigo-400 font-mono animate-pulse">● STREAMING ACTIVE</span>
-                    </div>
+                    <span className={`text-[10px] font-bold px-3 py-1 rounded-full ${generationState === 'COMPLETED' ? 'bg-emerald-100 text-emerald-700' : 'bg-indigo-100 text-indigo-700 animate-pulse'}`}>
+                      {generationState === 'COMPLETED' ? 'Complete' : 'Generating...'}
+                    </span>
                   </div>
 
-                  {/* Realtime Live rendering IFrame inside construction console */}
-                  <div className="border border-slate-200 rounded-2xl bg-white shadow-xs overflow-hidden h-[450px] flex flex-col">
-                    <div className="h-10 bg-slate-50 border-b border-slate-100 flex items-center px-4">
-                      <span className="text-[10px] font-bold text-slate-500 uppercase">Interactive Build Render Preview</span>
-                    </div>
-                    <div className="flex-1">
-                      {generatedHtml ? (
-                        <IframeSandbox html={generatedHtml} />
-                      ) : (
-                        <div className="flex items-center justify-center h-full text-xs text-slate-400 italic">Awaiting render stream...</div>
-                      )}
-                    </div>
+                  {/* Progress bar */}
+                  <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+                    <div className={`h-full bg-indigo-500 rounded-full transition-all duration-500 ${generationState === 'COMPLETED' ? 'w-full' : 'w-3/4 animate-pulse'}`} />
                   </div>
+
+                  {/* Live preview mini */}
+                  {generatedHtml && (
+                    <div className="border border-slate-200 rounded-xl overflow-hidden h-[300px]">
+                      <IframeSandbox html={generatedHtml} />
+                    </div>
+                  )}
                 </div>
 
                 {generationState === 'COMPLETED' && (
-                  <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-emerald-800 text-xs font-medium flex items-center justify-between animate-fade-in">
-                    <div className="flex items-center gap-2">
-                      <CheckCircle className="h-4.5 w-4.5 text-emerald-600" />
-                      <span>Website compilation completed successfully! Ready to deploy live.</span>
+                  <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs animate-fade-in">
+                    <div className="flex items-center gap-2 mb-4">
+                      <CheckCircle className="h-5 w-5 text-emerald-600" />
+                      <span className="font-bold text-slate-900 text-sm">Website Ready!</span>
                     </div>
-                    <button
-                      onClick={handleGoLive}
-                      className="bg-emerald-600 text-white font-bold px-5 py-2.5 rounded-lg hover:bg-emerald-700 transition-all shadow-md shadow-emerald-100"
-                    >
-                      Publish Live URL 🚀
-                    </button>
+                    <div className="flex flex-wrap gap-3">
+                      <button onClick={handleGoLive} className="flex-1 min-w-[140px] bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-2 transition-all shadow-lg shadow-indigo-100">
+                        <Globe className="h-4 w-4" /> Deploy Live
+                      </button>
+                      <button onClick={() => { const blob = new Blob([generatedHtml], { type: 'text/html' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'website.html'; a.click(); URL.revokeObjectURL(url); }} className="flex-1 min-w-[140px] bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-2 transition-all">
+                        <Download className="h-4 w-4" /> Download HTML
+                      </button>
+                      <button onClick={() => setFullScreenPreview(true)} className="flex-1 min-w-[140px] bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-2 transition-all">
+                        <Maximize2 className="h-4 w-4" /> Full Preview
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>
@@ -1619,11 +1619,55 @@ Be realistic, keep the call under 5 minutes.`,
             </div>
 
             {/* Continuous Adsterra Ad Display Area strictly inside Right Panel */}
-            <div className="flex flex-col items-center gap-6 mt-2 pb-10">
-              <AdBanner unitType="leaderboard" />
-              <AdBanner unitType="medium" />
-              <AdBanner unitType="skyscraper" />
-              <AdBanner unitType="smartlink" className="w-full" />
+            <div className="flex flex-col items-center gap-4 mt-2 pb-10">
+              {currentStep === 'dashboard' && (<>
+                <AdBanner unitType="leaderboard" />
+                <AdBanner unitType="medium" />
+                <AdBanner unitType="native" />
+                <AdBanner unitType="smartlink" className="w-full" />
+              </>)}
+              {currentStep === 'leads' && (<>
+                <AdBanner unitType="medium" />
+                <AdBanner unitType="skyscraper" />
+                <AdBanner unitType="leaderboard" />
+                <AdBanner unitType="smartlink" className="w-full" />
+              </>)}
+              {currentStep === 'pick' && (<>
+                <AdBanner unitType="leaderboard" />
+                <AdBanner unitType="native" />
+                <AdBanner unitType="medium" />
+                <AdBanner unitType="smartlink" className="w-full" />
+              </>)}
+              {currentStep === 'brief' && (<>
+                <AdBanner unitType="skyscraper" />
+                <AdBanner unitType="medium" />
+                <AdBanner unitType="leaderboard" />
+                <AdBanner unitType="smartlink" className="w-full" />
+              </>)}
+              {currentStep === 'build' && (<>
+                <AdBanner unitType="medium" />
+                <AdBanner unitType="native" />
+                <AdBanner unitType="skyscraper" />
+                <AdBanner unitType="smartlink" className="w-full" />
+              </>)}
+              {currentStep === 'host' && (<>
+                <AdBanner unitType="leaderboard" />
+                <AdBanner unitType="medium" />
+                <AdBanner unitType="skyscraper" />
+                <AdBanner unitType="native" />
+                <AdBanner unitType="smartlink" className="w-full" />
+              </>)}
+              {currentStep === 'practice' && (<>
+                <AdBanner unitType="leaderboard" />
+                <AdBanner unitType="medium" />
+                <AdBanner unitType="smartlink" className="w-full" />
+              </>)}
+              {(currentStep === 'edit' || currentStep === 'settings') && (<>
+                <AdBanner unitType="medium" />
+                <AdBanner unitType="skyscraper" />
+                <AdBanner unitType="leaderboard" />
+                <AdBanner unitType="smartlink" className="w-full" />
+              </>)}
             </div>
 
           </div>
@@ -1639,6 +1683,29 @@ Be realistic, keep the call under 5 minutes.`,
       <div className="block lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-200 py-1 flex justify-center items-center">
         <AdBanner unitType="mobile" />
       </div>
+
+      {/* Full Screen Preview Modal */}
+      {fullScreenPreview && generatedHtml && (
+        <div className="fixed inset-0 z-[100] bg-white flex flex-col">
+          <div className="h-12 bg-slate-900 flex items-center justify-between px-4 shrink-0">
+            <span className="text-xs text-slate-400 font-mono">Full Preview — {selectedLead?.name || 'Website'}</span>
+            <div className="flex items-center gap-2">
+              <button onClick={() => { const blob = new Blob([generatedHtml], { type: 'text/html' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'website.html'; a.click(); URL.revokeObjectURL(url); }} className="text-[10px] text-slate-400 hover:text-white flex items-center gap-1 transition-colors">
+                <Download className="h-3 w-3" /> Download
+              </button>
+              <button onClick={handleGoLive} className="text-[10px] text-indigo-400 hover:text-indigo-300 flex items-center gap-1 transition-colors">
+                <Globe className="h-3 w-3" /> Deploy
+              </button>
+              <button onClick={() => setFullScreenPreview(false)} className="bg-slate-700 hover:bg-slate-600 text-white text-[10px] font-bold px-3 py-1.5 rounded-lg transition-colors">
+                Exit
+              </button>
+            </div>
+          </div>
+          <div className="flex-1">
+            <IframeSandbox html={generatedHtml} />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
