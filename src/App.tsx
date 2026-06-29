@@ -38,9 +38,6 @@ import { GeminiLiveClient } from "./lib/gemini-live";
 import BlurText from "./components/reactbits/BlurText";
 import Ferrofluid from "./components/Ferrofluid";
 import LandingPage from "./components/LandingPage";
-import AdBanner from "./components/AdBanner";
-import SmartlinkButton from "./components/SmartlinkButton";
-import StickyBanner from "./components/StickyBanner";
 
 type Lead = {
   id: string;
@@ -201,6 +198,21 @@ function App() {
   const activeIndex = steps.findIndex((item) => item.key === step);
   const outreachText = useMemo(() => selectedLead ? buildWhatsAppMessage(selectedLead, publicUrl) : "", [selectedLead, publicUrl]);
   const limits = getPlanLimits(userPlan);
+
+  // ── API KEY PROMPT ──
+  function maybePromptApiKey(action: string) {
+    const hasCustomKey = !!localStorage.getItem("alleasy_apikey");
+    if (hasCustomKey) return;
+    const key = `alleasy_${action}_count`;
+    const count = parseInt(localStorage.getItem(key) || "0", 10) + 1;
+    localStorage.setItem(key, String(count));
+    if (action === "search" && count === 3) {
+      setTimeout(() => setToast("Tip: Add your free Gemini API key in Settings for better limits & reliability."), 2000);
+    }
+    if (action === "generate" && count === 2) {
+      setTimeout(() => setToast("Tip: Use your own free Gemini API key in Settings — no charges, just better performance."), 2000);
+    }
+  }
 
   // ── AUTH STATE ──
   useEffect(() => {
@@ -404,6 +416,7 @@ function App() {
         const limited = data.leads.slice(0, maxLeads);
         setLeads(limited);
         setSearchStatus("done");
+        maybePromptApiKey("search");
         await incrementUsage("leads", { count: limited.length });
         goTo("leads");
       } else {
@@ -452,6 +465,7 @@ function App() {
             setGeneratedCode(fallback);
           }
           setCodeStatus("done");
+          maybePromptApiKey("generate");
           await incrementUsage("sites");
         },
         (error) => {
@@ -823,9 +837,9 @@ function App() {
                     )}
                   </div>
                   {!authLoading && !user && (
-                    <SmartlinkButton className="dashboard-signin-btn" onClick={() => setShowLoginModal(true)}>
+                    <button className="dashboard-signin-btn" onClick={() => setShowLoginModal(true)}>
                       <LogIn size={14} /> Sign In
-                    </SmartlinkButton>
+                    </button>
                   )}
                   {!authLoading && user && (
                     <div className="flex gap-2">
@@ -940,12 +954,6 @@ function App() {
                   </div>
                 </div>
 
-                {/* Ad: Banner 728x90 — Dashboard Top */}
-                {user && (
-                  <div className="mb-4">
-                    <AdBanner code={`<iframe src="https://www.effectivecpmnetwork.com/d52ntwinu?key=ba539292b6bb6f3e2045916cd556019c" width="728" height="90" frameborder="0" scrolling="no" style="border:0;max-width:100%;"></iframe>`} label="Advertisement" />
-                  </div>
-                )}
 
                 {/* Your Sites */}
                 <div className="dashboard-section">
@@ -981,12 +989,6 @@ function App() {
                   )}
                 </div>
 
-                {/* Ad: Native Banner — Dashboard Sites */}
-                {user && (
-                  <div className="mb-4">
-                    <AdBanner code={`<script async="async" data-cfasync="false" src="https://pl30116833.effectivecpmnetwork.com/cfaea92eac9e37a2de288bce0ea70e41/invoke.js"></script><div id="container-cfaea92eac9e37a2de288bce0ea70e41"></div>`} label="Sponsored" />
-                  </div>
-                )}
               </div>
             )}
 
@@ -1120,9 +1122,9 @@ function App() {
                     </div>
                   </div>
                 </div>
-                <SmartlinkButton className="btn-primary w-full max-w-[320px] mt-5" onClick={() => doSearch(Math.min(searchCount, limits.maxLeadsPerSearch))} disabled={searchStatus === "searching"}>
+                <button className="btn-primary w-full max-w-[320px] mt-5" onClick={() => doSearch(Math.min(searchCount, limits.maxLeadsPerSearch))} disabled={searchStatus === "searching"}>
                   {searchStatus === "searching" ? <><Loader2 className="spin" size={14} /> Searching Maps...</> : <><Search size={14} /> Find Leads</>}
-                </SmartlinkButton>
+                </button>
               </div>
             )}
 
@@ -1171,7 +1173,7 @@ function App() {
                             <a href={lead.mapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lead.name + " " + lead.location)}`} target="_blank" rel="noopener noreferrer" className="flex-1 flex items-center justify-center gap-1.5 text-[11px] font-semibold text-[var(--accent)] bg-[var(--accent-bg)] border border-[var(--accent-border)] py-2 rounded-lg hover:bg-[rgba(108,92,231,0.1)] transition-colors"><MapPin size={11} /> Maps</a>
                             <a href={`https://wa.me/${lead.phone.replace(/[^\d]/g, "")}`} target="_blank" rel="noopener noreferrer" className="flex-1 flex items-center justify-center gap-1.5 text-[11px] font-semibold text-[var(--green)] bg-[var(--green-bg)] border border-[var(--green-border)] py-2 rounded-lg hover:bg-[rgba(0,184,148,0.1)] transition-colors"><ExternalLink size={11} /> WhatsApp</a>
                           </div>
-                          <SmartlinkButton className="btn-primary w-full mt-3" onClick={() => selectLead(lead)}>Choose {lead.name.split(" ")[0]} <ArrowRight size={14} /></SmartlinkButton>
+                          <button className="btn-primary w-full mt-3" onClick={() => selectLead(lead)}>Choose {lead.name.split(" ")[0]} <ArrowRight size={14} /></button>
                         </div>
                         <div className="flex items-center justify-center gap-2 mt-4">
                           <button className="w-7 h-7 rounded-full bg-[var(--surface)] border border-[var(--border)] flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--surface-active)] transition-colors disabled:opacity-30" onClick={() => setLeadCardIndex(i => Math.max(0, i - 1))} disabled={leadCardIndex === 0}><ChevronLeft size={13} /></button>
@@ -1211,9 +1213,9 @@ function App() {
                 <div className="flex gap-3">
                   <button className="btn-secondary flex-1" onClick={goBack} disabled={codeStatus === "coding"}><ChevronLeft size={14} /> Back</button>
                   <button className="btn-secondary flex-1" onClick={downloadHtml} disabled={!generatedCode}><Download size={14} /> Download</button>
-                  <SmartlinkButton className="btn-primary flex-1" onClick={publishSite} disabled={codeStatus !== "done" || deployStatus === "deploying"}>
+                  <button className="btn-primary flex-1" onClick={publishSite} disabled={codeStatus !== "done" || deployStatus === "deploying"}>
                     {deployStatus === "deploying" ? <><Loader2 className="spin" size={14} /> Deploying...</> : deployStatus === "done" ? <><Check size={14} /> Live!</> : <><Globe2 size={14} /> Go Live</>}
-                  </SmartlinkButton>
+                  </button>
                 </div>
               </div>
             )}
@@ -1353,7 +1355,6 @@ function App() {
                     <div className="w-14 h-14 rounded-2xl bg-[var(--accent-bg)] border border-[var(--accent-border)] flex items-center justify-center"><Wand2 size={22} className="text-[var(--accent)]" /></div>
                     <div className="text-center"><p className="text-xs font-semibold text-[var(--ink)] mb-1">Design Brief Ready</p><p className="text-[10px] text-[var(--ink-muted)]">Review the prompt on the left, then click Build.</p></div>
                   </div>
-                  <AdBanner code={`<iframe src="https://www.effectivecpmnetwork.com/d52ntwinu?key=53485019585655c43074b0c9438e2ed5" width="300" height="250" frameborder="0" scrolling="no" style="border:0;"></iframe>`} label="Advertisement" className="mt-auto" />
                 </div>
               )}
               {step === "code" && (
@@ -1408,9 +1409,6 @@ function App() {
                       <div className="w-14 h-14 rounded-2xl bg-[var(--accent-bg)] border border-[var(--accent-border)] flex items-center justify-center mb-3"><Phone size={22} className="text-[var(--accent)]" /></div>
                       <h3 className="text-sm font-semibold text-[var(--ink)] mb-1">EasyCall</h3>
                       <p className="text-[11px] text-[var(--ink-muted)] max-w-[240px] leading-relaxed">AI roleplays as the business owner. Speak naturally.</p>
-                      <div className="mt-6">
-                        <AdBanner code={`<iframe src="https://www.effectivecpmnetwork.com/d52ntwinu?key=75e4313b021c16dbb0115194acddb83c" width="160" height="300" frameborder="0" scrolling="no" style="border:0;"></iframe>`} label="Advertisement" />
-                      </div>
                     </div>
                   )}
                 </div>
@@ -1481,7 +1479,6 @@ function App() {
       {/* Plans are now a full page step */}
 
       {toast && <div className="toast">{toast}</div>}
-      <StickyBanner />
     </div>
   );
 }
