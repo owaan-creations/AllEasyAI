@@ -1645,10 +1645,11 @@ No generic templates - it includes direct WhatsApp booking, maps coordinates, an
             {/* ── MONETAG: IPP #1 (Right Panel Top) — fast refresh ── */}
             <MonetagInPagePush zoneKey="workflow" className="w-full" refreshInterval={15000} stepKey={currentStep} />
 
-            {/* ── HilltopAds: 300x250 Banner ── */}
+            {/* ── HilltopAds: 300x250 Banner (refreshes on step change) ── */}
             <HilltopAd
               src="//quarrelsomebitter.com/b.XHVosvdcG/l/0wY/Wjcc/Gekm/9/uDZsUNlDk/PwTXc_xFOADmIr3ONXDgUCt/NQzuE-4HMEjScd0MObQA"
               className="w-full"
+              stepKey={currentStep}
             />
 
             {/* ── MONETAG: Vignette Banner (Right Panel sticky) ── */}

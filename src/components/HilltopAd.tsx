@@ -3,15 +3,14 @@ import React, { useEffect, useRef } from 'react';
 interface Props {
   src: string;
   className?: string;
+  stepKey?: string;
 }
 
-export default function HilltopAd({ src, className = '' }: Props) {
+export default function HilltopAd({ src, className = '', stepKey }: Props) {
   const ref = useRef<HTMLDivElement>(null);
-  const added = useRef(false);
 
   useEffect(() => {
-    if (added.current || !ref.current) return;
-    added.current = true;
+    if (!ref.current) return;
 
     const s = document.createElement('script');
     (s as any).settings = {};
@@ -19,7 +18,11 @@ export default function HilltopAd({ src, className = '' }: Props) {
     s.async = true;
     s.referrerPolicy = 'no-referrer-when-downgrade' as any;
     ref.current.appendChild(s);
-  }, []);
+
+    return () => {
+      if (s.parentNode) s.parentNode.removeChild(s);
+    };
+  }, [src, stepKey]);
 
   return <div ref={ref} className={className} />;
 }
