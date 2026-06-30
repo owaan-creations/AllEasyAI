@@ -365,103 +365,108 @@ For each business, include:
 
 Format as a numbered list with all details clearly labeled.`;
 
-  try {
-    const aiClient = new GoogleGenAI({ apiKey });
-    const response = await aiClient.models.generateContent({
-      model: 'gemini-3.5-flash',
-      contents: prompt,
-      config: {
-        tools: [{ googleMaps: {} }],
-        toolConfig: {
-          retrievalConfig: {
-            latLng: {
-              latitude: coords.lat,
-              longitude: coords.lng,
-            },
-          },
+  const mapsConfig = {
+    tools: [{ googleMaps: {} }],
+    toolConfig: {
+      retrievalConfig: {
+        latLng: {
+          latitude: coords.lat,
+          longitude: coords.lng,
         },
       },
-    });
+    },
+  };
 
-    const text = response.text || '';
-    console.log('Maps grounding response:', text);
+  let lastErr: any = null;
+  for (const model of MODEL_CHAIN) {
+    try {
+      const aiClient = new GoogleGenAI({ apiKey });
+      const response = await aiClient.models.generateContent({
+        model,
+        contents: prompt,
+        config: mapsConfig,
+      });
 
-    const grounding = (response as any).candidates?.[0]?.groundingMetadata;
-    const mapsChunks: Array<{ title: string; uri: string }> = [];
-    if (grounding?.groundingChunks) {
-      for (const chunk of grounding.groundingChunks) {
-        if (chunk.maps) {
-          mapsChunks.push({ title: chunk.maps.title || '', uri: chunk.maps.uri || '' });
+      const text = response.text || '';
+      console.log(`Maps grounding response (model: ${model}):`, text);
+
+      const grounding = (response as any).candidates?.[0]?.groundingMetadata;
+      const mapsChunks: Array<{ title: string; uri: string }> = [];
+      if (grounding?.groundingChunks) {
+        for (const chunk of grounding.groundingChunks) {
+          if (chunk.maps) {
+            mapsChunks.push({ title: chunk.maps.title || '', uri: chunk.maps.uri || '' });
+          }
         }
       }
-    }
-    console.log('Maps sources:', mapsChunks);
+      console.log('Maps sources:', mapsChunks);
 
-    const leads: any[] = [];
-    const blocks = text.split(/\n\s*\n/).filter(b => b.trim().length > 10);
+      const leads: any[] = [];
+      const blocks = text.split(/\n\s*\n/).filter(b => b.trim().length > 10);
 
-    for (const block of blocks) {
-      const nameMatch = block.match(/(?:^|\d[\.\)]\s*\*{0,2})([^:*#\n]{4,80})/);
-      const phoneMatch = block.match(/(\+[\d\s\-()]{8,25})/);
-      const addressMatch = block.match(/(?:address|located|addr|location)[:\s]+([^\n]+)/i);
-      const ratingMatch = block.match(/(\d[\d.]*)\s*(?:\/\s*5|stars?|rating|out of)/i);
-      const reviewsMatch = block.match(/(\d[\d,]*)\s*(?:reviews?|ratings?|google reviews)/i);
-      const websiteMatch = block.match(/(?:website|web|site|url)[:\s]+(https?:\/\/[^\s]+)/i);
+      for (const block of blocks) {
+        const nameMatch = block.match(/(?:^|\d[\.\)]\s*\*{0,2})([^:*#\n]{4,80})/);
+        const phoneMatch = block.match(/(\+[\d\s\-()]{8,25})/);
+        const addressMatch = block.match(/(?:address|located|addr|location)[:\s]+([^\n]+)/i);
+        const ratingMatch = block.match(/(\d[\d.]*)\s*(?:\/\s*5|stars?|rating|out of)/i);
+        const reviewsMatch = block.match(/(\d[\d,]*)\s*(?:reviews?|ratings?|google reviews)/i);
+        const websiteMatch = block.match(/(?:website|web|site|url)[:\s]+(https?:\/\/[^\s]+)/i);
 
-      if (nameMatch) {
-        const name = nameMatch[1].trim().replace(/\*{2}/g, '').replace(/^\d+[\.\)]\s*/, '');
-        let mapsUrl = '';
+        if (nameMatch) {
+          const name = nameMatch[1].trim().replace(/\*{2}/g, '').replace(/^\d+[\.\)]\s*/, '');
+          let mapsUrl = '';
 
-        const matchedChunk = mapsChunks.find(c =>
-          c.title && name && c.title.toLowerCase().includes(name.toLowerCase().slice(0, 8))
-        );
-        if (matchedChunk) {
-          mapsUrl = matchedChunk.uri;
-        } else if (mapsChunks.length > 0 && leads.length < mapsChunks.length) {
-          mapsUrl = mapsChunks[leads.length].uri;
+          const matchedChunk = mapsChunks.find(c =>
+            c.title && name && c.title.toLowerCase().includes(name.toLowerCase().slice(0, 8))
+          );
+          if (matchedChunk) {
+            mapsUrl = matchedChunk.uri;
+          } else if (mapsChunks.length > 0 && leads.length < mapsChunks.length) {
+            mapsUrl = mapsChunks[leads.length].uri;
+          }
+
+          if (!mapsUrl) {
+            mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name + ' ' + location)}`;
+          }
+
+          leads.push({
+            name,
+            phone: phoneMatch ? phoneMatch[1].trim() : '',
+            address: addressMatch ? addressMatch[1].trim() : location,
+            category: vertical,
+            rating: ratingMatch ? parseFloat(ratingMatch[1]) : 4.0 + Math.random() * 0.8,
+            reviews: reviewsMatch ? parseInt(reviewsMatch[1].replace(/,/g, '')) : Math.floor(50 + Math.random() * 500),
+            mapsUrl,
+            website: websiteMatch ? websiteMatch[1].trim() : '',
+          });
         }
+      }
 
-        if (!mapsUrl) {
-          mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name + ' ' + location)}`;
-        }
+      if (leads.length > 0) return leads.slice(0, activeLimit);
 
-        leads.push({
-          name,
-          phone: phoneMatch ? phoneMatch[1].trim() : '',
-          address: addressMatch ? addressMatch[1].trim() : location,
+      if (mapsChunks.length > 0) {
+        return mapsChunks.slice(0, activeLimit).map((chunk, i) => ({
+          name: chunk.title,
+          phone: '',
+          address: location,
           category: vertical,
-          rating: ratingMatch ? parseFloat(ratingMatch[1]) : 4.0 + Math.random() * 0.8,
-          reviews: reviewsMatch ? parseInt(reviewsMatch[1].replace(/,/g, '')) : Math.floor(50 + Math.random() * 500),
-          mapsUrl,
-          website: websiteMatch ? websiteMatch[1].trim() : '',
-        });
+          rating: 4.0 + Math.random() * 0.8,
+          reviews: Math.floor(50 + Math.random() * 500),
+          mapsUrl: chunk.uri,
+          website: '',
+        }));
       }
+
+      throw new Error('No leads found from maps grounding');
+    } catch (error: any) {
+      lastErr = error;
+      const msg = String(error.message || '').toLowerCase();
+      if (msg.includes('429') || msg.includes('quota') || msg.includes('resource_exhausted') || msg.includes('404') || msg.includes('not found') || msg.includes('503') || msg.includes('unavailable') || msg.includes('overloaded')) continue;
+      throw error;
     }
-
-    if (leads.length > 0) return leads.slice(0, activeLimit);
-
-    // If parsing failed but we have maps chunks, create leads from chunks directly
-    if (mapsChunks.length > 0) {
-      return mapsChunks.slice(0, activeLimit).map((chunk, i) => ({
-        name: chunk.title,
-        phone: '',
-        address: location,
-        category: vertical,
-        rating: 4.0 + Math.random() * 0.8,
-        reviews: Math.floor(50 + Math.random() * 500),
-        mapsUrl: chunk.uri,
-        website: '',
-      }));
-    }
-
-    throw new Error('No leads found from maps grounding');
-  } catch (error: any) {
-    console.error('Leads discovery failed:', error.message);
-    const isRateLimit = String(error.message || '').includes('429') || String(error.message || '').includes('quota');
-    throw new Error(isRateLimit
-      ? 'Rate limited. Please add your own Gemini API Key in Settings for unlimited searches.'
-      : 'Lead search failed. Please check your Gemini API Key in Settings.');
   }
+  console.error('Leads discovery failed (all models exhausted):', lastErr?.message);
+  throw new Error('All models rate limited. Please wait a moment and try again, or add your own Gemini API Key in Settings.');
 }
 
 // -------------------------------------------------------------
