@@ -18,18 +18,21 @@ export const MONETAG_CONFIG = {
   // Native-style notifications shown in-page.
   // One zone per placement location.
   ipp: {
-    sidebar:     '', // e.g. 'ZONE_ID_1'
-    workflow:    '', // e.g. 'ZONE_ID_2'
-    landing:     '', // e.g. 'ZONE_ID_3'
+    sidebar:       '', // e.g. 'ZONE_ID_1'
+    workflow:      '', // e.g. 'ZONE_ID_2' — right panel top
+    workflow2:     '', // e.g. 'ZONE_ID_2b' — right panel below advisor
+    workflow3:     '', // e.g. 'ZONE_ID_2c' — right panel bottom
+    landing:       '', // e.g. 'ZONE_ID_3'
   },
 
   // ── Vignette Banner zones ──
   // Native banners with header, description, CTA + close button.
   vignette: {
-    landing:     '', // e.g. 'ZONE_ID_4'
-    leads:       '', // e.g. 'ZONE_ID_5'
-    build:       '', // e.g. 'ZONE_ID_6'
-    host:        '', // e.g. 'ZONE_ID_7'
+    landing:       '', // e.g. 'ZONE_ID_4'
+    leads:         '', // e.g. 'ZONE_ID_5'
+    build:         '', // e.g. 'ZONE_ID_6'
+    host:          '', // e.g. 'ZONE_ID_7'
+    rightpanel:    '', // e.g. 'ZONE_ID_8' — right panel sticky
   },
 
   // ── Direct Link (SmartLink) zones ──

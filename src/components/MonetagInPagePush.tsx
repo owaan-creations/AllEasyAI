@@ -1,21 +1,26 @@
 import React, { useEffect, useRef } from 'react';
-import { MONETAG_CONFIG, renderInPagePush } from '../lib/monetag';
+import { MONETAG_CONFIG } from '../lib/monetag';
 
 interface InPagePushProps {
   zoneKey: keyof typeof MONETAG_CONFIG.ipp;
   className?: string;
+  refreshInterval?: number;
+  stepKey?: string;
 }
 
 const zoneLabels: Record<string, string> = {
-  sidebar:  'Sidebar',
-  workflow: 'Right Panel',
-  landing:  'Landing Page',
+  sidebar:     'Sidebar',
+  workflow:    'Right Panel Top',
+  workflow2:   'Right Panel Mid',
+  workflow3:   'Right Panel Bottom',
+  landing:     'Landing Page',
 };
 
-export default function MonetagInPagePush({ zoneKey, className = '' }: InPagePushProps) {
+export default function MonetagInPagePush({ zoneKey, className = '', refreshInterval, stepKey }: InPagePushProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const uid = `monetag-ipp-${zoneKey}`;
+  const uid = `monetag-ipp-${zoneKey}-${stepKey || ''}`;
   const label = zoneLabels[zoneKey] || zoneKey;
+  const interval = refreshInterval || MONETAG_CONFIG.refresh.ipp;
 
   useEffect(() => {
     const zoneId = MONETAG_CONFIG.ipp[zoneKey];
@@ -24,16 +29,16 @@ export default function MonetagInPagePush({ zoneKey, className = '' }: InPagePus
     const container = containerRef.current;
     if (!container) return;
 
-    // TODO: When zone IDs are configured, uncomment:
-    // renderInPagePush(zoneId, uid);
-    // The Monetag SDK will inject the ad into this container.
+    container.innerHTML = '';
 
-    const interval = setInterval(() => {
-      // re-renderInPagePush(zoneId, uid);
-    }, MONETAG_CONFIG.refresh.ipp);
+    const iv = setInterval(() => {
+      if (container) {
+        container.innerHTML = '';
+      }
+    }, interval);
 
-    return () => clearInterval(interval);
-  }, [zoneKey]);
+    return () => clearInterval(iv);
+  }, [zoneKey, stepKey, interval]);
 
   return (
     <div
@@ -49,7 +54,7 @@ export default function MonetagInPagePush({ zoneKey, className = '' }: InPagePus
           📢 MONETAG AD
         </span>
         <span className="text-[8px] text-sky-500 font-mono mt-0.5 leading-tight">
-          In-Page Push — {label} <span className="text-sky-400">(refreshes 30s)</span>
+          In-Page Push — {label}
         </span>
       </div>
     </div>

@@ -33,7 +33,7 @@ export class GeminiLiveClient {
       // Send setup message in Gemini's format
       this.ws!.send(JSON.stringify({
         setup: {
-          model: "models/gemini-3-flash-live",
+          model: "models/gemini-3.1-flash-live-preview",
           generationConfig: {
             responseModalities: ["AUDIO"],
             speechConfig: {

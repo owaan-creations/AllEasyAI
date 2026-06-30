@@ -59,6 +59,13 @@ export default function App() {
   const [sites, setSites] = useState<GeneratedSite[]>([]);
   const [authLoading, setAuthLoading] = useState(true);
 
+  // API Key state (from localStorage)
+  const [apiKey, setApiKey] = useState<string>(() => localStorage.getItem("alleasy_apikey") || "");
+  const [apiKeyInput, setApiKeyInput] = useState<string>("");
+
+  // Fallback / Status notification
+  const [notification, setNotification] = useState<{ msg: string; type: 'info' | 'warning' | 'error' } | null>(null);
+
   // Layout & Sidebar States
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [currentStep, setCurrentStep] = useState<AppStep>('dashboard');
@@ -363,19 +370,37 @@ export default function App() {
         searchVertical,
         searchLocation,
         leadDensity,
-        profile?.apiKey || ''
+        apiKey || profile?.apiKey || '',
+        (model, reason) => {
+          setNotification({ msg: `⚠️ ${reason} → ${model}`, type: 'warning' });
+          setTimeout(() => setNotification(null), 4000);
+        },
+        (statusMsg) => {
+          setNotification({ msg: statusMsg, type: 'info' });
+          setTimeout(() => setNotification(null), 3000);
+        }
       );
-      setLeads(data);
-      setCarouselIndex(0);
-      setMaxWorkflowIndex((prev) => Math.max(prev, 1)); // Unlock step 1 (Pick Lead)
-      setCurrentStep('pick');
 
-      // Replicate usage log back to Firebase
+      const enriched = data.map((l: any, i: number) => ({
+        ...l,
+        id: `lead-${Date.now()}-${i}`,
+        mapsUrl: l.exactMapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(l.name + ' ' + l.address)}`,
+      }));
+
+      setLeads(enriched);
+      setCarouselIndex(0);
+      setMaxWorkflowIndex((prev) => Math.max(prev, 1));
+      setCurrentStep('pick');
+      setNotification({ msg: `✅ Found ${enriched.length} leads!`, type: 'info' });
+      setTimeout(() => setNotification(null), 3000);
+
       if (user) {
         set(ref(database, `allEasy/users/${user.uid}/usage/leadsSearched`), (usage?.leadsSearched || 0) + 1);
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error("Leads search failure:", err);
+      setNotification({ msg: `❌ ${err.message}`, type: 'error' });
+      setTimeout(() => setNotification(null), 5000);
     } finally {
       setLeadsLoading(false);
     }
@@ -385,11 +410,16 @@ export default function App() {
     setSelectedLead(lead);
     setBriefText('');
     setBriefLoading(true);
-    setMaxWorkflowIndex((prev) => Math.max(prev, 2)); // Unlock step 2 (Brief)
+    setMaxWorkflowIndex((prev) => Math.max(prev, 2));
     setCurrentStep('brief');
 
     try {
-      const brief = await clientGenerateBrief(lead, profile?.apiKey || '');
+      const brief = await clientGenerateBrief(lead, apiKey || profile?.apiKey || '',
+        (model, reason) => {
+          setNotification({ msg: `⚠️ Brief: ${reason} → ${model}`, type: 'warning' });
+          setTimeout(() => setNotification(null), 4000);
+        }
+      );
       setBriefText(brief);
     } catch (err) {
       console.error("Brief generation failed:", err);
@@ -408,32 +438,40 @@ Failed to communicate with AI model. However, you can write or customize your ow
     setGeneratedHtml('');
     setGenerationLineCount(0);
     setGenerationState('WRITING_CODE');
-    setMaxWorkflowIndex((prev) => Math.max(prev, 3)); // Unlock step 3 (Build)
+    setMaxWorkflowIndex((prev) => Math.max(prev, 3));
     setCurrentStep('build');
+    setNotification({ msg: '⚡ Building your website...', type: 'info' });
+    setTimeout(() => setNotification(null), 2000);
 
     clientGenerateWebsiteStream(
       selectedLead.name,
       selectedLead.category,
       selectedLead.address,
       briefText,
-      profile?.apiKey || '',
+      apiKey || profile?.apiKey || '',
       (chunk) => {
-        setGeneratedHtml((prev) => {
-          const combined = prev + chunk;
-          // Update estimated lines
-          setGenerationLineCount(combined.split('\n').length);
-          return combined;
-        });
+        setGeneratedHtml((prev) => prev + chunk);
+      },
+      (lines) => {
+        setGenerationLineCount(lines);
       },
       () => {
         setGenerationState('COMPLETED');
+        setNotification({ msg: `✅ Website built! ${generationLineCount} lines generated.`, type: 'info' });
+        setTimeout(() => setNotification(null), 4000);
       },
       (err) => {
-        console.error("Client stream compilation error, fallback active:", err);
+        console.error("Stream error:", err);
         const fallbackHtml = generateOfflineWebsite(selectedLead.name, selectedLead.category, selectedLead.address);
         setGeneratedHtml(fallbackHtml);
         setGenerationLineCount(fallbackHtml.split('\n').length);
         setGenerationState('COMPLETED');
+        setNotification({ msg: '⚠️ Used offline template (AI unavailable)', type: 'warning' });
+        setTimeout(() => setNotification(null), 4000);
+      },
+      (model, reason) => {
+        setNotification({ msg: `⚠️ Build: ${reason} → ${model}`, type: 'warning' });
+        setTimeout(() => setNotification(null), 4000);
       }
     );
   };
@@ -442,8 +480,9 @@ Failed to communicate with AI model. However, you can write or customize your ow
   const handleGoLive = async () => {
     if (!user || !selectedLead || !generatedHtml) return;
 
-    const slug = selectedLead.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-    const siteId = slug + '-' + Math.floor(Math.random() * 1000);
+    const slugBase = selectedLead.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+    const ts = Date.now().toString(36);
+    const siteId = `${slugBase}-${ts}`;
     const liveUrl = `${window.location.protocol}//${window.location.host}/sites/${siteId}`;
 
     const newSiteRef = ref(database, `allEasy/users/${user.uid}/sites/${siteId}`);
@@ -483,13 +522,16 @@ No generic templates - it includes direct WhatsApp booking, maps coordinates, an
       
       setOutreachMessage(pitchText);
       
-      // Replicate metrics increments to DB
       set(ref(database, `allEasy/users/${user.uid}/usage/sitesCreated`), (usage?.sitesCreated || 0) + 1);
 
-      setMaxWorkflowIndex((prev) => Math.max(prev, 5)); // Unlock step 4 (Host)
+      setMaxWorkflowIndex((prev) => Math.max(prev, 5));
       setCurrentStep('host');
+      setNotification({ msg: `🚀 Published at /sites/${siteId}`, type: 'info' });
+      setTimeout(() => setNotification(null), 5000);
     } catch (err) {
       console.error("Failed to host site:", err);
+      setNotification({ msg: '❌ Failed to publish site', type: 'error' });
+      setTimeout(() => setNotification(null), 4000);
     }
   };
 
@@ -516,7 +558,11 @@ No generic templates - it includes direct WhatsApp booking, maps coordinates, an
       const updatedHtml = await clientEditWebsite(
         editingSite.html,
         userMsg,
-        profile?.apiKey || ''
+        apiKey || profile?.apiKey || '',
+        (model, reason) => {
+          setNotification({ msg: `⚠️ Edit: ${reason} → ${model}`, type: 'warning' });
+          setTimeout(() => setNotification(null), 4000);
+        }
       );
       
       const updatedSite = { ...editingSite, html: updatedHtml, editsUsed: (editingSite.editsUsed || 0) + 1 };
@@ -940,6 +986,20 @@ Be realistic, keep the call under 5 minutes.`,
                   <p className="text-xs text-slate-500 mt-1">Ground directly on Google Maps and extract real business coordinates instantly.</p>
                 </div>
 
+                {!apiKey && !profile?.apiKey && (
+                  <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3">
+                    <AlertCircle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
+                    <div className="text-left">
+                      <p className="text-xs font-bold text-amber-800">No API Key Set</p>
+                      <p className="text-[10px] text-amber-700 mt-0.5">
+                        You need a free Gemini API key to use AI features.{' '}
+                        <button onClick={() => setCurrentStep('settings')} className="font-bold underline">Go to Settings</button> to add one, or get one from{' '}
+                        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" className="font-bold underline">Google AI Studio</a>.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
                 <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-5 shadow-xs">
                   <div>
                     <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider">Business Niche / Vertical</label>
@@ -1178,31 +1238,40 @@ Be realistic, keep the call under 5 minutes.`,
                 {/* ── MONETAG: Vignette Banner (Build step) ── */}
                 <MonetagVignetteBanner zoneKey="build" className="my-2" />
 
-                {/* Minimal build status */}
-                <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
+                {/* Minimal build status — NO code shown until complete */}
+                <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-5">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <div className="h-10 w-10 rounded-xl bg-indigo-50 flex items-center justify-center">
-                        <span className="text-indigo-600 font-bold text-sm">.html</span>
+                      <div className="h-12 w-12 rounded-xl bg-indigo-50 flex items-center justify-center">
+                        <Code2 className="h-6 w-6 text-indigo-600" />
                       </div>
                       <div>
                         <p className="font-bold text-slate-900 text-sm">index.html</p>
-                        <p className="text-[10px] text-slate-400">{generationLineCount} lines generated</p>
+                        <div className="flex items-center gap-2">
+                          <p className="text-[10px] text-slate-400 font-mono">{generationLineCount} lines</p>
+                          {generationState === 'WRITING_CODE' && (
+                            <span className="flex gap-0.5">
+                              <span className="h-1 w-1 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+                              <span className="h-1 w-1 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
+                              <span className="h-1 w-1 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
-                    <span className={`text-[10px] font-bold px-3 py-1 rounded-full ${generationState === 'COMPLETED' ? 'bg-emerald-100 text-emerald-700' : 'bg-indigo-100 text-indigo-700 animate-pulse'}`}>
+                    <span className={`text-[10px] font-bold px-3 py-1.5 rounded-full ${generationState === 'COMPLETED' ? 'bg-emerald-100 text-emerald-700' : 'bg-indigo-100 text-indigo-700 animate-pulse'}`}>
                       {generationState === 'COMPLETED' ? 'Complete' : 'Generating...'}
                     </span>
                   </div>
 
                   {/* Progress bar */}
-                  <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
-                    <div className={`h-full bg-indigo-500 rounded-full transition-all duration-500 ${generationState === 'COMPLETED' ? 'w-full' : 'w-3/4 animate-pulse'}`} />
+                  <div className="h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div className={`h-full bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full transition-all duration-700 ${generationState === 'COMPLETED' ? 'w-full' : 'w-2/3 animate-pulse'}`} />
                   </div>
 
-                  {/* Live preview mini */}
-                  {generatedHtml && (
-                    <div className="border border-slate-200 rounded-xl overflow-hidden h-[300px]">
+                  {/* Only show preview AFTER completion */}
+                  {generationState === 'COMPLETED' && generatedHtml && (
+                    <div className="border border-slate-200 rounded-xl overflow-hidden h-[350px] shadow-inner">
                       <IframeSandbox html={generatedHtml} />
                     </div>
                   )}
@@ -1442,7 +1511,7 @@ Be realistic, keep the call under 5 minutes.`,
 
                 <div>
                   <h2 className="text-2xl font-black text-slate-900 tracking-tight">System Configuration Settings</h2>
-                  <p className="text-xs text-slate-500 mt-1">Manage user profile variables and securely save custom Gemini credentials.</p>
+                  <p className="text-xs text-slate-500 mt-1">Manage your profile and Gemini API key for all AI features.</p>
                 </div>
 
                 {/* ── MONETAG: Vignette Banner (Settings step) ── */}
@@ -1460,28 +1529,59 @@ Be realistic, keep the call under 5 minutes.`,
                     />
                   </div>
 
-                  <div>
-                    <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider">Google Associated Email</label>
-                    <input 
-                      type="text" 
-                      disabled
-                      value={profile?.email || ''}
-                      className="w-full mt-2 px-4 py-3 border border-slate-200 rounded-xl text-sm bg-slate-100 text-slate-400 cursor-not-allowed font-medium"
-                    />
-                  </div>
-
-                  <div className="border-t border-slate-100 pt-5 space-y-2">
-                    <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider">Custom Gemini API Credentials Key (Optional)</label>
+                  <div className="border-t border-slate-100 pt-5 space-y-3">
+                    <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider">Gemini API Key (Required for AI)</label>
                     <p className="text-[10px] text-slate-400 leading-normal">
-                      Saves to browser storage and synchronizes to Firebase. Provides premium bypass against default system rate-limits.
+                      Get your free API key from{' '}
+                      <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" className="text-indigo-600 font-bold underline">
+                        Google AI Studio
+                      </a>. 
+                      This app has no built-in key — you must bring your own. The key is stored in your browser and synced to your account.
                     </p>
-                    <input 
-                      type="password" 
-                      defaultValue={profile?.apiKey || ''}
-                      onBlur={(e) => handleUpdateApiKey(e.target.value)}
-                      placeholder="Paste your Gemini API Key here"
-                      className="w-full mt-2 px-4 py-3 border border-slate-200 rounded-xl focus:outline-indigo-600 text-sm bg-slate-50/50 font-mono"
-                    />
+                    <div className="flex gap-2">
+                      <input 
+                        type="password" 
+                        value={apiKeyInput}
+                        onChange={(e) => setApiKeyInput(e.target.value)}
+                        placeholder="Paste your Gemini API Key here"
+                        className="flex-1 px-4 py-3 border border-slate-200 rounded-xl focus:outline-indigo-600 text-sm bg-slate-50/50 font-mono"
+                      />
+                      <button
+                        onClick={() => {
+                          if (apiKeyInput.trim().length > 5) {
+                            const key = apiKeyInput.trim();
+                            localStorage.setItem("alleasy_apikey", key);
+                            setApiKey(key);
+                            if (user && profile) {
+                              set(ref(database, `allEasy/users/${user.uid}/profile/apiKey`), key);
+                            }
+                            setNotification({ msg: '✅ API Key saved!', type: 'info' });
+                            setTimeout(() => setNotification(null), 3000);
+                          }
+                        }}
+                        className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-5 py-3 rounded-xl text-xs transition-all"
+                      >
+                        Save Key
+                      </button>
+                    </div>
+                    {apiKey && (
+                      <div className="flex items-center gap-2 text-[11px]">
+                        <span className="h-2 w-2 rounded-full bg-emerald-500"></span>
+                        <span className="text-emerald-700 font-semibold">Key is set</span>
+                        <button
+                          onClick={() => {
+                            localStorage.removeItem("alleasy_apikey");
+                            setApiKey("");
+                            setApiKeyInput("");
+                            setNotification({ msg: '🗑️ API Key removed', type: 'info' });
+                            setTimeout(() => setNotification(null), 3000);
+                          }}
+                          className="text-rose-600 hover:text-rose-700 font-bold ml-2"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -1578,11 +1678,14 @@ Be realistic, keep the call under 5 minutes.`,
           </div>
 
           {/* RIGHT FIXED MONETIZATION AD PANEL */}
-          <div className="hidden lg:flex w-[320px] bg-slate-50 border-l border-slate-200 p-5 flex-col gap-6 shrink-0 h-full overflow-y-auto">
-            
-            {/* ── MONETAG: In-Page Push (Right Panel) ── */}
-            <MonetagInPagePush zoneKey="workflow" className="w-full" />
-            
+          <div className="hidden lg:flex w-[320px] bg-slate-50 border-l border-slate-200 p-5 flex-col gap-5 shrink-0 h-full overflow-y-auto">
+
+            {/* ── MONETAG: IPP #1 (Right Panel Top) — fast refresh ── */}
+            <MonetagInPagePush zoneKey="workflow" className="w-full" refreshInterval={15000} stepKey={currentStep} />
+
+            {/* ── MONETAG: Vignette Banner (Right Panel sticky) ── */}
+            <MonetagVignetteBanner zoneKey="rightpanel" className="w-full" stepKey={currentStep} />
+
             {/* Status dynamic cards based on step progress */}
             <div className="bg-white border border-slate-200 rounded-2xl p-4 text-left shadow-xs space-y-2">
               <span className="text-[9px] bg-indigo-50 text-indigo-700 font-extrabold px-2 py-0.5 rounded uppercase tracking-wider">
@@ -1671,11 +1774,43 @@ Be realistic, keep the call under 5 minutes.`,
               )}
             </div>
 
+            {/* ── MONETAG: IPP #2 (Below Status Advisor) — fast refresh ── */}
+            <MonetagInPagePush zoneKey="workflow2" className="w-full" refreshInterval={15000} stepKey={currentStep} />
+
+            {/* ── MONETAG: Vignette Banner (below advisor) ── */}
+            <MonetagVignetteBanner zoneKey="rightpanel" className="w-full" stepKey={currentStep} />
+
+            {/* ── MONETAG: IPP #3 (Right Panel Bottom) — fast refresh ── */}
+            <MonetagInPagePush zoneKey="workflow3" className="w-full" refreshInterval={15000} stepKey={currentStep} />
+
           </div>
 
         </div>
 
       </div>
+
+      {/* ── MONETAG: Interstitial popup (periodic) ── */}
+      <MonetagVignetteBanner zoneKey="leads" variant="interstitial" stepKey={currentStep} />
+
+      {/* ── MONETAG: Sticky bottom ad bar ── */}
+      <div className="fixed bottom-0 left-0 right-0 z-50 bg-white/95 border-t border-slate-200 shadow-2xl px-4 py-2 flex items-center justify-between lg:hidden">
+        <span className="text-[8px] text-slate-400 font-mono">📢 AD</span>
+        <div className="flex-1 max-w-[300px] mx-2 h-10 border-2 border-dashed border-sky-400/50 bg-sky-50/80 rounded-lg flex items-center justify-center">
+          <span className="text-[8px] font-bold text-sky-600">MONETAG STICKY BANNER</span>
+        </div>
+        <button className="text-[10px] text-slate-400 hover:text-slate-600" onClick={(e) => (e.currentTarget.parentElement as HTMLElement).style.display = 'none'}>✕</button>
+      </div>
+
+      {/* Notification Toast */}
+      {notification && (
+        <div className={`fixed top-4 right-4 z-[70] max-w-sm px-4 py-3 rounded-xl shadow-2xl text-xs font-bold transition-all animate-slide-down pointer-events-auto ${
+          notification.type === 'error' ? 'bg-rose-600 text-white' :
+          notification.type === 'warning' ? 'bg-amber-500 text-white' :
+          'bg-indigo-600 text-white'
+        }`}>
+          {notification.msg}
+        </div>
+      )}
 
       {/* Full Screen Preview Modal */}
       {fullScreenPreview && generatedHtml && (

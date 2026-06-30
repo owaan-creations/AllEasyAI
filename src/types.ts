@@ -8,6 +8,8 @@ export interface Lead {
   reviews: number;
   mapsUrl: string;
   website?: string;
+  whatsappUrl?: string;
+  exactMapsUrl?: string;
 }
 
 export interface UserProfile {
