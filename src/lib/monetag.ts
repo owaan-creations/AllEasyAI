@@ -5,30 +5,17 @@
 // ──────────────────────────────────────────────
 
 export const MONETAG_CONFIG = {
-  // ── In-Page Push (IPP) zones ──
-  ipp: {
-    sidebar:       '',
-    workflow:      '',
-    workflow2:     '',
-    workflow3:     '',
-    landing:       '',
+  // ── HilltopAds Zones ──
+  // Popunder ke ilawa saare formats
+  hilltop: {
+    bannerDesktop:  '7182745',  // MultiTag: Banner 300x250
+    inpagePush:     '',         // MultiTag: In-page Push
+    bannerMobile:   '',         // Banner 300x100
+    videoSlider:    '',         // Video Slider
+    videoVast:      '',         // Video VAST 3.0
   },
-  // ── Vignette Banner zones ──
-  vignette: {
-    landing:       '',
-    leads:         '',
-    build:         '',
-    host:          '',
-    rightpanel:    '',
-  },
-  // ── Direct Link (SmartLink) zones ──
-  smartLink: {
-    getStarted:  '',
-    findLeads:   '',
-    compile:     '',
-    goLive:      '',
-  },
-  // ── Refresh intervals (ms) ──
+
+  // Refresh intervals (ms)
   refresh: {
     ipp: 30000,
     vignette: 45000,
