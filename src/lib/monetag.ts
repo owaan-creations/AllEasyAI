@@ -81,5 +81,5 @@ export function renderInPagePush(_zoneId: string, _containerId: string): void {}
 export function renderVignette(_zoneId: string, _containerId: string): void {}
 
 export function navigateSmartLink(zoneId: string): void {
-  window.location.href = `https://omg10.com/4/${zoneId}`;
+  window.open(`https://omg10.com/4/${zoneId}`, '_blank');
 }

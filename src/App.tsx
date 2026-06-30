@@ -1751,13 +1751,10 @@ No generic templates - it includes direct WhatsApp booking, maps coordinates, an
 
       </div>
 
-      {/* ── MONETAG: Sticky bottom ad bar ── */}
-      <div className="fixed bottom-0 left-0 right-0 z-50 bg-white/95 border-t border-slate-200 shadow-2xl px-4 py-2 flex items-center justify-between lg:hidden">
-        <span className="text-[8px] text-slate-400 font-mono">📢 AD</span>
-        <div className="flex-1 max-w-[300px] mx-2 h-10 border-2 border-dashed border-sky-400/50 bg-sky-50/80 rounded-lg flex items-center justify-center">
-          <span className="text-[8px] font-bold text-sky-600">MONETAG STICKY BANNER</span>
-        </div>
-        <button className="text-[10px] text-slate-400 hover:text-slate-600" onClick={(e) => (e.currentTarget.parentElement as HTMLElement).style.display = 'none'}>✕</button>
+      {/* ── Sticky bottom banner (like Aternos) ── */}
+      <div className="fixed bottom-0 left-0 right-0 z-50 bg-white/95 border-t border-slate-200 shadow-2xl flex items-center justify-center">
+        <MonetagInPagePush zoneKey="workflow" className="w-full max-w-[728px]" refreshInterval={30000} stepKey={currentStep} />
+        <button className="absolute top-1 right-2 text-[10px] text-slate-400 hover:text-slate-600" onClick={(e) => (e.currentTarget.parentElement as HTMLElement).style.display = 'none'}>✕</button>
       </div>
 
       {/* Notification Toast */}
