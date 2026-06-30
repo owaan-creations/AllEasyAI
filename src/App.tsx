@@ -1645,17 +1645,17 @@ No generic templates - it includes direct WhatsApp booking, maps coordinates, an
             {/* ── MONETAG: IPP #1 (Right Panel Top) — fast refresh ── */}
             <MonetagInPagePush zoneKey="workflow" className="w-full" refreshInterval={15000} stepKey={currentStep} />
 
-            {/* ── HilltopAds: 300x250 Banner (50% size) + In-Page Push ── */}
-            <div className="flex items-start gap-2 w-full">
-              <HilltopAd
-                src="//quarrelsomebitter.com/b.XHVosvdcG/l/0wY/Wjcc/Gekm/9/uDZsUNlDk/PwTXc_xFOADmIr3ONXDgUCt/NQzuE-4HMEjScd0MObQA"
-                halfSize
-              />
-              <HilltopAd
-                src="//quarrelsomebitter.com/bjXaVFs.dgGqlA0LYnWYce/feomk9sutZ-UhlxkxPYTlcPx-OjD/I/3AOzDak/toNzz/E/4DM/jtc/5yM/w-"
-                className="flex-1"
-              />
-            </div>
+            {/* ── HilltopAds: 300x250 Banner ── */}
+            <HilltopAd
+              src="//quarrelsomebitter.com/b.XHVosvdcG/l/0wY/Wjcc/Gekm/9/uDZsUNlDk/PwTXc_xFOADmIr3ONXDgUCt/NQzuE-4HMEjScd0MObQA"
+              className="w-full"
+            />
+
+            {/* ── HilltopAds: In-Page Push ── */}
+            <HilltopAd
+              src="//quarrelsomebitter.com/bjXaVFs.dgGqlA0LYnWYce/feomk9sutZ-UhlxkxPYTlcPx-OjD/I/3AOzDak/toNzz/E/4DM/jtc/5yM/w-"
+              className="w-full"
+            />
 
             {/* ── MONETAG: Vignette Banner (Right Panel sticky) ── */}
             <MonetagVignetteBanner zoneKey="rightpanel" className="w-full" stepKey={currentStep} />

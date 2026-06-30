@@ -3,10 +3,9 @@ import React, { useEffect, useRef } from 'react';
 interface Props {
   src: string;
   className?: string;
-  halfSize?: boolean;
 }
 
-export default function HilltopAd({ src, className = '', halfSize }: Props) {
+export default function HilltopAd({ src, className = '' }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const added = useRef(false);
 
@@ -22,9 +21,5 @@ export default function HilltopAd({ src, className = '', halfSize }: Props) {
     ref.current.appendChild(s);
   }, []);
 
-  return (
-    <div className={className} style={halfSize ? { transform: 'scale(0.5)', transformOrigin: 'top left', width: '50%', height: 'auto' } : undefined}>
-      <div ref={ref} />
-    </div>
-  );
+  return <div ref={ref} className={className} />;
 }
