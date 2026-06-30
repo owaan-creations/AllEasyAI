@@ -862,12 +862,13 @@ No generic templates - it includes direct WhatsApp booking, maps coordinates, an
                       <p className="text-xs text-indigo-100 max-w-xl leading-relaxed">
                         Sourced leads, customized briefs, streamed code, and objection pitches are fully synchronized. Your account has access to unlimited local searches and hosted server sites.
                       </p>
-                    <button 
+                    <MonetagSmartLinkButton 
+                      zoneKey="findLeads"
                       onClick={() => setCurrentStep('leads')}
                       className="mt-4 bg-white text-indigo-600 hover:bg-slate-50 font-bold text-xs px-5 py-2.5 rounded-full transition-all flex items-center gap-1.5 shadow-sm"
                     >
                       Find New Lead Prospects <ChevronRight className="h-4 w-4" />
-                    </button>
+                    </MonetagSmartLinkButton>
                     </div>
                   </div>
                 </div>

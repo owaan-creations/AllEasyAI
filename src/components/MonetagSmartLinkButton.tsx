@@ -23,8 +23,7 @@ export default function MonetagSmartLinkButton({
   const handleClick = () => {
     const zoneId = MONETAG_CONFIG.smartLink[zoneKey];
     if (zoneId) {
-      // TODO: Uncomment when zone IDs are configured
-      // navigateSmartLink(zoneId);
+      navigateSmartLink(zoneId);
     }
     onClick?.();
   };

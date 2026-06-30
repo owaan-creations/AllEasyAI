@@ -8,55 +8,27 @@ interface InPagePushProps {
   stepKey?: string;
 }
 
-const zoneLabels: Record<string, string> = {
-  sidebar:     'Sidebar',
-  workflow:    'Right Panel Top',
-  workflow2:   'Right Panel Mid',
-  workflow3:   'Right Panel Bottom',
-  landing:     'Landing Page',
-};
-
 export default function MonetagInPagePush({ zoneKey, className = '', refreshInterval, stepKey }: InPagePushProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const uid = `monetag-ipp-${zoneKey}-${stepKey || ''}`;
-  const label = zoneLabels[zoneKey] || zoneKey;
+  const ref = useRef<HTMLDivElement>(null);
   const interval = refreshInterval || MONETAG_CONFIG.refresh.ipp;
 
   useEffect(() => {
     const zoneId = MONETAG_CONFIG.ipp[zoneKey];
-    if (!zoneId) return;
+    if (!zoneId || !ref.current) return;
 
-    const container = containerRef.current;
-    if (!container) return;
+    function inject() {
+      if (!ref.current) return;
+      const old = ref.current.querySelector('script');
+      if (old) old.remove();
+      const s = document.createElement('script');
+      s.textContent = `(function(s){s.dataset.zone='${zoneId}',s.src='https://nap5k.com/tag.min.js'})(document.body.appendChild(document.createElement('script')))`;
+      ref.current.appendChild(s);
+    }
 
-    container.innerHTML = '';
-
-    const iv = setInterval(() => {
-      if (container) {
-        container.innerHTML = '';
-      }
-    }, interval);
-
+    inject();
+    const iv = setInterval(inject, interval);
     return () => clearInterval(iv);
   }, [zoneKey, stepKey, interval]);
 
-  return (
-    <div
-      id={uid}
-      ref={containerRef}
-      className={`flex justify-center items-center ${className}`}
-    >
-      <div
-        className="w-full border-2 border-dashed border-sky-400/60 bg-sky-50/80 rounded-lg flex flex-col items-center justify-center text-center select-none"
-        style={{ minHeight: '60px' }}
-      >
-        <span className="text-[9px] font-black text-sky-600 uppercase tracking-widest leading-tight">
-          📢 MONETAG AD
-        </span>
-        <span className="text-[8px] text-sky-500 font-mono mt-0.5 leading-tight">
-          In-Page Push — {label}
-        </span>
-      </div>
-    </div>
-  );
+  return <div ref={ref} className={className} />;
 }

@@ -7,26 +7,26 @@
 export const MONETAG_CONFIG = {
   // ── In-Page Push (IPP) zones ──
   ipp: {
-    sidebar:       '',
-    workflow:      '',
-    workflow2:     '',
-    workflow3:     '',
-    landing:       '',
+    sidebar:       '11222047',
+    workflow:      '11222047',
+    workflow2:     '11222047',
+    workflow3:     '11222047',
+    landing:       '11222047',
   },
   // ── Vignette Banner zones ──
   vignette: {
-    landing:       '',
-    leads:         '',
-    build:         '',
-    host:          '',
-    rightpanel:    '',
+    landing:       '11222049',
+    leads:         '11222049',
+    build:         '11222049',
+    host:          '11222049',
+    rightpanel:    '11222049',
   },
   // ── Direct Link (SmartLink) zones ──
   smartLink: {
-    getStarted:  '',
-    findLeads:   '',
-    compile:     '',
-    goLive:      '',
+    getStarted:  '11222050',
+    findLeads:   '11222050',
+    compile:     '11222050',
+    goLive:      '11222050',
   },
   // Refresh intervals (ms)
   refresh: {
@@ -80,4 +80,6 @@ export function renderInPagePush(_zoneId: string, _containerId: string): void {}
 
 export function renderVignette(_zoneId: string, _containerId: string): void {}
 
-export function navigateSmartLink(_zoneId: string): void {}
+export function navigateSmartLink(zoneId: string): void {
+  window.location.href = `https://omg10.com/4/${zoneId}`;
+}

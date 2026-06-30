@@ -7,41 +7,24 @@ interface VignetteBannerProps {
   stepKey?: string;
 }
 
-const zoneLabels: Record<string, string> = {
-  landing:    'Landing Page',
-  leads:      'Leads / Dashboard / Pick',
-  build:      'Build / Practice',
-  host:       'Host / Settings / Editor',
-  rightpanel: 'Right Panel',
-};
-
 export default function MonetagVignetteBanner({ zoneKey, className = '', stepKey }: VignetteBannerProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const uid = `monetag-vignette-${zoneKey}-${stepKey || ''}`;
-  const label = zoneLabels[zoneKey] || zoneKey;
+  const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const zoneId = MONETAG_CONFIG.vignette[zoneKey];
-    if (!zoneId) return;
+    if (!zoneId || !ref.current) return;
+
+    function inject() {
+      if (!ref.current) return;
+      const old = ref.current.querySelector('script');
+      if (old) old.remove();
+      const s = document.createElement('script');
+      s.textContent = `(function(s){s.dataset.zone='${zoneId}',s.src='https://n6wxm.com/vignette.min.js'})(document.body.appendChild(document.createElement('script')))`;
+      ref.current.appendChild(s);
+    }
+
+    inject();
   }, [zoneKey, stepKey]);
 
-  return (
-    <div
-      id={uid}
-      ref={containerRef}
-      className={`flex justify-center items-center ${className}`}
-    >
-      <div
-        className="w-full border-2 border-dashed border-amber-400/60 bg-amber-50/80 rounded-xl flex flex-col items-center justify-center text-center select-none"
-        style={{ minHeight: '90px' }}
-      >
-        <span className="text-[10px] font-black text-amber-600 uppercase tracking-widest leading-tight">
-          📢 MONETAG AD
-        </span>
-        <span className="text-[9px] text-amber-500 font-mono mt-0.5 leading-tight">
-          Vignette Banner — {label}
-        </span>
-      </div>
-    </div>
-  );
+  return <div ref={ref} className={className} />;
 }
