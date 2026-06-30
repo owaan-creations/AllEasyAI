@@ -1,9 +1,3 @@
-/**
- * Browser-side Gemini Live API client.
- * Connects directly to Gemini WebSocket — no server needed.
- * Handles protocol translation between our app format and Gemini's format.
- */
-
 const GEMINI_WS = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent";
 
 export interface GeminiLiveCallbacks {
@@ -11,7 +5,7 @@ export interface GeminiLiveCallbacks {
   onAudio: (base64Audio: string) => void;
   onInterrupted: () => void;
   onError: (error: string) => void;
-  onClosed: () => void;
+  onClosed: (code: number, reason: string) => void;
 }
 
 export class GeminiLiveClient {
@@ -30,28 +24,25 @@ export class GeminiLiveClient {
     this.ws = new WebSocket(`${GEMINI_WS}?key=${this.apiKey}`);
 
     this.ws.addEventListener("open", () => {
-      // Send setup message in Gemini's format
-      this.ws!.send(JSON.stringify({
-        setup: {
-          model: "models/gemini-3.1-flash-live-preview",
-          generationConfig: {
-            responseModalities: ["AUDIO"],
-            speechConfig: {
-              voiceConfig: {
-                prebuiltVoiceConfig: {
-                  voiceName: config.voiceName || "Puck",
-                },
+      const setup: any = {
+        model: "models/gemini-3.1-flash-live-preview",
+        generationConfig: {
+          responseModalities: ["AUDIO"],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: {
+                voiceName: config.voiceName || "Puck",
               },
             },
           },
-          systemInstruction: config.systemInstruction
-            ? { parts: [{ text: config.systemInstruction }] }
-            : undefined,
-          outputAudioTranscription: {},
-          inputAudioTranscription: {},
         },
-      }));
-      this.callbacks.onReady();
+      };
+
+      if (config.systemInstruction) {
+        setup.systemInstruction = { parts: [{ text: config.systemInstruction }] };
+      }
+
+      this.ws!.send(JSON.stringify({ setup }));
     });
 
     this.ws.addEventListener("message", (event) => {
@@ -59,7 +50,16 @@ export class GeminiLiveClient {
       try {
         const msg = JSON.parse(raw);
 
-        // Handle Gemini's BidiGenerateContentServerMessage format
+        if (msg.error) {
+          this.callbacks.onError(msg.error.message || "Server error");
+          return;
+        }
+
+        if (msg.setupComplete) {
+          this.callbacks.onReady();
+          return;
+        }
+
         const sc = msg.serverContent;
         if (sc) {
           if (sc.interrupted) {
@@ -81,13 +81,12 @@ export class GeminiLiveClient {
     });
 
     this.ws.addEventListener("close", (e) => {
-      this.callbacks.onClosed();
+      this.callbacks.onClosed(e.code, e.reason);
       this.ws = null;
     });
 
     this.ws.addEventListener("error", () => {
-      this.callbacks.onError("Voice service connection failed.");
-      this.ws = null;
+      this.callbacks.onError("WebSocket connection failed.");
     });
   }
 
@@ -119,9 +118,8 @@ export class GeminiLiveClient {
     if (this.ws) {
       try {
         if (this.ws.readyState === WebSocket.OPEN) {
-          this.ws.send(JSON.stringify({ type: "close" }));
+          this.ws.close(1000, "Client disconnect");
         }
-        this.ws.close(1000, "Client disconnect");
       } catch {}
       this.ws = null;
     }

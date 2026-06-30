@@ -100,6 +100,8 @@ export default function App() {
 
   // Pitch Arena States (Voice & Simulated Call)
   const [callState, setCallState] = useState<'idle' | 'connecting' | 'active' | 'ended'>('idle');
+  const callStateRef = useRef(callState);
+  callStateRef.current = callState;
   const [callTimer, setCallTimer] = useState(300); // 5 minutes cap
   const [audioWaves, setAudioWaves] = useState<number[]>([10, 20, 15, 30, 25, 40, 10, 50, 20, 30]);
   const [objectionsTip, setObjectionsTip] = useState('Wait for the customer to speak or pitch your design demo!');
@@ -610,35 +612,37 @@ No generic templates - it includes direct WhatsApp booking, maps coordinates, an
     try {
       const liveClient = new GeminiLiveClient(userKey, {
         onReady: async () => {
-          console.log('Gemini Live connected, starting mic capture');
-          // Audio capture at 16kHz
-          const inputCtx = new (window.AudioContext || (window as any).webkitAudioContext)({ sampleRate: 16000 });
+          console.log('Gemini Live ready, starting mic capture');
           
-          // Playback at 24kHz
-          const outputCtx = new (window.AudioContext || (window as any).webkitAudioContext)({ sampleRate: 24000 });
+          // Playback context (default sample rate)
+          const outputCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
           audioCtxOutputRef.current = outputCtx;
+
+          // Input context (default sample rate, we'll let the API handle resampling)
+          const inputCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
 
           const micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
           micStreamRef.current = micStream;
           const source = inputCtx.createMediaStreamSource(micStream);
-          const processor = inputCtx.createScriptProcessor(2048, 1, 1);
+          const processor = inputCtx.createScriptProcessor(4096, 1, 1);
 
           source.connect(processor);
           processor.connect(inputCtx.destination);
 
           processor.onaudioprocess = (e) => {
+            if (!liveClient.connected) return;
             const floatPCM = e.inputBuffer.getChannelData(0);
-            // Convert float to raw 16-bit signed PCM
             const l = floatPCM.length;
             const buffer = new Int16Array(l);
             for (let i = 0; i < l; i++) {
               buffer[i] = Math.max(-32768, Math.min(32767, floatPCM[i] * 32768));
             }
-            // Convert to base64
-            const base64Audio = btoa(
-              new Uint8Array(buffer.buffer).reduce((data, byte) => data + String.fromCharCode(byte), '')
-            );
-            liveClient.sendAudio(base64Audio);
+            const bytes = new Uint8Array(buffer.buffer);
+            let binary = '';
+            for (let i = 0; i < bytes.length; i++) {
+              binary += String.fromCharCode(bytes[i]);
+            }
+            liveClient.sendAudio(btoa(binary));
           };
 
           setCallState('active');
@@ -672,11 +676,17 @@ No generic templates - it includes direct WhatsApp booking, maps coordinates, an
         },
         onError: (error: string) => {
           console.error('Gemini Live error:', error);
-          alert(`Voice call error: ${error}. Make sure your Gemini API key is set in Settings.`);
+          setNotification({ msg: `⚠️ ${error}`, type: 'error' });
+          setTimeout(() => setNotification(null), 5000);
           setCallState('idle');
         },
-        onClosed: () => {
-          console.log('Gemini Live connection closed');
+        onClosed: (code: number, reason: string) => {
+          console.log('Gemini Live closed:', code, reason);
+          if (code !== 1000) {
+            setNotification({ msg: `⚠️ Call ended (${code}: ${reason || 'unknown'})`, type: 'warning' });
+            setTimeout(() => setNotification(null), 5000);
+          }
+          if (callStateRef.current === 'active' || callStateRef.current === 'connecting') setCallState('ended');
         }
       });
 
@@ -684,16 +694,7 @@ No generic templates - it includes direct WhatsApp booking, maps coordinates, an
 
       liveClient.connect({
         voiceName: 'Puck',
-        systemInstruction: `You are the owner of "${selectedLead?.name || 'a local business'}", a ${selectedLead?.category || 'local business'} located in ${selectedLead?.address || 'the local area'}. A friendly freelancer is calling you to pitch a custom, live demo website they built specifically for your business.
-Sound busy, slightly skeptical, and highly protective of your monthly budget.
-Push back with real objections:
-1. "We already have a Facebook page, we don't need a website."
-2. "Our business gets clients from word-of-mouth. Why would we pay for this?"
-3. "My nephew actually handles my social media, I'll ask him."
-4. "This sounds expensive. How much does it cost monthly?"
-Keep your responses very conversational, short, and dynamic.
-If the freelancer explains their value proposition well, reward them by saying "Let's review it together. Send me the link over WhatsApp, and let's touch base on Thursday."
-Be realistic, keep the call under 5 minutes.`,
+        systemInstruction: `You are ${selectedLead?.name || 'a local business owner'}. You run ${selectedLead?.name || 'your business'} — a ${selectedLead?.category || 'local business'} based in ${selectedLead?.address || 'your area'}. Someone is calling you. You don't know who they are or why they're calling. You're busy running your business today. Be natural, conversational, and slightly guarded — you get a lot of sales calls. Respond like a real busy business owner would to an unexpected caller. Keep responses short and realistic. Never mention websites, freelancers, demos, or AI. You are just a business owner who got a call.`,
       });
 
     } catch (err: any) {
@@ -721,9 +722,7 @@ Be realistic, keep the call under 5 minutes.`,
       audioCtxOutputRef.current = null;
     }
 
-    // Trigger synthetic speech review analysis to coach the freelancer
     setTimeout(() => {
-      alert(`Rehearsal Performance Feedback: Perfect Objection Handling! You explained the value of custom branding beautifully and presented the live link with zero hesitation. Objections resolved! Ready to pitch to real prospects.`);
       setCurrentStep('dashboard');
       setCallState('idle');
     }, 1500);
