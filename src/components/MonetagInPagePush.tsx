@@ -6,12 +6,16 @@ interface InPagePushProps {
   className?: string;
 }
 
-// ── Monetag In-Page Push notification placeholder ──
-// Native-style notification shown in-page.
-// Refreshes automatically at the interval set in MONETAG_CONFIG.
+const zoneLabels: Record<string, string> = {
+  sidebar:  'Sidebar',
+  workflow: 'Right Panel',
+  landing:  'Landing Page',
+};
+
 export default function MonetagInPagePush({ zoneKey, className = '' }: InPagePushProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const uid = `monetag-ipp-${zoneKey}`;
+  const label = zoneLabels[zoneKey] || zoneKey;
 
   useEffect(() => {
     const zoneId = MONETAG_CONFIG.ipp[zoneKey];
@@ -24,7 +28,6 @@ export default function MonetagInPagePush({ zoneKey, className = '' }: InPagePus
     // renderInPagePush(zoneId, uid);
     // The Monetag SDK will inject the ad into this container.
 
-    // Auto-refresh on the configured interval
     const interval = setInterval(() => {
       // re-renderInPagePush(zoneId, uid);
     }, MONETAG_CONFIG.refresh.ipp);
@@ -37,7 +40,18 @@ export default function MonetagInPagePush({ zoneKey, className = '' }: InPagePus
       id={uid}
       ref={containerRef}
       className={`flex justify-center items-center ${className}`}
-      style={{ minHeight: '40px' }}
-    />
+    >
+      <div
+        className="w-full border-2 border-dashed border-sky-400/60 bg-sky-50/80 rounded-lg flex flex-col items-center justify-center text-center select-none"
+        style={{ minHeight: '60px' }}
+      >
+        <span className="text-[9px] font-black text-sky-600 uppercase tracking-widest leading-tight">
+          📢 MONETAG AD
+        </span>
+        <span className="text-[8px] text-sky-500 font-mono mt-0.5 leading-tight">
+          In-Page Push — {label} <span className="text-sky-400">(refreshes 30s)</span>
+        </span>
+      </div>
+    </div>
   );
 }

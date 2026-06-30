@@ -6,12 +6,17 @@ interface VignetteBannerProps {
   className?: string;
 }
 
-// ── Monetag Vignette Banner placeholder ──
-// Native banner with header, description, CTA + close button.
-// Rendering is handled by the Monetag SDK injected into the container.
+const zoneLabels: Record<string, string> = {
+  landing: 'Landing Page',
+  leads:   'Leads / Dashboard / Pick',
+  build:   'Build / Practice',
+  host:    'Host / Settings / Editor',
+};
+
 export default function MonetagVignetteBanner({ zoneKey, className = '' }: VignetteBannerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const uid = `monetag-vignette-${zoneKey}`;
+  const label = zoneLabels[zoneKey] || zoneKey;
 
   useEffect(() => {
     const zoneId = MONETAG_CONFIG.vignette[zoneKey];
@@ -29,8 +34,19 @@ export default function MonetagVignetteBanner({ zoneKey, className = '' }: Vigne
     <div
       id={uid}
       ref={containerRef}
-      className={`flex justify-center items-center overflow-hidden ${className}`}
-      style={{ minHeight: '90px' }}
-    />
+      className={`flex justify-center items-center ${className}`}
+    >
+      <div
+        className="w-full border-2 border-dashed border-amber-400/60 bg-amber-50/80 rounded-xl flex flex-col items-center justify-center text-center select-none"
+        style={{ minHeight: '90px' }}
+      >
+        <span className="text-[10px] font-black text-amber-600 uppercase tracking-widest leading-tight">
+          📢 MONETAG AD
+        </span>
+        <span className="text-[9px] text-amber-500 font-mono mt-0.5 leading-tight">
+          Vignette Banner — {label}
+        </span>
+      </div>
+    </div>
   );
 }
