@@ -622,10 +622,8 @@ No generic templates - it includes direct WhatsApp booking, maps coordinates, an
         },
         onError: (error: string) => {
           console.error('Gemini Live error:', error);
-          alert(`Voice call error: ${error}. Switching to Objections Simulator.`);
-          setPracticeMode('simulator');
-          setCallState('connecting');
-          setTimeout(() => handleStartCall(), 500);
+          alert(`Voice call error: ${error}. Make sure your Gemini API key is set in Settings.`);
+          setCallState('idle');
         },
         onClosed: () => {
           console.log('Gemini Live connection closed');
@@ -636,7 +634,7 @@ No generic templates - it includes direct WhatsApp booking, maps coordinates, an
 
       liveClient.connect({
         voiceName: 'Puck',
-        systemInstruction: `You are the owner of a local business. A friendly freelancer is calling you to pitch a custom, live demo website they built specifically for your business.
+        systemInstruction: `You are the owner of "${selectedLead?.name || 'a local business'}", a ${selectedLead?.category || 'local business'} located in ${selectedLead?.address || 'the local area'}. A friendly freelancer is calling you to pitch a custom, live demo website they built specifically for your business.
 Sound busy, slightly skeptical, and highly protective of your monthly budget.
 Push back with real objections:
 1. "We already have a Facebook page, we don't need a website."
@@ -1618,54 +1616,53 @@ Be realistic, keep the call under 5 minutes.`,
               )}
             </div>
 
-            {/* Continuous Adsterra Ad Display Area strictly inside Right Panel */}
+            {/* Right Panel Ads — NO leaderboard (leaderboard only in left panel top) to avoid Adsterra key collision */}
             <div className="flex flex-col items-center gap-4 mt-2 pb-10">
               {currentStep === 'dashboard' && (<>
-                <AdBanner unitType="leaderboard" />
                 <AdBanner unitType="medium" />
+                <AdBanner unitType="skyscraper" />
                 <AdBanner unitType="native" />
                 <AdBanner unitType="smartlink" className="w-full" />
               </>)}
               {currentStep === 'leads' && (<>
                 <AdBanner unitType="medium" />
                 <AdBanner unitType="skyscraper" />
-                <AdBanner unitType="leaderboard" />
+                <AdBanner unitType="native" />
                 <AdBanner unitType="smartlink" className="w-full" />
               </>)}
               {currentStep === 'pick' && (<>
-                <AdBanner unitType="leaderboard" />
-                <AdBanner unitType="native" />
                 <AdBanner unitType="medium" />
+                <AdBanner unitType="skyscraper" />
+                <AdBanner unitType="native" />
                 <AdBanner unitType="smartlink" className="w-full" />
               </>)}
               {currentStep === 'brief' && (<>
-                <AdBanner unitType="skyscraper" />
                 <AdBanner unitType="medium" />
-                <AdBanner unitType="leaderboard" />
+                <AdBanner unitType="skyscraper" />
+                <AdBanner unitType="native" />
                 <AdBanner unitType="smartlink" className="w-full" />
               </>)}
               {currentStep === 'build' && (<>
                 <AdBanner unitType="medium" />
-                <AdBanner unitType="native" />
                 <AdBanner unitType="skyscraper" />
+                <AdBanner unitType="native" />
                 <AdBanner unitType="smartlink" className="w-full" />
               </>)}
               {currentStep === 'host' && (<>
-                <AdBanner unitType="leaderboard" />
                 <AdBanner unitType="medium" />
                 <AdBanner unitType="skyscraper" />
                 <AdBanner unitType="native" />
                 <AdBanner unitType="smartlink" className="w-full" />
               </>)}
               {currentStep === 'practice' && (<>
-                <AdBanner unitType="leaderboard" />
                 <AdBanner unitType="medium" />
+                <AdBanner unitType="skyscraper" />
                 <AdBanner unitType="smartlink" className="w-full" />
               </>)}
               {(currentStep === 'edit' || currentStep === 'settings') && (<>
                 <AdBanner unitType="medium" />
                 <AdBanner unitType="skyscraper" />
-                <AdBanner unitType="leaderboard" />
+                <AdBanner unitType="native" />
                 <AdBanner unitType="smartlink" className="w-full" />
               </>)}
             </div>

@@ -106,10 +106,10 @@ export class GeminiLiveClient {
   sendText(text: string) {
     if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
     this.ws.send(JSON.stringify({
-      realtimeInput: {
-        mediaChunks: [{
-          mimeType: "text/plain",
-          data: text,
+      clientContent: {
+        turns: [{
+          role: 'user',
+          parts: [{ text }],
         }],
       },
     }));
