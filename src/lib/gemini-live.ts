@@ -26,16 +26,7 @@ export class GeminiLiveClient {
     this.ws.addEventListener("open", () => {
       const setup: any = {
         model: "models/gemini-3.1-flash-live-preview",
-        generationConfig: {
-          responseModalities: ["AUDIO"],
-          speechConfig: {
-            voiceConfig: {
-              prebuiltVoiceConfig: {
-                voiceName: config.voiceName || "Puck",
-              },
-            },
-          },
-        },
+        generationConfig: { responseModalities: ["AUDIO"] },
       };
 
       if (config.systemInstruction) {
@@ -43,35 +34,36 @@ export class GeminiLiveClient {
       }
 
       this.ws!.send(JSON.stringify({ setup }));
+      this.callbacks.onReady();
     });
 
-    this.ws.addEventListener("message", (event) => {
-      const raw = typeof event.data === "string" ? event.data : String(event.data);
+    this.ws.addEventListener("message", async (event) => {
       try {
-        const msg = JSON.parse(raw);
+        let data = event.data;
+        if (data instanceof Blob) data = await data.text();
+        else if (data instanceof ArrayBuffer) data = new TextDecoder().decode(data);
+
+        const msg = JSON.parse(data);
 
         if (msg.error) {
           this.callbacks.onError(msg.error.message || "Server error");
           return;
         }
 
-        if (msg.setupComplete) {
-          this.callbacks.onReady();
+        const content = msg.serverContent || msg.server_content;
+        if (!content) return;
+
+        if (content.interrupted) {
+          this.callbacks.onInterrupted();
           return;
         }
 
-        const sc = msg.serverContent;
-        if (sc) {
-          if (sc.interrupted) {
-            this.callbacks.onInterrupted();
-            return;
-          }
-          const parts = sc.modelTurn?.parts;
-          if (parts) {
-            for (const p of parts) {
-              if (p.inlineData?.data) {
-                this.callbacks.onAudio(p.inlineData.data);
-              }
+        const turn = content.modelTurn || content.model_turn;
+        if (turn && turn.parts) {
+          for (const p of turn.parts) {
+            const inline = p.inlineData || p.inline_data;
+            if (inline && inline.data) {
+              this.callbacks.onAudio(inline.data);
             }
           }
         }
@@ -94,22 +86,10 @@ export class GeminiLiveClient {
     if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
     this.ws.send(JSON.stringify({
       realtimeInput: {
-        mediaChunks: [{
+        audio: {
           mimeType: "audio/pcm;rate=16000",
           data: base64Pcm,
-        }],
-      },
-    }));
-  }
-
-  sendText(text: string) {
-    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
-    this.ws.send(JSON.stringify({
-      clientContent: {
-        turns: [{
-          role: 'user',
-          parts: [{ text }],
-        }],
+        },
       },
     }));
   }

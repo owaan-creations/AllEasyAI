@@ -4,6 +4,7 @@ const FALLBACK_CHAIN = [
   "gemini-3.5-flash",
   "gemini-3-flash-preview",
   "gemini-3.1-flash-lite",
+  "gemini-2.0-flash",
 ];
 
 const MAPS_MODEL = "gemini-3.1-flash-lite";
@@ -36,6 +37,20 @@ function getAi(apiKey?: string): GoogleGenAI {
   return cachedAi;
 }
 
+function delay(ms: number): Promise<void> {
+  return new Promise(r => setTimeout(r, ms));
+}
+
+function extractStatus(err: any): number | null {
+  if (!err) return null;
+  const msg = String(err.message || "");
+  const match = msg.match(/\b(\d{3})\b/);
+  if (match) return parseInt(match[1]);
+  if (err.status) return err.status;
+  if (err.code) return err.code;
+  return null;
+}
+
 export async function generateWithFallback(opts: {
   model?: string;
   contents: string;
@@ -50,25 +65,33 @@ export async function generateWithFallback(opts: {
 
   for (let i = 0; i < chain.length; i++) {
     const m = chain[i];
-    try {
-      const result = await ai.models.generateContent({ ...opts, model: m, contents: opts.contents });
-      return { text: result.text || "", modelUsed: m };
-    } catch (err: any) {
-      lastErr = err;
-      const msg = String(err.message || "").toLowerCase();
-      if (msg.includes("429") || msg.includes("quota") || msg.includes("resource_exhausted")) {
-        if (opts.onFallback && i < chain.length - 1) opts.onFallback(chain[i + 1], "Rate limit reached — switching model");
-        continue;
+    for (let retry = 0; retry < 3; retry++) {
+      try {
+        const result = await ai.models.generateContent({ ...opts, model: m, contents: opts.contents });
+        return { text: result.text || "", modelUsed: m };
+      } catch (err: any) {
+        lastErr = err;
+        const status = extractStatus(err);
+        const msg = String(err.message || "").toLowerCase();
+
+        if (status === 429 || msg.includes("quota") || msg.includes("resource_exhausted")) {
+          if (opts.onFallback && i < chain.length - 1) opts.onFallback(chain[i + 1], "Rate limit reached");
+          break;
+        }
+        if (status === 404 || msg.includes("not found")) {
+          if (opts.onFallback && i < chain.length - 1) opts.onFallback(chain[i + 1], "Model unavailable");
+          break;
+        }
+        if (status === 503 || msg.includes("unavailable") || msg.includes("overloaded")) {
+          if (retry < 2) {
+            await delay(1000 * Math.pow(2, retry));
+            continue;
+          }
+          if (opts.onFallback && i < chain.length - 1) opts.onFallback(chain[i + 1], "Service busy");
+          break;
+        }
+        throw err;
       }
-      if (msg.includes("404") || msg.includes("not found")) {
-        if (opts.onFallback && i < chain.length - 1) opts.onFallback(chain[i + 1], "Model unavailable — switching");
-        continue;
-      }
-      if (msg.includes("503") || msg.includes("unavailable") || msg.includes("overloaded")) {
-        if (opts.onFallback && i < chain.length - 1) opts.onFallback(chain[i + 1], "Service busy — switching");
-        continue;
-      }
-      throw err;
     }
   }
   throw lastErr;
@@ -88,25 +111,33 @@ export async function generateStreamWithFallback(opts: {
 
   for (let i = 0; i < chain.length; i++) {
     const m = chain[i];
-    try {
-      const stream = await ai.models.generateContentStream({ ...opts, model: m, contents: opts.contents });
-      return { stream, modelUsed: m };
-    } catch (err: any) {
-      lastErr = err;
-      const msg = String(err.message || "").toLowerCase();
-      if (msg.includes("429") || msg.includes("quota") || msg.includes("resource_exhausted")) {
-        if (opts.onFallback && i < chain.length - 1) opts.onFallback(chain[i + 1], "Rate limit reached — switching model");
-        continue;
+    for (let retry = 0; retry < 3; retry++) {
+      try {
+        const stream = await ai.models.generateContentStream({ ...opts, model: m, contents: opts.contents });
+        return { stream, modelUsed: m };
+      } catch (err: any) {
+        lastErr = err;
+        const status = extractStatus(err);
+        const msg = String(err.message || "").toLowerCase();
+
+        if (status === 429 || msg.includes("quota") || msg.includes("resource_exhausted")) {
+          if (opts.onFallback && i < chain.length - 1) opts.onFallback(chain[i + 1], "Rate limit reached");
+          break;
+        }
+        if (status === 404 || msg.includes("not found")) {
+          if (opts.onFallback && i < chain.length - 1) opts.onFallback(chain[i + 1], "Model unavailable");
+          break;
+        }
+        if (status === 503 || msg.includes("unavailable") || msg.includes("overloaded")) {
+          if (retry < 2) {
+            await delay(1000 * Math.pow(2, retry));
+            continue;
+          }
+          if (opts.onFallback && i < chain.length - 1) opts.onFallback(chain[i + 1], "Service busy");
+          break;
+        }
+        throw err;
       }
-      if (msg.includes("404") || msg.includes("not found")) {
-        if (opts.onFallback && i < chain.length - 1) opts.onFallback(chain[i + 1], "Model unavailable — switching");
-        continue;
-      }
-      if (msg.includes("503") || msg.includes("unavailable") || msg.includes("overloaded")) {
-        if (opts.onFallback && i < chain.length - 1) opts.onFallback(chain[i + 1], "Service busy — switching");
-        continue;
-      }
-      throw err;
     }
   }
   throw lastErr;
@@ -129,20 +160,29 @@ export async function generateWithMapsGrounding(
     };
   }
 
-  try {
-    const response = await ai.models.generateContent({
-      model: MAPS_MODEL,
-      contents: prompt,
-      config,
-    });
+  for (let retry = 0; retry < 3; retry++) {
+    try {
+      const response = await ai.models.generateContent({
+        model: MAPS_MODEL,
+        contents: prompt,
+        config,
+      });
 
-    const chunks = (response as any).candidates?.[0]?.groundingMetadata?.groundingChunks || [];
-    return { text: response.text || "", groundingChunks: chunks, modelUsed: MAPS_MODEL };
-  } catch (err: any) {
-    const msg = String(err.message || "").toLowerCase();
-    if (onFallback) onFallback(MAPS_MODEL, msg.includes("maps") ? "Maps grounding unavailable" : msg);
-    throw err;
+      const chunks = (response as any).candidates?.[0]?.groundingMetadata?.groundingChunks || [];
+      return { text: response.text || "", groundingChunks: chunks, modelUsed: MAPS_MODEL };
+    } catch (err: any) {
+      const status = extractStatus(err);
+      if (status === 503 || String(err.message || "").toLowerCase().includes("unavailable")) {
+        if (retry < 2) {
+          await delay(1000 * Math.pow(2, retry));
+          continue;
+        }
+      }
+      if (onFallback) onFallback(MAPS_MODEL, String(err.message || ""));
+      throw err;
+    }
   }
+  throw new Error("Maps grounding failed after retries");
 }
 
 export function isRateLimited(err: any): boolean {

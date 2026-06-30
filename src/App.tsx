@@ -108,8 +108,10 @@ export default function App() {
 
   // Real-time Voice WebSockets refs
   const geminiLiveRef = useRef<GeminiLiveClient | null>(null);
-  const audioCtxOutputRef = useRef<AudioContext | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
   const micStreamRef = useRef<MediaStream | null>(null);
+  const audioNextTimeRef = useRef(0);
+  const activeAudioSourcesRef = useRef<AudioBufferSourceNode[]>([]);
 
   // Public Viewer State
   const isSiteView = window.location.pathname.startsWith('/sites/');
@@ -610,69 +612,95 @@ No generic templates - it includes direct WhatsApp booking, maps coordinates, an
     }
 
     try {
+      // Create AudioContext and get mic BEFORE connecting WebSocket (same as working test file)
+      const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      if (audioCtx.state === 'suspended') await audioCtx.resume();
+      audioCtxRef.current = audioCtx;
+
+      const micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      micStreamRef.current = micStream;
+
       const liveClient = new GeminiLiveClient(userKey, {
-        onReady: async () => {
-          console.log('Gemini Live ready, starting mic capture');
-          
-          // Playback context (default sample rate)
-          const outputCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
-          audioCtxOutputRef.current = outputCtx;
+        onReady: () => {
+          console.log('onReady from ws.onopen — setting up mic capture');
 
-          // Input context (default sample rate, we'll let the API handle resampling)
-          const inputCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
-
-          const micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          micStreamRef.current = micStream;
-          const source = inputCtx.createMediaStreamSource(micStream);
-          const processor = inputCtx.createScriptProcessor(4096, 1, 1);
-
-          source.connect(processor);
-          processor.connect(inputCtx.destination);
+          // Start mic capture immediately (same as test file's startStreaming)
+          const rateIn = audioCtx.sampleRate;
+          const source = audioCtx.createMediaStreamSource(micStream);
+          const processor = audioCtx.createScriptProcessor(2048, 1, 1);
 
           processor.onaudioprocess = (e) => {
             if (!liveClient.connected) return;
-            const floatPCM = e.inputBuffer.getChannelData(0);
-            const l = floatPCM.length;
-            const buffer = new Int16Array(l);
-            for (let i = 0; i < l; i++) {
-              buffer[i] = Math.max(-32768, Math.min(32767, floatPCM[i] * 32768));
+            const float32 = e.inputBuffer.getChannelData(0);
+
+            // Downsample to 16kHz (same as test file)
+            const ratio = rateIn / 16000;
+            const newLen = Math.round(float32.length / ratio);
+            const resampled = new Float32Array(newLen);
+            for (let i = 0; i < newLen; i++) {
+              resampled[i] = float32[Math.round(i * ratio)];
             }
-            const bytes = new Uint8Array(buffer.buffer);
-            let binary = '';
-            for (let i = 0; i < bytes.length; i++) {
-              binary += String.fromCharCode(bytes[i]);
+
+            // Convert to 16-bit Int PCM
+            const pcm = new ArrayBuffer(resampled.length * 2);
+            const view = new DataView(pcm);
+            for (let i = 0; i < resampled.length; i++) {
+              let s = Math.max(-1, Math.min(1, resampled[i]));
+              view.setInt16(i * 2, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
             }
-            liveClient.sendAudio(btoa(binary));
+
+            // Base64 encode
+            let bin = '';
+            const bytes = new Uint8Array(pcm);
+            for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+
+            liveClient.sendAudio(btoa(bin));
           };
+
+          source.connect(processor);
+          processor.connect(audioCtx.destination);
 
           setCallState('active');
         },
         onAudio: (base64Audio: string) => {
-          // Playback through AudioContext
-          if (!audioCtxOutputRef.current) return;
+          // Playback PCM at 24000 (same as test file)
+          if (!audioCtxRef.current) return;
+          const ctx = audioCtxRef.current;
           try {
-            const rawBin = atob(base64Audio);
-            const u8 = new Uint8Array(rawBin.length);
-            for (let i = 0; i < rawBin.length; i++) {
-              u8[i] = rawBin.charCodeAt(i);
-            }
-            const pcm16 = new Int16Array(u8.buffer);
-            const playCtx = audioCtxOutputRef.current;
-            const audioBuffer = playCtx.createBuffer(1, pcm16.length, 24000);
-            const channelData = audioBuffer.getChannelData(0);
-            for (let i = 0; i < pcm16.length; i++) {
-              channelData[i] = pcm16[i] / 32768;
-            }
-            const playSource = playCtx.createBufferSource();
-            playSource.buffer = audioBuffer;
-            playSource.connect(playCtx.destination);
-            playSource.start();
+            const bin = atob(base64Audio);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+
+            const ints = new Int16Array(bytes.buffer);
+            const floats = new Float32Array(ints.length);
+            for (let i = 0; i < ints.length; i++) floats[i] = ints[i] / 32768;
+
+            const buf = ctx.createBuffer(1, floats.length, 24000);
+            buf.getChannelData(0).set(floats);
+
+            const src = ctx.createBufferSource();
+            src.buffer = buf;
+            src.connect(ctx.destination);
+
+            const curr = ctx.currentTime;
+            if (audioNextTimeRef.current < curr) audioNextTimeRef.current = curr + 0.05;
+
+            src.start(audioNextTimeRef.current);
+            activeAudioSourcesRef.current.push(src);
+            src.onended = () => {
+              activeAudioSourcesRef.current = activeAudioSourcesRef.current.filter(s => s !== src);
+            };
+            audioNextTimeRef.current += buf.duration;
           } catch (e) {
             console.warn('Audio playback error:', e);
           }
         },
         onInterrupted: () => {
           console.log('Gemini interrupted');
+          // Stop all queued audio (same as test file)
+          activeAudioSourcesRef.current.forEach(s => { try { s.stop(); } catch {} });
+          activeAudioSourcesRef.current = [];
+          audioNextTimeRef.current = 0;
         },
         onError: (error: string) => {
           console.error('Gemini Live error:', error);
@@ -682,7 +710,7 @@ No generic templates - it includes direct WhatsApp booking, maps coordinates, an
         },
         onClosed: (code: number, reason: string) => {
           console.log('Gemini Live closed:', code, reason);
-          if (code !== 1000) {
+          if (code !== 1000 && code !== 0) {
             setNotification({ msg: `⚠️ Call ended (${code}: ${reason || 'unknown'})`, type: 'warning' });
             setTimeout(() => setNotification(null), 5000);
           }
@@ -692,6 +720,7 @@ No generic templates - it includes direct WhatsApp booking, maps coordinates, an
 
       geminiLiveRef.current = liveClient;
 
+      // Connect — onReady fires from ws.onopen (same as test file)
       liveClient.connect({
         voiceName: 'Puck',
         systemInstruction: `You are ${selectedLead?.name || 'a local business owner'}. You run ${selectedLead?.name || 'your business'} — a ${selectedLead?.category || 'local business'} based in ${selectedLead?.address || 'your area'}. Someone is calling you. You don't know who they are or why they're calling. You're busy running your business today. Be natural, conversational, and slightly guarded — you get a lot of sales calls. Respond like a real busy business owner would to an unexpected caller. Keep responses short and realistic. Never mention websites, freelancers, demos, or AI. You are just a business owner who got a call.`,
@@ -699,7 +728,7 @@ No generic templates - it includes direct WhatsApp booking, maps coordinates, an
 
     } catch (err: any) {
       console.error("Call setup failure:", err);
-      setNotification({ msg: '❌ Voice call failed. Check your API key and try again.', type: 'error' });
+      setNotification({ msg: `❌ Voice call failed: ${err.message || 'Check your API key'}`, type: 'error' });
       setTimeout(() => setNotification(null), 5000);
       setCallState('idle');
     }
@@ -708,7 +737,6 @@ No generic templates - it includes direct WhatsApp booking, maps coordinates, an
   const handleEndCall = () => {
     setCallState('ended');
 
-    // Disconnect Gemini Live and cleanup mic
     if (geminiLiveRef.current) {
       geminiLiveRef.current.disconnect();
       geminiLiveRef.current = null;
@@ -717,10 +745,13 @@ No generic templates - it includes direct WhatsApp booking, maps coordinates, an
       micStreamRef.current.getTracks().forEach(t => t.stop());
       micStreamRef.current = null;
     }
-    if (audioCtxOutputRef.current) {
-      audioCtxOutputRef.current.close();
-      audioCtxOutputRef.current = null;
+    if (audioCtxRef.current) {
+      audioCtxRef.current.close();
+      audioCtxRef.current = null;
     }
+    activeAudioSourcesRef.current.forEach(s => { try { s.stop(); } catch {} });
+    activeAudioSourcesRef.current = [];
+    audioNextTimeRef.current = 0;
 
     setTimeout(() => {
       setCurrentStep('dashboard');
