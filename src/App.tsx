@@ -50,6 +50,7 @@ import MonetagInPagePush from './components/MonetagInPagePush';
 import MonetagSmartLinkButton from './components/MonetagSmartLinkButton';
 import { useMonetagSession } from './hooks/useMonetagSession';
 import { initMonetag } from './lib/monetag';
+import HilltopBanner from './components/HilltopBanner';
 
 export default function App() {
   // Authentication & Profile States
@@ -1643,6 +1644,9 @@ No generic templates - it includes direct WhatsApp booking, maps coordinates, an
 
             {/* ── MONETAG: IPP #1 (Right Panel Top) — fast refresh ── */}
             <MonetagInPagePush zoneKey="workflow" className="w-full" refreshInterval={15000} stepKey={currentStep} />
+
+            {/* ── HilltopAds: MultiTag Banner 300x250 ── */}
+            <HilltopBanner className="w-full" />
 
             {/* ── MONETAG: Vignette Banner (Right Panel sticky) ── */}
             <MonetagVignetteBanner zoneKey="rightpanel" className="w-full" stepKey={currentStep} />
