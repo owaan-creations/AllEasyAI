@@ -4,7 +4,6 @@ const FALLBACK_CHAIN = [
   "gemini-3.5-flash",
   "gemini-3-flash-preview",
   "gemini-3.1-flash-lite",
-  "gemini-2.0-flash",
 ];
 
 const MAPS_MODEL = "gemini-3.1-flash-lite";
