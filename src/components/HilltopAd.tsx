@@ -1,10 +1,12 @@
 import React, { useEffect, useRef } from 'react';
 
 interface Props {
+  src: string;
   className?: string;
+  halfSize?: boolean;
 }
 
-export default function HilltopBanner({ className = '' }: Props) {
+export default function HilltopAd({ src, className = '', halfSize }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const added = useRef(false);
 
@@ -13,12 +15,16 @@ export default function HilltopBanner({ className = '' }: Props) {
     added.current = true;
 
     const s = document.createElement('script');
-    s.settings = {};
-    s.src = "//quarrelsomebitter.com/b.XHVosvdcG/l/0wY/Wjcc/Gekm/9/uDZsUNlDk/PwTXc_xFOADmIr3ONXDgUCt/NQzuE-4HMEjScd0MObQA";
+    (s as any).settings = {};
+    s.src = src;
     s.async = true;
     s.referrerPolicy = 'no-referrer-when-downgrade' as any;
     ref.current.appendChild(s);
   }, []);
 
-  return <div ref={ref} className={className} />;
+  return (
+    <div className={className} style={halfSize ? { transform: 'scale(0.5)', transformOrigin: 'top left', width: '50%', height: 'auto' } : undefined}>
+      <div ref={ref} />
+    </div>
+  );
 }

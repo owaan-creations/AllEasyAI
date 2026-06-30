@@ -31,7 +31,7 @@ export const MONETAG_CONFIG = {
   // ── HilltopAds Zones (active) ──
   hilltop: {
     bannerDesktop:  '7182745',
-    inpagePush:     '',
+    inpagePush:     '7182789',
     bannerMobile:   '',
     videoSlider:    '',
     videoVast:      '',

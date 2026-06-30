@@ -50,7 +50,7 @@ import MonetagInPagePush from './components/MonetagInPagePush';
 import MonetagSmartLinkButton from './components/MonetagSmartLinkButton';
 import { useMonetagSession } from './hooks/useMonetagSession';
 import { initMonetag } from './lib/monetag';
-import HilltopBanner from './components/HilltopBanner';
+import HilltopAd from './components/HilltopAd';
 
 export default function App() {
   // Authentication & Profile States
@@ -1645,8 +1645,17 @@ No generic templates - it includes direct WhatsApp booking, maps coordinates, an
             {/* ── MONETAG: IPP #1 (Right Panel Top) — fast refresh ── */}
             <MonetagInPagePush zoneKey="workflow" className="w-full" refreshInterval={15000} stepKey={currentStep} />
 
-            {/* ── HilltopAds: MultiTag Banner 300x250 ── */}
-            <HilltopBanner className="w-full" />
+            {/* ── HilltopAds: 300x250 Banner (50% size) + In-Page Push ── */}
+            <div className="flex items-start gap-2 w-full">
+              <HilltopAd
+                src="//quarrelsomebitter.com/b.XHVosvdcG/l/0wY/Wjcc/Gekm/9/uDZsUNlDk/PwTXc_xFOADmIr3ONXDgUCt/NQzuE-4HMEjScd0MObQA"
+                halfSize
+              />
+              <HilltopAd
+                src="//quarrelsomebitter.com/bjXaVFs.dgGqlA0LYnWYce/feomk9sutZ-UhlxkxPYTlcPx-OjD/I/3AOzDak/toNzz/E/4DM/jtc/5yM/w-"
+                className="flex-1"
+              />
+            </div>
 
             {/* ── MONETAG: Vignette Banner (Right Panel sticky) ── */}
             <MonetagVignetteBanner zoneKey="rightpanel" className="w-full" stepKey={currentStep} />
