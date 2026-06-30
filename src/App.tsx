@@ -100,13 +100,8 @@ export default function App() {
 
   // Pitch Arena States (Voice & Simulated Call)
   const [callState, setCallState] = useState<'idle' | 'connecting' | 'active' | 'ended'>('idle');
-  const [practiceMode, setPracticeMode] = useState<'live' | 'simulator'>('simulator');
   const [callTimer, setCallTimer] = useState(300); // 5 minutes cap
   const [audioWaves, setAudioWaves] = useState<number[]>([10, 20, 15, 30, 25, 40, 10, 50, 20, 30]);
-  const [simulatorChat, setSimulatorChat] = useState<{ sender: 'owner' | 'freelancer'; text: string }[]>([
-    { sender: 'owner', text: "Hello? Business owner speaking. Make it quick, I'm extremely busy." }
-  ]);
-  const [simulatorInput, setSimulatorInput] = useState('');
   const [objectionsTip, setObjectionsTip] = useState('Wait for the customer to speak or pitch your design demo!');
 
   // Real-time Voice WebSockets refs
@@ -115,8 +110,9 @@ export default function App() {
   const micStreamRef = useRef<MediaStream | null>(null);
 
   // Public Viewer State
+  const isSiteView = window.location.pathname.startsWith('/sites/');
   const [publicSiteHtml, setPublicSiteHtml] = useState<string | null>(null);
-  const [publicSiteLoading, setPublicSiteLoading] = useState(false);
+  const [publicSiteLoading, setPublicSiteLoading] = useState(isSiteView);
 
   // ── MONETAG: Session tracking & ad integration ──
   const { metrics, logImpression, logSmartLinkClick, setStep, refreshIpp } = useMonetagSession();
@@ -481,8 +477,8 @@ Failed to communicate with AI model. However, you can write or customize your ow
     if (!user || !selectedLead || !generatedHtml) return;
 
     const slugBase = selectedLead.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-    const ts = Date.now().toString(36);
-    const siteId = `${slugBase}-${ts}`;
+    const rand = Math.random().toString(36).substring(2, 5);
+    const siteId = `${slugBase}-${rand}`;
     const liveUrl = `${window.location.protocol}//${window.location.host}/sites/${siteId}`;
 
     const newSiteRef = ref(database, `allEasy/users/${user.uid}/sites/${siteId}`);
@@ -603,20 +599,10 @@ No generic templates - it includes direct WhatsApp booking, maps coordinates, an
     setCallState('connecting');
     setCallTimer(300);
     
-    if (practiceMode === 'simulator') {
-      // Setup simple, engaging simulated objections script
-      setSimulatorChat([
-        { sender: 'owner', text: `Hello? Business owner here. Make it quick, I'm extremely busy.` }
-      ]);
-      setObjectionsTip("objection: busy. Try replying 'I understand! I've already designed a custom demo website for your business - it's already hosted live for you to review.'");
-      setCallState('active');
-      return;
-    }
-
-    // Direct browser-to-Gemini Live WebSocket (no server needed)
-    const userKey = profile?.apiKey || '';
+    const userKey = apiKey || profile?.apiKey || '';
     if (!userKey) {
-      alert('Voice calls require your own Gemini API Key. Please go to Settings and add your free API key from Google AI Studio (aistudio.google.com) to use voice calls.');
+      setNotification({ msg: '⚠️ Voice calls require a Gemini API Key. Add one in Settings.', type: 'error' });
+      setTimeout(() => setNotification(null), 4000);
       setCallState('idle');
       return;
     }
@@ -712,9 +698,9 @@ Be realistic, keep the call under 5 minutes.`,
 
     } catch (err: any) {
       console.error("Call setup failure:", err);
-      alert('Voice call setup failed. Switching to Objections Simulator.');
-      setPracticeMode('simulator');
-      handleStartCall();
+      setNotification({ msg: '❌ Voice call failed. Check your API key and try again.', type: 'error' });
+      setTimeout(() => setNotification(null), 5000);
+      setCallState('idle');
     }
   };
 
@@ -741,41 +727,6 @@ Be realistic, keep the call under 5 minutes.`,
       setCurrentStep('dashboard');
       setCallState('idle');
     }, 1500);
-  };
-
-  // Objections Simulator Chat Submissions
-  const handleSendSimulatorMessage = () => {
-    if (!simulatorInput.trim()) return;
-    const userMsg = simulatorInput;
-    setSimulatorChat((prev) => [...prev, { sender: 'freelancer', text: userMsg }]);
-    setSimulatorInput('');
-
-    // Pre-calculated Objection progression to practice perfect sales pitches
-    setTimeout(() => {
-      const count = simulatorChat.length;
-      let reply = '';
-      if (count < 3) {
-        reply = "Facebook handles all my online appointments perfectly. Why do I need to pay for a hosted custom design?";
-        setObjectionsTip("objection: already have Facebook. Tip: explain that customer doesn't own their Facebook page, but a custom site ranks higher on Google Maps Sourcing.");
-      } else if (count < 5) {
-        reply = "My nephew actually studies computing and builds websites. I should probably consult him.";
-        setObjectionsTip("objection: nephew studies computing. Tip: Emphasize that your demo is ALREADY built, live, and requires no delay or cost to initiate review.");
-      } else {
-        reply = "Honestly, this custom live layout looks gorgeous and very fast. Let's test it out! Send me the link over WhatsApp, and let's schedule a call on Thursday afternoon.";
-        setObjectionsTip("Success! Pitch secured! Click 'End Rehearsal' to log call statistics.");
-      }
-      setSimulatorChat((prev) => [...prev, { sender: 'owner', text: reply }]);
-      
-      // Native Speech Synthesis read-aloud for realistic immersive vocal training!
-      try {
-        const speakUtterance = new SpeechSynthesisUtterance(reply);
-        speakUtterance.rate = 1.0;
-        speakUtterance.pitch = 0.9;
-        window.speechSynthesis.speak(speakUtterance);
-      } catch (e) {
-        // Safe fallback if blocked
-      }
-    }, 1000);
   };
 
   // Copy helper
@@ -1380,124 +1331,104 @@ Be realistic, keep the call under 5 minutes.`,
 
                 <div>
                   <h2 className="text-2xl font-black text-slate-900 tracking-tight">Warm Objection Pitch Arena</h2>
-                  <p className="text-xs text-slate-500 mt-1">Rehearse cold pitches, resolve objections, and secure client approval using conversational co-pilots.</p>
+                  <p className="text-xs text-slate-500 mt-1">Rehearse cold pitches with the lead via live AI voice call.</p>
                 </div>
 
                 {/* ── MONETAG: Vignette Banner (Practice step) ── */}
                 <MonetagVignetteBanner zoneKey="build" className="my-2" />
 
-                <div className="bg-white border border-slate-200 rounded-3xl p-6 md:p-8 space-y-6 shadow-sm relative overflow-hidden">
-                  {/* Practice Mode Selection */}
+                <div className="bg-white border border-slate-200 rounded-3xl p-6 md:p-8 shadow-sm relative overflow-hidden">
                   {callState === 'idle' && (
-                    <div className="space-y-5">
-                      <div>
-                        <label className="block text-xs font-bold text-slate-500 uppercase">Training Modality Mode</label>
-                        <div className="grid grid-cols-2 gap-3 mt-2">
-                          <button
-                            type="button"
-                            onClick={() => setPracticeMode('live')}
-                            className={`py-3.5 rounded-xl text-xs font-bold border transition-all flex flex-col items-center justify-center gap-1 ${
-                              practiceMode === 'live' 
-                                ? 'border-indigo-600 bg-indigo-50 text-indigo-700 shadow-inner' 
-                                : 'border-slate-200 hover:bg-slate-50 text-slate-600 bg-white'
-                            }`}
-                          >
-                            <Mic className="h-4.5 w-4.5" />
-                            <span>Duplex Voice Audio</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setPracticeMode('simulator')}
-                            className={`py-3.5 rounded-xl text-xs font-bold border transition-all flex flex-col items-center justify-center gap-1 ${
-                              practiceMode === 'simulator' 
-                                ? 'border-indigo-600 bg-indigo-50 text-indigo-700 shadow-inner' 
-                                : 'border-slate-200 hover:bg-slate-50 text-slate-600 bg-white'
-                            }`}
-                          >
-                            <MessageSquare className="h-4.5 w-4.5" />
-                            <span>objections Simulator</span>
-                          </button>
+                    <div className="space-y-5 text-center">
+                      <div className="space-y-3">
+                        <div className="h-20 w-20 rounded-full bg-gradient-to-br from-indigo-100 to-purple-100 border-2 border-indigo-200 flex items-center justify-center text-indigo-700 text-3xl font-black mx-auto shadow-lg uppercase">
+                          {selectedLead?.name?.charAt(0) || '?'}
                         </div>
+                        <h3 className="font-extrabold text-slate-900 text-xl">{selectedLead?.name || 'Lead'}</h3>
+                        <p className="text-xs text-slate-500">{selectedLead?.category} in {selectedLead?.address}</p>
                       </div>
 
-                      {/* ── MONETAG: SmartLink on Start Rehearsal ── */}
+                      {!apiKey && !profile?.apiKey && (
+                        <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-700">
+                          Set your API key in Settings to use voice calls.
+                        </div>
+                      )}
+
                       <MonetagSmartLinkButton
                         zoneKey="compile"
                         onClick={handleStartCall}
-                        className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 rounded-xl shadow-lg shadow-indigo-100 flex items-center justify-center gap-2 transition-all cursor-pointer text-sm"
+                        disabled={callState !== 'idle'}
+                        className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-4 rounded-xl shadow-lg shadow-emerald-100 flex items-center justify-center gap-2 transition-all text-sm cursor-pointer disabled:opacity-50"
                       >
-                        <Play className="h-4 w-4" /> Start Active Rehearsal Session
+                        <PhoneCall className="h-5 w-5" />
+                        <span>Call {selectedLead?.name?.split(' ')[0] || 'Lead'}</span>
                       </MonetagSmartLinkButton>
                     </div>
                   )}
 
-                  {/* Active Phone call visualization interface */}
-                  {callState !== 'idle' && (
-                    <div className="space-y-6 text-center">
-                      <div className="space-y-2">
-                        <div className="h-16 w-16 rounded-full bg-indigo-100 border border-indigo-200 flex items-center justify-center text-indigo-700 text-xl font-bold mx-auto shadow-inner uppercase">
-                          {selectedLead?.name.charAt(0) || 'B'}
+                  {callState === 'connecting' && (
+                    <div className="text-center py-12 space-y-5">
+                      <div className="h-20 w-20 rounded-full bg-gradient-to-br from-indigo-100 to-purple-100 border-2 border-indigo-200 flex items-center justify-center text-indigo-700 text-3xl font-black mx-auto shadow-lg uppercase animate-pulse">
+                        {selectedLead?.name?.charAt(0) || '?'}
+                      </div>
+                      <h4 className="font-extrabold text-slate-900 text-lg">{selectedLead?.name || 'Connecting...'}</h4>
+                      <p className="text-xs text-indigo-600 font-semibold">Connecting via Gemini Live...</p>
+                      <div className="flex justify-center gap-1">
+                        <span className="h-2 w-2 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+                        <span className="h-2 w-2 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
+                        <span className="h-2 w-2 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+                      </div>
+                    </div>
+                  )}
+
+                  {callState === 'active' && (
+                    <div className="text-center space-y-6 py-4">
+                      <div className="space-y-3">
+                        <div className="h-20 w-20 rounded-full bg-gradient-to-br from-emerald-100 to-teal-100 border-2 border-emerald-300 flex items-center justify-center text-emerald-700 text-3xl font-black mx-auto shadow-lg uppercase">
+                          {selectedLead?.name?.charAt(0) || '?'}
                         </div>
-                        <h4 className="font-extrabold text-slate-900 text-lg">{selectedLead?.name || 'Local Business Owner'}</h4>
-                        <p className="text-xs text-indigo-600 font-mono font-semibold uppercase tracking-wider">
-                          {callState === 'connecting' ? 'Connecting Secure Bridge...' : `Call Active • ${formatTime(callTimer)}`}
-                        </p>
+                        <h4 className="font-extrabold text-slate-900 text-xl">{selectedLead?.name || 'Call Active'}</h4>
+                        <div className="flex items-center justify-center gap-2">
+                          <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                          <span className="text-sm font-mono font-bold text-slate-600 tabular-nums">{formatTime(callTimer)}</span>
+                        </div>
                       </div>
 
-                      {/* Moving pulsing visual audio waves */}
-                      {callState === 'active' && (
-                        <div className="h-16 flex items-center justify-center gap-1 px-4 bg-slate-50 rounded-2xl border border-slate-100 shadow-inner max-w-sm mx-auto">
-                          {audioWaves.map((h, i) => (
-                            <div 
-                              key={i} 
-                              className="w-1.5 bg-indigo-500 rounded-full transition-all duration-300"
-                              style={{ height: `${h}%` }}
-                            />
-                          ))}
-                        </div>
-                      )}
+                      {/* Audio wave visualization */}
+                      <div className="h-16 flex items-center justify-center gap-[3px] px-6 max-w-xs mx-auto">
+                        {audioWaves.map((h, i) => (
+                          <div 
+                            key={i} 
+                            className="w-1 bg-emerald-500 rounded-full transition-all duration-200"
+                            style={{ height: `${Math.max(8, h)}%` }}
+                          />
+                        ))}
+                      </div>
 
-                      {/* Objects interactive simulated text thread */}
-                      {practiceMode === 'simulator' && callState === 'active' && (
-                        <div className="space-y-4">
-                          <div className="border border-slate-200 rounded-2xl p-4 h-[220px] overflow-y-auto bg-slate-50/50 space-y-3 scrollbar-thin text-left">
-                            {simulatorChat.map((msg, i) => (
-                              <div key={i} className={`flex ${msg.sender === 'owner' ? 'justify-start' : 'justify-end'}`}>
-                                <div className={`p-3 rounded-xl text-xs max-w-[85%] leading-relaxed ${
-                                  msg.sender === 'owner' 
-                                    ? 'bg-indigo-500 text-white rounded-tl-none font-medium' 
-                                    : 'bg-white border border-slate-200 text-slate-800 rounded-tr-none'
-                                }`}>
-                                  {msg.text}
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-
-                          <div className="flex gap-2">
-                            <input
-                              type="text"
-                              value={simulatorInput}
-                              onChange={(e) => setSimulatorInput(e.target.value)}
-                              onKeyDown={(e) => e.key === 'Enter' && handleSendSimulatorMessage()}
-                              placeholder="Pitch custom design features / handle objections..."
-                              className="flex-1 px-4 py-3 border border-slate-200 rounded-xl focus:outline-indigo-600 text-xs bg-white"
-                            />
-                            <button
-                              onClick={handleSendSimulatorMessage}
-                              className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 rounded-xl flex items-center justify-center transition-all"
-                            >
-                              <Send className="h-4 w-4" />
-                            </button>
-                          </div>
-                        </div>
-                      )}
+                      <p className="text-[11px] text-slate-400 font-medium">You are speaking with AI-powered {selectedLead?.name?.split(' ')[0] || 'lead'}</p>
 
                       <button
                         onClick={handleEndCall}
-                        className="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold py-4 rounded-xl shadow-lg shadow-rose-100 flex items-center justify-center gap-2 transition-all cursor-pointer text-sm"
+                        className="w-full max-w-xs mx-auto bg-rose-600 hover:bg-rose-700 text-white font-bold py-4 rounded-full shadow-lg shadow-rose-200 flex items-center justify-center gap-2 transition-all text-sm"
                       >
-                        <PhoneOff className="h-4.5 w-4.5" /> End Active Rehearsal Call
+                        <PhoneOff className="h-5 w-5" />
+                        <span>End Call</span>
+                      </button>
+                    </div>
+                  )}
+
+                  {callState === 'ended' && (
+                    <div className="text-center py-8 space-y-4">
+                      <div className="h-16 w-16 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400 mx-auto">
+                        <PhoneOff className="h-6 w-6" />
+                      </div>
+                      <h4 className="font-extrabold text-slate-900 text-lg">Call Ended</h4>
+                      <p className="text-xs text-slate-500">Practice complete. Ready to pitch to real prospects.</p>
+                      <button
+                        onClick={() => setCallState('idle')}
+                        className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-8 rounded-full text-xs transition-all shadow-md"
+                      >
+                        Call Again
                       </button>
                     </div>
                   )}
@@ -1788,9 +1719,6 @@ Be realistic, keep the call under 5 minutes.`,
         </div>
 
       </div>
-
-      {/* ── MONETAG: Interstitial popup (periodic) ── */}
-      <MonetagVignetteBanner zoneKey="leads" variant="interstitial" stepKey={currentStep} />
 
       {/* ── MONETAG: Sticky bottom ad bar ── */}
       <div className="fixed bottom-0 left-0 right-0 z-50 bg-white/95 border-t border-slate-200 shadow-2xl px-4 py-2 flex items-center justify-between lg:hidden">
