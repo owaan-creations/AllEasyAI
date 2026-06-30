@@ -812,12 +812,10 @@ Be realistic, keep the call under 5 minutes.`,
           {/* LEFT INTERACTIVE PANEL: USER STEPS */}
           <div className="flex-1 overflow-y-auto p-6 md:p-8 space-y-8 max-w-4xl border-r border-slate-200">
             
-            {/* Left Panel Top Ad — rendered ONCE, never unmounts */}
-            <AdBanner unitType="leaderboard" className="w-full" />
-            
             {/* Dashboard Workspace / Sites Overview */}
             {currentStep === 'dashboard' && (
               <div className="space-y-8 animate-fade-in">
+                <AdBanner unitType="leaderboard" className="w-full" />
                 {/* Welcome Card with Hero Image */}
                 <div className="rounded-2xl overflow-hidden shadow-lg relative">
                   <img src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1200&q=80" alt="Dashboard" className="w-full h-48 object-cover" />
@@ -923,6 +921,7 @@ Be realistic, keep the call under 5 minutes.`,
             {/* Step 1: Lead Sourcing Console */}
             {currentStep === 'leads' && (
               <div className="space-y-6 text-left animate-fade-in max-w-xl">
+                <AdBanner unitType="leaderboard" className="w-full" />
                 <div>
                   <h2 className="text-2xl font-black text-slate-900 tracking-tight">Sourcing Local Lead Prospects</h2>
                   <p className="text-xs text-slate-500 mt-1">Ground directly on Google Maps and extract real business coordinates instantly.</p>
@@ -1004,6 +1003,7 @@ Be realistic, keep the call under 5 minutes.`,
             {/* Step 2: Pick Lead Carousel */}
             {currentStep === 'pick' && (
               <div className="space-y-6 text-left animate-fade-in max-w-xl">
+                <AdBanner unitType="leaderboard" className="w-full" />
                 <div>
                   <h2 className="text-2xl font-black text-slate-900 tracking-tight">Select Target Business</h2>
                   <p className="text-xs text-slate-500 mt-1">Review maps reviews, rating metrics, and lock in your website builder target.</p>
@@ -1097,6 +1097,7 @@ Be realistic, keep the call under 5 minutes.`,
             {/* Step 3: Content Blueprint */}
             {currentStep === 'brief' && (
               <div className="space-y-6 text-left animate-fade-in max-w-xl">
+                <AdBanner unitType="leaderboard" className="w-full" />
                 <div>
                   <h2 className="text-2xl font-black text-slate-900 tracking-tight">Website Design Brief Blueprint</h2>
                   <p className="text-xs text-slate-500 mt-1">Review the AI-generated page specifications, copywriting rules, and color palettes below.</p>
@@ -1143,6 +1144,7 @@ Be realistic, keep the call under 5 minutes.`,
             {/* Step 4: Generation Terminal Code Builder */}
             {currentStep === 'build' && (
               <div className="space-y-6 text-left animate-fade-in">
+                <AdBanner unitType="leaderboard" className="w-full" />
                 <div>
                   <h2 className="text-2xl font-black text-slate-900 tracking-tight">Building Your Website</h2>
                   <p className="text-xs text-slate-500 mt-1">AI is generating your complete website. This takes 30-60 seconds.</p>
@@ -1203,6 +1205,7 @@ Be realistic, keep the call under 5 minutes.`,
             {/* Step 5: Live Host Deployments Panel */}
             {currentStep === 'host' && (
               <div className="space-y-6 text-left animate-fade-in max-w-xl">
+                <AdBanner unitType="leaderboard" className="w-full" />
                 <div className="text-center space-y-3">
                   <div className="h-12 w-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-xl mx-auto">🎉</div>
                   <h2 className="text-2xl font-black text-slate-900 tracking-tight">Your Website is Published & Live!</h2>
@@ -1267,6 +1270,7 @@ Be realistic, keep the call under 5 minutes.`,
             {/* Step 6: Pitch Arena Cold Rehearsal Call */}
             {currentStep === 'practice' && (
               <div className="space-y-6 text-left animate-fade-in max-w-xl">
+                <AdBanner unitType="leaderboard" className="w-full" />
                 <div>
                   <h2 className="text-2xl font-black text-slate-900 tracking-tight">Warm Objection Pitch Arena</h2>
                   <p className="text-xs text-slate-500 mt-1">Rehearse cold pitches, resolve objections, and secure client approval using conversational co-pilots.</p>
@@ -1392,6 +1396,7 @@ Be realistic, keep the call under 5 minutes.`,
             {/* Step 7: System Settings */}
             {currentStep === 'settings' && (
               <div className="space-y-6 text-left animate-fade-in max-w-xl">
+                <AdBanner unitType="leaderboard" className="w-full" />
                 <div>
                   <h2 className="text-2xl font-black text-slate-900 tracking-tight">System Configuration Settings</h2>
                   <p className="text-xs text-slate-500 mt-1">Manage user profile variables and securely save custom Gemini credentials.</p>
@@ -1439,6 +1444,7 @@ Be realistic, keep the call under 5 minutes.`,
             {/* Step 8: Conversational Editor */}
             {currentStep === 'edit' && editingSite && (
               <div className="space-y-6 text-left animate-fade-in flex flex-col h-full">
+                <AdBanner unitType="leaderboard" className="w-full" />
                 <div>
                   <h2 className="text-2xl font-black text-slate-900 tracking-tight">Conversational Site Editor</h2>
                   <p className="text-xs text-slate-500 mt-1">Explain modifications in natural language to dynamically rewrite index.html.</p>
@@ -1519,6 +1525,9 @@ Be realistic, keep the call under 5 minutes.`,
                 </div>
               </div>
             )}
+
+            {/* Smartlink at bottom of left panel — always visible */}
+            <AdBanner unitType="smartlink" className="w-full" />
 
           </div>
 
@@ -1613,11 +1622,50 @@ Be realistic, keep the call under 5 minutes.`,
               )}
             </div>
 
-            {/* Right Panel Ads — rendered ONCE, never unmount to avoid Adsterra script re-injection issues */}
+            {/* Right Panel Ads — different combos per step, NO leaderboard (leaderboard is left panel only) */}
             <div className="flex flex-col items-center gap-4 mt-2 pb-10">
-              <AdBanner unitType="medium" />
-              <AdBanner unitType="skyscraper" />
-              <AdBanner unitType="native" />
+              {currentStep === 'dashboard' && (<>
+                <AdBanner unitType="medium" />
+                <AdBanner unitType="skyscraper" />
+                <AdBanner unitType="smartlink" className="w-full" />
+              </>)}
+              {currentStep === 'leads' && (<>
+                <AdBanner unitType="native" />
+                <AdBanner unitType="medium" />
+                <AdBanner unitType="smartlink" className="w-full" />
+              </>)}
+              {currentStep === 'pick' && (<>
+                <AdBanner unitType="skyscraper" />
+                <AdBanner unitType="native" />
+                <AdBanner unitType="smartlink" className="w-full" />
+              </>)}
+              {currentStep === 'brief' && (<>
+                <AdBanner unitType="medium" />
+                <AdBanner unitType="native" />
+                <AdBanner unitType="smartlink" className="w-full" />
+              </>)}
+              {currentStep === 'build' && (<>
+                <AdBanner unitType="skyscraper" />
+                <AdBanner unitType="medium" />
+                <AdBanner unitType="smartlink" className="w-full" />
+              </>)}
+              {currentStep === 'host' && (<>
+                <AdBanner unitType="native" />
+                <AdBanner unitType="skyscraper" />
+                <AdBanner unitType="medium" />
+                <AdBanner unitType="smartlink" className="w-full" />
+              </>)}
+              {currentStep === 'practice' && (<>
+                <AdBanner unitType="medium" />
+                <AdBanner unitType="skyscraper" />
+                <AdBanner unitType="smartlink" className="w-full" />
+              </>)}
+              {(currentStep === 'edit' || currentStep === 'settings') && (<>
+                <AdBanner unitType="native" />
+                <AdBanner unitType="medium" />
+                <AdBanner unitType="skyscraper" />
+                <AdBanner unitType="smartlink" className="w-full" />
+              </>)}
             </div>
 
           </div>

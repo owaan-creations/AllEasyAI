@@ -5,9 +5,11 @@ interface AdBannerProps {
   className?: string;
 }
 
+let adCounter = 0;
+
 export default function AdBanner({ unitType, className = '' }: AdBannerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [adLoaded, setAdLoaded] = useState(false);
+  const idRef = useRef<string>(`ad-${unitType}-${++adCounter}`);
 
   const smartlinkUrl = "https://appointedbewitchbrakes.com/e73dihd2fd?key=c40bffa9fde1048a7b11ba58f337eaa3";
 
@@ -24,60 +26,46 @@ export default function AdBanner({ unitType, className = '' }: AdBannerProps) {
       return;
     }
 
+    if (unitType === 'smartlink') return;
+
     const container = containerRef.current;
     if (!container) return;
     container.innerHTML = '';
 
-    const script = document.createElement('script');
-    script.type = 'text/javascript';
+    const uid = idRef.current;
 
-    if (unitType === 'medium') {
-      const opts = document.createElement('script');
-      opts.type = 'text/javascript';
-      opts.innerHTML = `atOptions = { 'key' : 'fa13d4ab7e97e3032993ee22781fe39b', 'format' : 'iframe', 'height' : 250, 'width' : 300, 'params' : {} };`;
-      container.appendChild(opts);
-      script.src = 'https://appointedbewitchbrakes.com/fa13d4ab7e97e3032993ee22781fe39b/invoke.js';
-    } else if (unitType === 'skyscraper') {
-      const opts = document.createElement('script');
-      opts.type = 'text/javascript';
-      opts.innerHTML = `atOptions = { 'key' : 'a2331d8509ee2c7de939b5c069361c34', 'format' : 'iframe', 'height' : 300, 'width' : 160, 'params' : {} };`;
-      container.appendChild(opts);
-      script.src = 'https://appointedbewitchbrakes.com/a2331d8509ee2c7de939b5c069361c34/invoke.js';
-    } else if (unitType === 'leaderboard') {
-      const opts = document.createElement('script');
-      opts.type = 'text/javascript';
-      opts.innerHTML = `atOptions = { 'key' : '458eee7a6c7237f86103c2a966dddba4', 'format' : 'iframe', 'height' : 90, 'width' : 728, 'params' : {} };`;
-      container.appendChild(opts);
-      script.src = 'https://appointedbewitchbrakes.com/458eee7a6c7237f86103c2a966dddba4/invoke.js';
-    } else if (unitType === 'mobile') {
-      const opts = document.createElement('script');
-      opts.type = 'text/javascript';
-      opts.innerHTML = `atOptions = { 'key' : '5e7329d96f1d717892e003332344c472', 'format' : 'iframe', 'height' : 50, 'width' : 320, 'params' : {} };`;
-      container.appendChild(opts);
-      script.src = 'https://appointedbewitchbrakes.com/5e7329d96f1d717892e003332344c472/invoke.js';
-    } else if (unitType === 'native') {
+    if (unitType === 'native') {
       const nativeScript = document.createElement('script');
-      nativeScript.src = 'https://appointedbewitchbrakes.com/d58e8a16d75012d5baec95555a7d31c8/invoke.js';
+      nativeScript.src = `https://appointedbewitchbrakes.com/d58e8a16d75012d5baec95555a7d31c8/invoke.js`;
       nativeScript.async = true;
       nativeScript.setAttribute('data-cfasync', 'false');
       container.appendChild(nativeScript);
       const targetDiv = document.createElement('div');
-      targetDiv.id = 'container-d58e8a16d75012d5baec95555a7d31c8';
+      targetDiv.id = `container-d58e8a16d75012d5baec95555a7d31c8`;
       container.appendChild(targetDiv);
-      setAdLoaded(true);
-      return;
-    } else {
       return;
     }
 
+    const configs: Record<string, { key: string; height: number; width: number }> = {
+      medium:     { key: 'fa13d4ab7e97e3032993ee22781fe39b', height: 250, width: 300 },
+      skyscraper: { key: 'a2331d8509ee2c7de939b5c069361c34', height: 300, width: 160 },
+      leaderboard:{ key: '458eee7a6c7237f86103c2a966dddba4', height: 90,  width: 728 },
+      mobile:     { key: '5e7329d96f1d717892e003332344c472', height: 50,  width: 320 },
+    };
+
+    const cfg = configs[unitType];
+    if (!cfg) return;
+
+    const opts = document.createElement('script');
+    opts.type = 'text/javascript';
+    opts.innerHTML = `atOptions = { 'key' : '${cfg.key}', 'format' : 'iframe', 'height' : ${cfg.height}, 'width' : ${cfg.width}, 'params' : {} };`;
+    container.appendChild(opts);
+
+    const script = document.createElement('script');
+    script.type = 'text/javascript';
+    script.src = `https://appointedbewitchbrakes.com/${cfg.key}/invoke.js`;
     container.appendChild(script);
 
-    const check = setTimeout(() => {
-      const hasIframe = container.getElementsByTagName('iframe').length > 0;
-      if (hasIframe) setAdLoaded(true);
-    }, 3000);
-
-    return () => clearTimeout(check);
   }, [unitType]);
 
   if (unitType === 'socialbar') return null;
@@ -96,11 +84,11 @@ export default function AdBanner({ unitType, className = '' }: AdBannerProps) {
   }
 
   const dims: Record<string, { w: string; h: string }> = {
-    medium: { w: '300px', h: '250px' },
+    medium:     { w: '300px', h: '250px' },
     skyscraper: { w: '160px', h: '300px' },
-    leaderboard: { w: '100%', h: '90px' },
-    mobile: { w: '320px', h: '50px' },
-    native: { w: '100%', h: 'auto' },
+    leaderboard:{ w: '100%',  h: '90px' },
+    mobile:     { w: '320px', h: '50px' },
+    native:     { w: '100%',  h: 'auto' },
   };
   const d = dims[unitType] || { w: 'auto', h: 'auto' };
 
