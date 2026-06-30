@@ -28,14 +28,6 @@ export const MONETAG_CONFIG = {
     compile:     '',
     goLive:      '',
   },
-  // ── HilltopAds Zones (active) ──
-  hilltop: {
-    bannerDesktop:  '7182745',
-    inpagePush:     '7182789',
-    bannerMobile:   '',
-    videoSlider:    '',
-    videoVast:      '',
-  },
   // Refresh intervals (ms)
   refresh: {
     ipp: 30000,
