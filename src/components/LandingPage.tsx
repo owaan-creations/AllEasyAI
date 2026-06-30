@@ -35,6 +35,8 @@ import {
 } from 'lucide-react';
 import WebGLMesh from './WebGLMesh';
 import AdBanner from './AdBanner';
+import MonetagVignetteBanner from './MonetagVignetteBanner';
+import MonetagSmartLinkButton from './MonetagSmartLinkButton';
 
 interface LandingPageProps {
   onSignIn: () => void;
@@ -320,13 +322,15 @@ export default function LandingPage({ onSignIn, isLoading }: LandingPageProps) {
           </nav>
 
           <div className="flex items-center gap-3">
-            <button
+            {/* ── MONETAG: SmartLink on header Sign In ── */}
+            <MonetagSmartLinkButton
+              zoneKey="getStarted"
               onClick={onSignIn}
               disabled={isLoading}
               className="text-xs font-bold text-slate-300 hover:text-white border border-white/10 hover:border-white/20 bg-white/5 px-5 py-2.5 rounded-full transition-all flex items-center gap-1.5"
             >
               {isLoading ? 'Verifying...' : 'Sign In'}
-            </button>
+            </MonetagSmartLinkButton>
           </div>
         </div>
       </header>
@@ -358,7 +362,9 @@ export default function LandingPage({ onSignIn, isLoading }: LandingPageProps) {
 
           {/* Primary CTA Block */}
           <div className="mt-10 flex flex-col sm:flex-row items-center gap-4 justify-center w-full max-w-md">
-            <button
+            {/* ── MONETAG: SmartLink on main CTA ── */}
+            <MonetagSmartLinkButton
+              zoneKey="getStarted"
               onClick={onSignIn}
               disabled={isLoading}
               className="group relative w-full sm:w-auto px-8 py-4 rounded-full text-xs font-extrabold text-white bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 shadow-xl shadow-indigo-500/25 overflow-hidden flex items-center justify-center gap-2 transition-all cursor-pointer hover:scale-[1.02]"
@@ -371,10 +377,15 @@ export default function LandingPage({ onSignIn, isLoading }: LandingPageProps) {
                   <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
                 </>
               )}
-            </button>
+            </MonetagSmartLinkButton>
           </div>
 
-          {/* Sponsored Smartlink Landing Banner (UX Optimized Adsterra Integration) */}
+          {/* ── MONETAG: Vignette Banner (Landing Hero) ── */}
+          <div className="mt-8 w-full max-w-4xl">
+            <MonetagVignetteBanner zoneKey="landing" className="mx-auto" />
+          </div>
+
+          {/* Adsterra Leaderboard (legacy) */}
           <div className="mt-8 w-full max-w-4xl">
             <AdBanner unitType="leaderboard" className="mx-auto" />
           </div>
@@ -1031,12 +1042,14 @@ export default function LandingPage({ onSignIn, isLoading }: LandingPageProps) {
                   </div>
                 </div>
 
-                <button
+                {/* ── MONETAG: SmartLink on calculator CTA ── */}
+                <MonetagSmartLinkButton
+                  zoneKey="getStarted"
                   onClick={onSignIn}
                   className="w-full bg-gradient-to-r from-indigo-500 to-purple-600 text-white font-black text-xs py-3.5 rounded-xl uppercase tracking-wider hover:opacity-95 transition-all text-center mt-6 block shadow-lg shadow-indigo-500/20"
                 >
                   Initiate Campaign Sourcing
-                </button>
+                </MonetagSmartLinkButton>
               </div>
             </div>
           </div>
@@ -1150,14 +1163,16 @@ export default function LandingPage({ onSignIn, isLoading }: LandingPageProps) {
             </div>
 
             <div className="pt-4 flex flex-col sm:flex-row items-center gap-4">
-              <button
+              {/* ── MONETAG: SmartLink on bottom CTA ── */}
+              <MonetagSmartLinkButton
+                zoneKey="getStarted"
                 onClick={onSignIn}
                 disabled={isLoading}
                 className="group relative px-8 py-4.5 rounded-full text-xs font-extrabold text-white bg-indigo-600 hover:bg-indigo-700 shadow-xl shadow-indigo-500/20 overflow-hidden flex items-center gap-2 transition-all cursor-pointer hover:scale-[1.02]"
               >
                 <span>Launch Freelancer Workspace Free</span>
                 <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
-              </button>
+              </MonetagSmartLinkButton>
               <span className="text-[11px] text-slate-500 font-medium">No credit card or setup fee required. Funded strictly by mainstream partner ads.</span>
             </div>
           </div>

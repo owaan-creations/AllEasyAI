@@ -45,6 +45,11 @@ import {
   generateOfflineWebsite
 } from './utils/ai';
 import { GeminiLiveClient } from './lib/gemini-live';
+import MonetagVignetteBanner from './components/MonetagVignetteBanner';
+import MonetagInPagePush from './components/MonetagInPagePush';
+import MonetagSmartLinkButton from './components/MonetagSmartLinkButton';
+import { useMonetagSession } from './hooks/useMonetagSession';
+import { initMonetag } from './lib/monetag';
 
 export default function App() {
   // Authentication & Profile States
@@ -106,6 +111,9 @@ export default function App() {
   const [publicSiteHtml, setPublicSiteHtml] = useState<string | null>(null);
   const [publicSiteLoading, setPublicSiteLoading] = useState(false);
 
+  // ── MONETAG: Session tracking & ad integration ──
+  const { metrics, logImpression, logSmartLinkClick, setStep, refreshIpp } = useMonetagSession();
+
   // -------------------------------------------------------------
   // DYNAMIC PUBLIC VIEWER INTERCEPTION (/sites/:slug)
   // -------------------------------------------------------------
@@ -134,6 +142,11 @@ export default function App() {
         });
       }
     }
+  }, []);
+
+  // ── MONETAG: Init once on mount ──
+  useEffect(() => {
+    initMonetag();
   }, []);
 
   // Suppress and handle benign WebSocket or HMR disconnect errors
@@ -258,6 +271,12 @@ export default function App() {
       setMaxWorkflowIndex((prev) => Math.max(prev, 4)); // published sites unlock Host & Editor
     }
   }, [sites]);
+
+  // ── MONETAG: Log impression on every step change ──
+  useEffect(() => {
+    setStep(currentStep);
+    logImpression(currentStep);
+  }, [currentStep]);
 
   // OBJECTION ADVISOR HELPER (Pitch Arena Objections Tips Generator)
   const objectionsIndex = useRef(0);
@@ -826,6 +845,9 @@ Be realistic, keep the call under 5 minutes.`,
                   </div>
                 </div>
 
+                {/* ── MONETAG: Vignette Banner (Dashboard) ── */}
+                <MonetagVignetteBanner zoneKey="leads" className="my-2" />
+
                 {/* Account Metrics Counter Panel */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   {[
@@ -961,7 +983,9 @@ Be realistic, keep the call under 5 minutes.`,
                     </div>
                   </div>
 
-                  <button
+                  {/* ── MONETAG: SmartLink on Find Leads CTA ── */}
+                  <MonetagSmartLinkButton
+                    zoneKey="findLeads"
                     onClick={handleSearchLeads}
                     disabled={leadsLoading}
                     className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 rounded-xl shadow-lg shadow-indigo-100 flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
@@ -977,8 +1001,11 @@ Be realistic, keep the call under 5 minutes.`,
                         <span>Sourcing Lead Prospects</span>
                       </>
                     )}
-                  </button>
+                  </MonetagSmartLinkButton>
                 </div>
+
+                {/* ── MONETAG: Vignette Banner (Leads step) ── */}
+                <MonetagVignetteBanner zoneKey="leads" className="my-2" />
 
                 {leadsLoading && (
                   <div className="space-y-3 p-6 rounded-2xl bg-indigo-50/50 border border-indigo-100">
@@ -1000,8 +1027,11 @@ Be realistic, keep the call under 5 minutes.`,
                   <p className="text-xs text-slate-500 mt-1">Review maps reviews, rating metrics, and lock in your website builder target.</p>
                 </div>
 
-                {leads.length === 0 ? (
-                  <div className="text-center p-8 bg-white border border-slate-200 rounded-2xl space-y-3">
+                    {/* ── MONETAG: Vignette Banner (Pick step) ── */}
+                    <MonetagVignetteBanner zoneKey="leads" className="my-2" />
+
+                    {leads.length === 0 ? (
+                      <div className="text-center p-8 bg-white border border-slate-200 rounded-2xl space-y-3">
                     <p className="text-xs text-slate-500">No leads active. Run a Search first in the lead sourcing console.</p>
                     <button onClick={() => setCurrentStep('leads')} className="text-xs text-indigo-600 font-bold">↩ Back Sourcing</button>
                   </div>
@@ -1044,13 +1074,15 @@ Be realistic, keep the call under 5 minutes.`,
                         )}
                       </div>
 
-                      <button
+                      {/* ── MONETAG: SmartLink on Build Website CTA ── */}
+                      <MonetagSmartLinkButton
+                        zoneKey="compile"
                         onClick={() => handleSelectLead(leads[carouselIndex])}
                         className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 rounded-xl shadow-lg shadow-indigo-100 flex items-center justify-center gap-2 transition-all cursor-pointer"
                       >
                         <span>Build Website for {leads[carouselIndex]?.name}</span>
                         <ChevronRight className="h-4 w-4" />
-                      </button>
+                      </MonetagSmartLinkButton>
                     </div>
 
                     {/* Carousel Controls */}
@@ -1119,13 +1151,15 @@ Be realistic, keep the call under 5 minutes.`,
                       >
                         Change Prospect Lead
                       </button>
-                      <button
+                      {/* ── MONETAG: SmartLink on Compile CTA ── */}
+                      <MonetagSmartLinkButton
+                        zoneKey="compile"
                         onClick={handleGenerateWebsite}
                         className="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 rounded-xl transition-all text-xs text-center shadow-lg shadow-indigo-100 flex items-center justify-center gap-1"
                       >
                         <span>Compile Live Website Code</span>
                         <ChevronRight className="h-4.5 w-4.5" />
-                      </button>
+                      </MonetagSmartLinkButton>
                     </div>
                   </div>
                 )}
@@ -1140,6 +1174,9 @@ Be realistic, keep the call under 5 minutes.`,
                   <h2 className="text-2xl font-black text-slate-900 tracking-tight">Building Your Website</h2>
                   <p className="text-xs text-slate-500 mt-1">AI is generating your complete website. This takes 30-60 seconds.</p>
                 </div>
+
+                {/* ── MONETAG: Vignette Banner (Build step) ── */}
+                <MonetagVignetteBanner zoneKey="build" className="my-2" />
 
                 {/* Minimal build status */}
                 <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
@@ -1178,9 +1215,14 @@ Be realistic, keep the call under 5 minutes.`,
                       <span className="font-bold text-slate-900 text-sm">Website Ready!</span>
                     </div>
                     <div className="flex flex-wrap gap-3">
-                      <button onClick={handleGoLive} className="flex-1 min-w-[140px] bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-2 transition-all shadow-lg shadow-indigo-100">
+                      {/* ── MONETAG: SmartLink on Deploy Live ── */}
+                      <MonetagSmartLinkButton
+                        zoneKey="goLive"
+                        onClick={handleGoLive}
+                        className="flex-1 min-w-[140px] bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-2 transition-all shadow-lg shadow-indigo-100"
+                      >
                         <Globe className="h-4 w-4" /> Deploy Live
-                      </button>
+                      </MonetagSmartLinkButton>
                       <button onClick={() => { const blob = new Blob([generatedHtml], { type: 'text/html' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'website.html'; a.click(); URL.revokeObjectURL(url); }} className="flex-1 min-w-[140px] bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-2 transition-all">
                         <Download className="h-4 w-4" /> Download HTML
                       </button>
@@ -1202,6 +1244,9 @@ Be realistic, keep the call under 5 minutes.`,
                   <h2 className="text-2xl font-black text-slate-900 tracking-tight">Your Website is Published & Live!</h2>
                   <p className="text-xs text-slate-500">A dynamic server URL has been created and mirrored across Cloudflare CDN.</p>
                 </div>
+
+                {/* ── MONETAG: Vignette Banner (Host step) ── */}
+                <MonetagVignetteBanner zoneKey="host" className="my-2" />
 
                 <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-6 shadow-xs">
                   <div>
@@ -1243,7 +1288,9 @@ Be realistic, keep the call under 5 minutes.`,
                       <Send className="h-4 w-4" />
                       <span>Open WhatsApp Outreach</span>
                     </a>
-                    <button
+                    {/* ── MONETAG: SmartLink on Rehearse Pitch ── */}
+                    <MonetagSmartLinkButton
+                      zoneKey="compile"
                       onClick={() => {
                         setMaxWorkflowIndex((prev) => Math.max(prev, 5));
                         setCurrentStep('practice');
@@ -1252,7 +1299,7 @@ Be realistic, keep the call under 5 minutes.`,
                     >
                       <PhoneCall className="h-4 w-4" />
                       <span>Rehearse Warm Pitch</span>
-                    </button>
+                    </MonetagSmartLinkButton>
                   </div>
                 </div>
               </div>
@@ -1266,6 +1313,9 @@ Be realistic, keep the call under 5 minutes.`,
                   <h2 className="text-2xl font-black text-slate-900 tracking-tight">Warm Objection Pitch Arena</h2>
                   <p className="text-xs text-slate-500 mt-1">Rehearse cold pitches, resolve objections, and secure client approval using conversational co-pilots.</p>
                 </div>
+
+                {/* ── MONETAG: Vignette Banner (Practice step) ── */}
+                <MonetagVignetteBanner zoneKey="build" className="my-2" />
 
                 <div className="bg-white border border-slate-200 rounded-3xl p-6 md:p-8 space-y-6 shadow-sm relative overflow-hidden">
                   {/* Practice Mode Selection */}
@@ -1301,12 +1351,14 @@ Be realistic, keep the call under 5 minutes.`,
                         </div>
                       </div>
 
-                      <button
+                      {/* ── MONETAG: SmartLink on Start Rehearsal ── */}
+                      <MonetagSmartLinkButton
+                        zoneKey="compile"
                         onClick={handleStartCall}
                         className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 rounded-xl shadow-lg shadow-indigo-100 flex items-center justify-center gap-2 transition-all cursor-pointer text-sm"
                       >
                         <Play className="h-4 w-4" /> Start Active Rehearsal Session
-                      </button>
+                      </MonetagSmartLinkButton>
                     </div>
                   )}
 
@@ -1393,6 +1445,9 @@ Be realistic, keep the call under 5 minutes.`,
                   <p className="text-xs text-slate-500 mt-1">Manage user profile variables and securely save custom Gemini credentials.</p>
                 </div>
 
+                {/* ── MONETAG: Vignette Banner (Settings step) ── */}
+                <MonetagVignetteBanner zoneKey="host" className="my-2" />
+
                 <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-6 shadow-xs">
                   <div>
                     <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider">Freelancer Display Name</label>
@@ -1440,6 +1495,9 @@ Be realistic, keep the call under 5 minutes.`,
                   <h2 className="text-2xl font-black text-slate-900 tracking-tight">Conversational Site Editor</h2>
                   <p className="text-xs text-slate-500 mt-1">Explain modifications in natural language to dynamically rewrite index.html.</p>
                 </div>
+
+                {/* ── MONETAG: Vignette Banner (Editor step) ── */}
+                <MonetagVignetteBanner zoneKey="host" className="my-2" />
 
                 <div className="grid md:grid-cols-2 gap-6 flex-1 h-[520px]">
                   {/* Chat interface on Left */}
@@ -1521,6 +1579,9 @@ Be realistic, keep the call under 5 minutes.`,
 
           {/* RIGHT FIXED MONETIZATION AD PANEL */}
           <div className="hidden lg:flex w-[320px] bg-slate-50 border-l border-slate-200 p-5 flex-col gap-6 shrink-0 h-full overflow-y-auto">
+            
+            {/* ── MONETAG: In-Page Push (Right Panel) ── */}
+            <MonetagInPagePush zoneKey="workflow" className="w-full" />
             
             {/* Status dynamic cards based on step progress */}
             <div className="bg-white border border-slate-200 rounded-2xl p-4 text-left shadow-xs space-y-2">

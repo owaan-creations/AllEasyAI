@@ -16,6 +16,7 @@ import {
   Compass
 } from 'lucide-react';
 import { AppStep } from '../types';
+import MonetagInPagePush from './MonetagInPagePush';
 
 interface SidebarProps {
   currentStep: AppStep;
@@ -213,6 +214,9 @@ export default function Sidebar({
           })}
         </div>
       </div>
+
+      {/* ── MONETAG: In-Page Push (sidebar) ── */}
+      <MonetagInPagePush zoneKey="sidebar" className="px-2 py-1" />
 
       {/* Sidebar Footer User Info & Exit */}
       <div className="p-3 border-t border-slate-100 bg-slate-50/30 space-y-2">

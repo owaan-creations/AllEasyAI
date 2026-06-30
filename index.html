@@ -72,6 +72,23 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <!-- ── MONETAG: Service Worker (verification) ── -->
+    <!-- TODO: Place sw.js (provided by Monetag) in public/ folder,
+         then uncomment below to register it.
+    <script>
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/sw.js');
+      }
+    </script>
+    -->
+
+    <!-- ── MONETAG: MultiTag (all-in-one) ── -->
+    <!-- TODO: Replace with actual Monetag MultiTag script from dashboard,
+         then uncomment. Ensure PopUnder is DISABLED in Monetag settings.
+    <script>
+      (function(m,o,n,e,t,a,i,d){...})();
+    </script>
+    -->
   </head>
   <body>
     <div id="root"></div>
