@@ -28,10 +28,10 @@ export const MONETAG_CONFIG = {
     compile:     '11222050',
     goLive:      '11222050',
   },
-  // Refresh intervals (ms)
+  // Refresh intervals (ms) — faster for more impressions
   refresh: {
-    ipp: 30000,
-    vignette: 45000,
+    ipp: 15000,
+    vignette: 20000,
   },
 };
 

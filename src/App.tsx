@@ -812,7 +812,7 @@ No generic templates - it includes direct WhatsApp booking, maps coordinates, an
   }
 
   return (
-    <div className="min-h-screen bg-[#f8f9fc] flex overflow-hidden">
+    <div className="min-h-screen bg-[#f8f9fc] flex overflow-hidden pb-20">
       {/* Pinned collapsible navigation sidebar */}
       <Sidebar 
         currentStep={currentStep}
@@ -1749,12 +1749,6 @@ No generic templates - it includes direct WhatsApp booking, maps coordinates, an
 
         </div>
 
-      </div>
-
-      {/* ── Sticky bottom banner (like Aternos) ── */}
-      <div className="fixed bottom-0 left-0 right-0 z-50 bg-white/95 border-t border-slate-200 shadow-2xl flex items-center justify-center">
-        <MonetagInPagePush zoneKey="workflow" className="w-full max-w-[728px]" refreshInterval={30000} stepKey={currentStep} />
-        <button className="absolute top-1 right-2 text-[10px] text-slate-400 hover:text-slate-600" onClick={(e) => (e.currentTarget.parentElement as HTMLElement).style.display = 'none'}>✕</button>
       </div>
 
       {/* Notification Toast */}
