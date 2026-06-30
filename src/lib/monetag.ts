@@ -1,23 +1,18 @@
 // ──────────────────────────────────────────────
-// Monetag Ads Placeholder Service
+// Ad Network Placeholder Service
 // ──────────────────────────────────────────────
-// TO CONFIGURE:
-// 1. Get zone IDs from Monetag dashboard for each format
-// 2. Replace the placeholder zone IDs below
-// 3. Uncomment the initMultiTag() script block in index.html
-// 4. Place sw.js (service worker) in public/ folder
+// Replace with your chosen ad network's config.
 // ──────────────────────────────────────────────
 
 export const MONETAG_CONFIG = {
   // ── In-Page Push (IPP) zones ──
   ipp: {
-    sidebar:       '11221504',
-    workflow:      '11221504',
-    workflow2:     '11221504',
-    workflow3:     '11221504',
-    landing:       '11221504',
+    sidebar:       '',
+    workflow:      '',
+    workflow2:     '',
+    workflow3:     '',
+    landing:       '',
   },
-
   // ── Vignette Banner zones ──
   vignette: {
     landing:       '',
@@ -26,7 +21,6 @@ export const MONETAG_CONFIG = {
     host:          '',
     rightpanel:    '',
   },
-
   // ── Direct Link (SmartLink) zones ──
   smartLink: {
     getStarted:  '',
@@ -34,7 +28,6 @@ export const MONETAG_CONFIG = {
     compile:     '',
     goLive:      '',
   },
-
   // ── Refresh intervals (ms) ──
   refresh: {
     ipp: 30000,
@@ -42,7 +35,6 @@ export const MONETAG_CONFIG = {
   },
 };
 
-// ── Session impression tracking ──
 export interface MonetagSession {
   impressions: number;
   stepImpressions: Record<string, number>;
@@ -82,30 +74,10 @@ export function trackSmartLinkClick(): number {
   return session.smartLinkClicks;
 }
 
-// ── Placeholder: will be replaced with actual Monetag init ──
-export function initMonetag(): void {
-  // TODO: Insert MultiTag initialization code from Monetag dashboard
-  // Example:
-  //   const s = document.createElement('script');
-  //   s.src = MONETAG_CONFIG.multiTagScript;
-  //   s.async = true;
-  //   document.head.appendChild(s);
-}
+export function initMonetag(): void {}
 
-// ── Placeholder: will render the actual IPP / Vignette / SmartLink ──
-export function renderInPagePush(zoneId: string, containerId: string): void {
-  // TODO: Replace with actual Monetag In-Page Push code
-  // Example:
-  //   (function(m,o,n,e,t,a,i,d){...})(...)
-  //   Pass zoneId as the Monetag zone key
-}
+export function renderInPagePush(_zoneId: string, _containerId: string): void {}
 
-export function renderVignette(zoneId: string, containerId: string): void {
-  // TODO: Replace with actual Monetag Vignette Banner code
-}
+export function renderVignette(_zoneId: string, _containerId: string): void {}
 
-export function navigateSmartLink(zoneId: string): void {
-  // TODO: Replace with actual Monetag SmartLink redirect
-  // Example:
-  //   window.location.href = 'https://your-smartlink-url.com?zone=' + zoneId;
-}
+export function navigateSmartLink(_zoneId: string): void {}
