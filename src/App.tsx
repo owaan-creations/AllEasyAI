@@ -1651,12 +1651,6 @@ No generic templates - it includes direct WhatsApp booking, maps coordinates, an
               className="w-full"
             />
 
-            {/* ── HilltopAds: In-Page Push ── */}
-            <HilltopAd
-              src="//quarrelsomebitter.com/bjXaVFs.dgGqlA0LYnWYce/feomk9sutZ-UhlxkxPYTlcPx-OjD/I/3AOzDak/toNzz/E/4DM/jtc/5yM/w-"
-              className="w-full"
-            />
-
             {/* ── MONETAG: Vignette Banner (Right Panel sticky) ── */}
             <MonetagVignetteBanner zoneKey="rightpanel" className="w-full" stepKey={currentStep} />
 
