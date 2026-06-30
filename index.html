@@ -30,6 +30,14 @@
     <!-- Monetag Site Verification -->
     <meta name="monetag" content="3eef144ae3c93899afeea251f9008b45" />
 
+    <!-- Monetag: Push Notifications (sw.js) -->
+    <script src="https://5gvci.com/act/files/tag.min.js?z=11221450" data-cfasync="false" async></script>
+    <script>
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/sw.js');
+      }
+    </script>
+
     <!-- Additional SEO -->
     <meta name="theme-color" content="#6366f1" />
     <meta name="application-name" content="AllEasy.ai" />
@@ -75,23 +83,6 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-    <!-- ── MONETAG: Service Worker (verification) ── -->
-    <!-- TODO: Place sw.js (provided by Monetag) in public/ folder,
-         then uncomment below to register it.
-    <script>
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('/sw.js');
-      }
-    </script>
-    -->
-
-    <!-- ── MONETAG: MultiTag (all-in-one) ── -->
-    <!-- TODO: Replace with actual Monetag MultiTag script from dashboard,
-         then uncomment. Ensure PopUnder is DISABLED in Monetag settings.
-    <script>
-      (function(m,o,n,e,t,a,i,d){...})();
-    </script>
-    -->
   </head>
   <body>
     <div id="root"></div>
