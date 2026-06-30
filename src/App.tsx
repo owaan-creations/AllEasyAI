@@ -35,7 +35,6 @@ import {
 } from 'lucide-react';
 import { Lead, UserProfile, UserUsage, GeneratedSite, AppStep } from './types';
 import Sidebar from './components/Sidebar';
-import AdBanner from './components/AdBanner';
 import IframeSandbox from './components/IframeSandbox';
 import LandingPage from './components/LandingPage';
 import {
@@ -330,14 +329,6 @@ export default function App() {
     await signOut(auth);
     setCurrentStep('dashboard');
     setMaxWorkflowIndex(0);
-  };
-
-  // -------------------------------------------------------------
-  // AD CLICK HELPER — opens ad on action button clicks
-  // -------------------------------------------------------------
-  const AD_URL = "https://appointedbewitchbrakes.com/e73dihd2fd?key=c40bffa9fde1048a7b11ba58f337eaa3";
-  const fireAd = () => {
-    try { window.open(AD_URL, '_blank', 'noopener,noreferrer'); } catch {}
   };
 
   // -------------------------------------------------------------
@@ -815,7 +806,7 @@ Be realistic, keep the call under 5 minutes.`,
             {/* Dashboard Workspace / Sites Overview */}
             {currentStep === 'dashboard' && (
               <div className="space-y-8 animate-fade-in">
-                <AdBanner unitType="leaderboard" className="w-full" />
+
                 {/* Welcome Card with Hero Image */}
                 <div className="rounded-2xl overflow-hidden shadow-lg relative">
                   <img src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1200&q=80" alt="Dashboard" className="w-full h-48 object-cover" />
@@ -826,7 +817,7 @@ Be realistic, keep the call under 5 minutes.`,
                         Sourced leads, customized briefs, streamed code, and objection pitches are fully synchronized. Your account has access to unlimited local searches and hosted server sites.
                       </p>
                     <button 
-                      onClick={() => { fireAd(); setCurrentStep('leads'); }}
+                      onClick={() => setCurrentStep('leads')}
                       className="mt-4 bg-white text-indigo-600 hover:bg-slate-50 font-bold text-xs px-5 py-2.5 rounded-full transition-all flex items-center gap-1.5 shadow-sm"
                     >
                       Find New Lead Prospects <ChevronRight className="h-4 w-4" />
@@ -921,7 +912,7 @@ Be realistic, keep the call under 5 minutes.`,
             {/* Step 1: Lead Sourcing Console */}
             {currentStep === 'leads' && (
               <div className="space-y-6 text-left animate-fade-in max-w-xl">
-                <AdBanner unitType="leaderboard" className="w-full" />
+
                 <div>
                   <h2 className="text-2xl font-black text-slate-900 tracking-tight">Sourcing Local Lead Prospects</h2>
                   <p className="text-xs text-slate-500 mt-1">Ground directly on Google Maps and extract real business coordinates instantly.</p>
@@ -971,7 +962,7 @@ Be realistic, keep the call under 5 minutes.`,
                   </div>
 
                   <button
-                    onClick={() => { fireAd(); handleSearchLeads(); }}
+                    onClick={handleSearchLeads}
                     disabled={leadsLoading}
                     className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 rounded-xl shadow-lg shadow-indigo-100 flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
                   >
@@ -1003,7 +994,7 @@ Be realistic, keep the call under 5 minutes.`,
             {/* Step 2: Pick Lead Carousel */}
             {currentStep === 'pick' && (
               <div className="space-y-6 text-left animate-fade-in max-w-xl">
-                <AdBanner unitType="leaderboard" className="w-full" />
+
                 <div>
                   <h2 className="text-2xl font-black text-slate-900 tracking-tight">Select Target Business</h2>
                   <p className="text-xs text-slate-500 mt-1">Review maps reviews, rating metrics, and lock in your website builder target.</p>
@@ -1054,7 +1045,7 @@ Be realistic, keep the call under 5 minutes.`,
                       </div>
 
                       <button
-                        onClick={() => { fireAd(); handleSelectLead(leads[carouselIndex]); }}
+                        onClick={() => handleSelectLead(leads[carouselIndex])}
                         className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 rounded-xl shadow-lg shadow-indigo-100 flex items-center justify-center gap-2 transition-all cursor-pointer"
                       >
                         <span>Build Website for {leads[carouselIndex]?.name}</span>
@@ -1097,7 +1088,7 @@ Be realistic, keep the call under 5 minutes.`,
             {/* Step 3: Content Blueprint */}
             {currentStep === 'brief' && (
               <div className="space-y-6 text-left animate-fade-in max-w-xl">
-                <AdBanner unitType="leaderboard" className="w-full" />
+
                 <div>
                   <h2 className="text-2xl font-black text-slate-900 tracking-tight">Website Design Brief Blueprint</h2>
                   <p className="text-xs text-slate-500 mt-1">Review the AI-generated page specifications, copywriting rules, and color palettes below.</p>
@@ -1129,7 +1120,7 @@ Be realistic, keep the call under 5 minutes.`,
                         Change Prospect Lead
                       </button>
                       <button
-                        onClick={() => { fireAd(); handleGenerateWebsite(); }}
+                        onClick={handleGenerateWebsite}
                         className="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 rounded-xl transition-all text-xs text-center shadow-lg shadow-indigo-100 flex items-center justify-center gap-1"
                       >
                         <span>Compile Live Website Code</span>
@@ -1144,7 +1135,7 @@ Be realistic, keep the call under 5 minutes.`,
             {/* Step 4: Generation Terminal Code Builder */}
             {currentStep === 'build' && (
               <div className="space-y-6 text-left animate-fade-in">
-                <AdBanner unitType="leaderboard" className="w-full" />
+
                 <div>
                   <h2 className="text-2xl font-black text-slate-900 tracking-tight">Building Your Website</h2>
                   <p className="text-xs text-slate-500 mt-1">AI is generating your complete website. This takes 30-60 seconds.</p>
@@ -1187,7 +1178,7 @@ Be realistic, keep the call under 5 minutes.`,
                       <span className="font-bold text-slate-900 text-sm">Website Ready!</span>
                     </div>
                     <div className="flex flex-wrap gap-3">
-                      <button onClick={() => { fireAd(); handleGoLive(); }} className="flex-1 min-w-[140px] bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-2 transition-all shadow-lg shadow-indigo-100">
+                      <button onClick={handleGoLive} className="flex-1 min-w-[140px] bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-2 transition-all shadow-lg shadow-indigo-100">
                         <Globe className="h-4 w-4" /> Deploy Live
                       </button>
                       <button onClick={() => { const blob = new Blob([generatedHtml], { type: 'text/html' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'website.html'; a.click(); URL.revokeObjectURL(url); }} className="flex-1 min-w-[140px] bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-2 transition-all">
@@ -1205,7 +1196,7 @@ Be realistic, keep the call under 5 minutes.`,
             {/* Step 5: Live Host Deployments Panel */}
             {currentStep === 'host' && (
               <div className="space-y-6 text-left animate-fade-in max-w-xl">
-                <AdBanner unitType="leaderboard" className="w-full" />
+
                 <div className="text-center space-y-3">
                   <div className="h-12 w-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-xl mx-auto">🎉</div>
                   <h2 className="text-2xl font-black text-slate-900 tracking-tight">Your Website is Published & Live!</h2>
@@ -1270,7 +1261,7 @@ Be realistic, keep the call under 5 minutes.`,
             {/* Step 6: Pitch Arena Cold Rehearsal Call */}
             {currentStep === 'practice' && (
               <div className="space-y-6 text-left animate-fade-in max-w-xl">
-                <AdBanner unitType="leaderboard" className="w-full" />
+
                 <div>
                   <h2 className="text-2xl font-black text-slate-900 tracking-tight">Warm Objection Pitch Arena</h2>
                   <p className="text-xs text-slate-500 mt-1">Rehearse cold pitches, resolve objections, and secure client approval using conversational co-pilots.</p>
@@ -1311,7 +1302,7 @@ Be realistic, keep the call under 5 minutes.`,
                       </div>
 
                       <button
-                        onClick={() => { fireAd(); handleStartCall(); }}
+                        onClick={handleStartCall}
                         className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 rounded-xl shadow-lg shadow-indigo-100 flex items-center justify-center gap-2 transition-all cursor-pointer text-sm"
                       >
                         <Play className="h-4 w-4" /> Start Active Rehearsal Session
@@ -1396,7 +1387,7 @@ Be realistic, keep the call under 5 minutes.`,
             {/* Step 7: System Settings */}
             {currentStep === 'settings' && (
               <div className="space-y-6 text-left animate-fade-in max-w-xl">
-                <AdBanner unitType="leaderboard" className="w-full" />
+
                 <div>
                   <h2 className="text-2xl font-black text-slate-900 tracking-tight">System Configuration Settings</h2>
                   <p className="text-xs text-slate-500 mt-1">Manage user profile variables and securely save custom Gemini credentials.</p>
@@ -1444,7 +1435,7 @@ Be realistic, keep the call under 5 minutes.`,
             {/* Step 8: Conversational Editor */}
             {currentStep === 'edit' && editingSite && (
               <div className="space-y-6 text-left animate-fade-in flex flex-col h-full">
-                <AdBanner unitType="leaderboard" className="w-full" />
+
                 <div>
                   <h2 className="text-2xl font-black text-slate-900 tracking-tight">Conversational Site Editor</h2>
                   <p className="text-xs text-slate-500 mt-1">Explain modifications in natural language to dynamically rewrite index.html.</p>
@@ -1500,7 +1491,7 @@ Be realistic, keep the call under 5 minutes.`,
                           className="flex-1 px-4 py-3 border border-slate-200 rounded-xl focus:outline-indigo-600 text-xs bg-slate-50/50"
                         />
                         <button
-                          onClick={() => { fireAd(); handleSendEditRequest(); }}
+                          onClick={handleSendEditRequest}
                           disabled={editLoading}
                           className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 rounded-xl flex items-center justify-center transition-all disabled:opacity-50"
                         >
@@ -1525,9 +1516,6 @@ Be realistic, keep the call under 5 minutes.`,
                 </div>
               </div>
             )}
-
-            {/* Smartlink at bottom of left panel — always visible */}
-            <AdBanner unitType="smartlink" className="w-full" />
 
           </div>
 
@@ -1622,64 +1610,10 @@ Be realistic, keep the call under 5 minutes.`,
               )}
             </div>
 
-            {/* Right Panel Ads — different combos per step, NO leaderboard (leaderboard is left panel only) */}
-            <div className="flex flex-col items-center gap-4 mt-2 pb-10">
-              {currentStep === 'dashboard' && (<>
-                <AdBanner unitType="medium" />
-                <AdBanner unitType="skyscraper" />
-                <AdBanner unitType="smartlink" className="w-full" />
-              </>)}
-              {currentStep === 'leads' && (<>
-                <AdBanner unitType="native" />
-                <AdBanner unitType="medium" />
-                <AdBanner unitType="smartlink" className="w-full" />
-              </>)}
-              {currentStep === 'pick' && (<>
-                <AdBanner unitType="skyscraper" />
-                <AdBanner unitType="native" />
-                <AdBanner unitType="smartlink" className="w-full" />
-              </>)}
-              {currentStep === 'brief' && (<>
-                <AdBanner unitType="medium" />
-                <AdBanner unitType="native" />
-                <AdBanner unitType="smartlink" className="w-full" />
-              </>)}
-              {currentStep === 'build' && (<>
-                <AdBanner unitType="skyscraper" />
-                <AdBanner unitType="medium" />
-                <AdBanner unitType="smartlink" className="w-full" />
-              </>)}
-              {currentStep === 'host' && (<>
-                <AdBanner unitType="native" />
-                <AdBanner unitType="skyscraper" />
-                <AdBanner unitType="medium" />
-                <AdBanner unitType="smartlink" className="w-full" />
-              </>)}
-              {currentStep === 'practice' && (<>
-                <AdBanner unitType="medium" />
-                <AdBanner unitType="skyscraper" />
-                <AdBanner unitType="smartlink" className="w-full" />
-              </>)}
-              {(currentStep === 'edit' || currentStep === 'settings') && (<>
-                <AdBanner unitType="native" />
-                <AdBanner unitType="medium" />
-                <AdBanner unitType="skyscraper" />
-                <AdBanner unitType="smartlink" className="w-full" />
-              </>)}
-            </div>
-
           </div>
 
         </div>
 
-      </div>
-
-      {/* Global Adsterra Social Bar script overlays on Landing Page and app views */}
-      <AdBanner unitType="socialbar" />
-
-      {/* Mobile Sticky 320x50 Banner at bottom of viewport */}
-      <div className="block lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-200 py-1 flex justify-center items-center">
-        <AdBanner unitType="mobile" />
       </div>
 
       {/* Full Screen Preview Modal */}
