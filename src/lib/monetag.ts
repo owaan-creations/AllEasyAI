@@ -9,46 +9,36 @@
 // ──────────────────────────────────────────────
 
 export const MONETAG_CONFIG = {
-  // ── MultiTag (all-in-one) ──
-  // Master script that auto-selects best ad format per visitor.
-  // Disable PopUnder in Monetag dashboard settings.
-  multiTagScript: '', // e.g. 'https://your-sub.monetag.com/script.js'
-
   // ── In-Page Push (IPP) zones ──
-  // Native-style notifications shown in-page.
-  // One zone per placement location.
   ipp: {
-    sidebar:       '', // e.g. 'ZONE_ID_1'
-    workflow:      '', // e.g. 'ZONE_ID_2' — right panel top
-    workflow2:     '', // e.g. 'ZONE_ID_2b' — right panel below advisor
-    workflow3:     '', // e.g. 'ZONE_ID_2c' — right panel bottom
-    landing:       '', // e.g. 'ZONE_ID_3'
+    sidebar:       '11221504',
+    workflow:      '11221504',
+    workflow2:     '11221504',
+    workflow3:     '11221504',
+    landing:       '11221504',
   },
 
   // ── Vignette Banner zones ──
-  // Native banners with header, description, CTA + close button.
   vignette: {
-    landing:       '', // e.g. 'ZONE_ID_4'
-    leads:         '', // e.g. 'ZONE_ID_5'
-    build:         '', // e.g. 'ZONE_ID_6'
-    host:          '', // e.g. 'ZONE_ID_7'
-    rightpanel:    '', // e.g. 'ZONE_ID_8' — right panel sticky
+    landing:       '',
+    leads:         '',
+    build:         '',
+    host:          '',
+    rightpanel:    '',
   },
 
   // ── Direct Link (SmartLink) zones ──
-  // High-CPM redirects on major CTA buttons.
-  // Opens in same tab (no popunder).
   smartLink: {
-    getStarted:  '', // Landing "Launch Free Sourcing Engine"
-    findLeads:   '', // "Sourcing Lead Prospects" button
-    compile:     '', // "Compile Live Website Code" button
-    goLive:      '', // "Deploy Live" / "Go Live" button
+    getStarted:  '',
+    findLeads:   '',
+    compile:     '',
+    goLive:      '',
   },
 
   // ── Refresh intervals (ms) ──
   refresh: {
-    ipp: 30000,        // In-Page Push: 30s
-    vignette: 45000,   // Vignette: 45s
+    ipp: 30000,
+    vignette: 45000,
   },
 };
 
